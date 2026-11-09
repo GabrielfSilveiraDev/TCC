@@ -12,17 +12,20 @@ precisão da parte do dicionário que veio do modelo.
 
 Uso:
     python montar_dicionario_rubricas.py [modelo]      (padrão: gemini-3.5-flash-lite)
-Gera, em ../TCC Textos:
-    Dicionario de rubricas TCC2.csv
+Gera:
+    ../TCC Textos/Dicionario de rubricas TCC2.csv  — para revisão e para o texto
+    referencia/dicionario_rubricas.csv             — versionado, lido por normalize_data.py
 """
 
 import csv
 import sys
 from collections import Counter
+from pathlib import Path
 
 from avaliar_classificacao import CLASSE_DA_CATEGORIA, PLANILHA, TEXTOS_DIR, ClassificacaoLLM, VotacaoLLM
 
 SAIDA = TEXTOS_DIR / "Dicionario de rubricas TCC2.csv"
+SAIDA_PIPELINE = Path(__file__).parent / "referencia" / "dicionario_rubricas.csv"
 COLUNAS = ["estado", "tipo", "rubrica", "categoria", "natureza_da_verba", "classe", "fonte", "concordancia",
            "revisar", "ocorrencias", "legenda_da_fonte"]
 
@@ -61,10 +64,12 @@ class DicionarioRubricas:
 
     def gravar(self):
         entradas = [self.entrada(l) for l in self.linhas]
-        with open(SAIDA, "w", encoding="utf-8-sig", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=COLUNAS, delimiter=";")
-            w.writeheader()
-            w.writerows(entradas)
+        SAIDA_PIPELINE.parent.mkdir(exist_ok=True)
+        for destino in (SAIDA, SAIDA_PIPELINE):
+            with open(destino, "w", encoding="utf-8-sig", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=COLUNAS, delimiter=";")
+                w.writeheader()
+                w.writerows(entradas)
         return entradas
 
 

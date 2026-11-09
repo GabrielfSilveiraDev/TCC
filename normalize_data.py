@@ -9,8 +9,13 @@ Saída por registro:
     folha, tipo_folha, folha_origem,
     salario_base, beneficios, descontos, salario_bruto, salario_liquido
 
+A divisão entre salário-base e benefícios segue o dicionário de rubricas (referencia/
+dicionario_rubricas.csv, objetivo c do TCC 2) em ES, SC, SP, RJ e PR; o bruto, os descontos e o líquido
+continuam vindo dos totais da fonte ou da soma das rubricas, como antes. RS e MG publicam campos fixos.
+
 Descartes e avisos (sem matrícula, competência inválida, fora do recorte, duplicatas,
-conflitos de chave, divergências aritméticas) são gravados em logs/normalizacao_*.jsonl.
+conflitos de chave, divergências aritméticas, rubricas fora do dicionário) são gravados em
+logs/normalizacao_*.jsonl.
 
 Uso:
     python normalize_data.py
@@ -27,6 +32,7 @@ import glob
 from collections import Counter
 from pathlib import Path
 
+from dicionario_rubricas import DicionarioRubricas
 from registro_descartes import RegistroDescartes
 
 BASE_DIR   = Path(__file__).parent / "Scrapers"
@@ -93,6 +99,16 @@ def _classify_credito(descricao: str) -> str:
     return "beneficios"
 
 
+# Regra por palavras-chave do TCC 1: agora só a reserva para rubricas que ainda não estão no dicionário.
+_DICIONARIO = DicionarioRubricas()
+_PR_BASE = ("vantagens fixas", "vantagens pessoais", "cargo em comiss")
+
+
+def _eh_salario_base(estado: str, descricao: str, registro: RegistroDescartes, reserva=None) -> bool:
+    reserva = reserva or (lambda d: _classify_credito(d) == "salario_base")
+    return _DICIONARIO.eh_salario_base(estado, descricao, reserva, registro)
+
+
 def _parse_es(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
@@ -100,10 +116,9 @@ def _parse_es(records: list, registro: RegistroDescartes) -> list:
         creditos   = financeiro.get("creditos", [])
         descontos  = financeiro.get("descontos", [])
 
-        sal_base   = sum(_parse_brl(c["valor"]) for c in creditos
-                         if _classify_credito(c.get("descricao", "")) == "salario_base")
-        beneficios = sum(_parse_brl(c["valor"]) for c in creditos
-                         if _classify_credito(c.get("descricao", "")) == "beneficios")
+        base_flags = [_eh_salario_base("ES", c.get("descricao", ""), registro) for c in creditos]
+        sal_base   = sum(_parse_brl(c["valor"]) for c, base in zip(creditos, base_flags) if base)
+        beneficios = sum(_parse_brl(c["valor"]) for c, base in zip(creditos, base_flags) if not base)
         total_desc = sum(abs(_parse_brl(d["valor"])) for d in descontos)
 
         bruto   = sal_base + beneficios
@@ -145,7 +160,7 @@ def _parse_sp(records: list, registro: RegistroDescartes) -> list:
 
         # Salario_base: itens classificados como base no array de proventos
         sal_base   = sum(_parse_brl(p["valor"]) for p in proventos
-                         if _classify_credito(p.get("descricao", "")) == "salario_base")
+                         if _eh_salario_base("SP", p.get("descricao", ""), registro))
         beneficios = round(bruto - sal_base, 2)
 
         mes, ano = _mes_ano_to_int(r.get("mes_ano", ""))
@@ -317,8 +332,12 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
                            {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
                             "campos": r["valores_originais_em_traco"]})
 
+        # No dicionário, a rubrica do PR inclui a natureza funcional: o mesmo campo muda de conteúdo
+        # conforme a natureza (ex.: "Vantagens Fixas [1]" é vencimento para efetivos, subsídio para membros).
+        sufixo = f" — {r.get('natureza_descricao') or r.get('natureza') or ''}"
         sal_base = sum(v for k, v in fin.items()
-                       if any(p in k.lower() for p in ("vantagens fixas", "vantagens pessoais", "cargo em comiss")))
+                       if _eh_salario_base("PR", k + sufixo, registro,
+                                           reserva=lambda d: any(p in d.lower() for p in _PR_BASE)))
         total_desc = sum(abs(v) for k, v in fin.items()
                          if "descontos obrig" in k.lower() or "redutor constitucional" in k.lower())
 
@@ -353,10 +372,9 @@ def _parse_sc(records: list, registro: RegistroDescartes) -> list:
         proventos = detalhes.get("proventos", [])
         descontos = detalhes.get("descontos", [])
 
-        sal_base   = sum(_parse_brl(p["valor"]) for p in proventos
-                         if _classify_credito(p.get("descricao", "")) == "salario_base")
-        beneficios = sum(_parse_brl(p["valor"]) for p in proventos
-                         if _classify_credito(p.get("descricao", "")) == "beneficios")
+        base_flags = [_eh_salario_base("SC", p.get("descricao", ""), registro) for p in proventos]
+        sal_base   = sum(_parse_brl(p["valor"]) for p, base in zip(proventos, base_flags) if base)
+        beneficios = sum(_parse_brl(p["valor"]) for p, base in zip(proventos, base_flags) if not base)
         total_desc = sum(abs(_parse_brl(d["valor"])) for d in descontos)
 
         bruto   = sal_base + beneficios
@@ -401,8 +419,10 @@ def _parse_rj(records: list, registro: RegistroDescartes) -> list:
                     return _parse_brl(val)
             return 0.0
 
-        # salario_base = apenas a remuneração do cargo efetivo (fixo permanente)
-        sal_base   = _get_val("cargo efetivo")
+        # salario_base = campos que o dicionário classifica como remuneração básica (hoje, só a
+        # remuneração do cargo efetivo); totais e descontos do grid nunca entram aqui
+        sal_base   = sum(_parse_brl(v) for k, v in remuneracao.items()
+                         if _eh_salario_base("RJ", k, registro, reserva=lambda d: "cargo efetivo" in d.lower()))
         # bruto = total bruto pré-calculado (fonte de verdade)
         bruto      = _get_val("total bruto") or round(sal_base, 2)
         # beneficios = tudo no bruto que não é salário base

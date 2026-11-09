@@ -9,7 +9,9 @@ repositório separado.
 | Caminho | Papel |
 |---|---|
 | `Scrapers/` | Coletores por tribunal (`webscraper_<uf>.py`) e dados brutos em `Dados_<UF>/`; MG vem de `Remuneracao_mg.csv` |
-| `normalize_data.py` | Converte os dados brutos para o esquema canônico em `Dados_Normalizados/` |
+| `normalize_data.py` | Converte os dados brutos para o esquema canônico em `Dados_Normalizados/`; separa salário-base e benefícios pelo dicionário de rubricas |
+| `dicionario_rubricas.py`, `referencia/dicionario_rubricas.csv` | Dicionário de equivalências das rubricas por tribunal (rótulo humano ou voto do LLM) |
+| `levantar_rubricas.py`, `classificar_rubricas_llm.py`, `avaliar_classificacao.py`, `montar_dicionario_rubricas.py` | Levantamento das rubricas, classificação com LLM, avaliação contra o gabarito humano e geração do dicionário |
 | `schema.sql` | Esquema estrela no SQL Server (`dim_estado`, `dim_cargo`, `fato_remuneracao`) e as visões `vw_remuneracao_completa` (por folha) e `vw_remuneracao_mensal` (soma das folhas do mês, usada pela API) |
 | `load_data.py` | Carrega os dados normalizados no banco |
 | `registro_descartes.py` | Registro dos descartes e avisos da normalização e da carga em `logs/*.jsonl` |
@@ -52,6 +54,10 @@ cd Scrapers && python webscraper_rs.py --enriquecer-matriculas && cd ..
 # 5. API (documentação interativa em http://localhost:8000/docs)
 uvicorn api.main:app --reload --port 8000
 ```
+
+`load_data.py` só insere folhas novas: uma folha já carregada é pulada mesmo que seus valores tenham mudado. Depois de
+uma mudança na normalização (por exemplo, no dicionário de rubricas), esvazie a tabela de fato antes de carregar:
+`TRUNCATE TABLE dbo.fato_remuneracao` (as dimensões e as visões não são afetadas).
 
 `schema.sql` executado manualmente faz `DROP DATABASE` e apaga a carga existente; o `docker compose` só o aplica
 quando o banco ainda não existe.

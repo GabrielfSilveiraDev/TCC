@@ -64,9 +64,9 @@ class Rubrica:
 
 class RegraAtual:
     """
-    Reproduz, rubrica a rubrica, a classe que normalize_data.py atribui hoje. É a linha de base da
-    avaliação, e cada tribunal tem sua regra: ES, SC e SP usam palavras-chave; RJ, PR, RS e MG usam
-    campos fixos da fonte.
+    Reproduz, rubrica a rubrica, a regra do TCC 1 (a de normalize_data.py antes do dicionário de
+    rubricas). É a linha de base da avaliação, e cada tribunal tem sua regra: ES, SC e SP usam
+    palavras-chave; RJ, PR, RS e MG usam campos fixos da fonte.
     """
 
     PR_BASE = ("vantagens fixas", "vantagens pessoais", "cargo em comiss")

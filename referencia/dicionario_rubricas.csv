@@ -1,0 +1,444 @@
+﻿estado;tipo;rubrica;categoria;natureza_da_verba;classe;fonte;concordancia;revisar;ocorrencias;legenda_da_fonte
+MG;total;coluna 3 (total bruto);informativa;fixa;total;gabarito humano;;;234180;
+MG;credito;coluna 4 (benefícios, hipótese);verba_eventual;eventual;beneficios;gabarito humano;;;234180;
+MG;desconto;coluna 6 (descontos);desconto_legal;fixa;descontos;gabarito humano;;;234180;
+MG;total;coluna 7 (líquido);informativa;fixa;total;gabarito humano;;;234180;
+SP;desconto;Descontos Legais;desconto_legal;fixa;descontos;gabarito humano;;;186629;
+SP;credito;Vencimentos;remuneracao_basica;fixa;salario_base;gabarito humano;;;183530;
+SP;credito;Vantagens Pessoais;vantagem_pessoal;fixa;beneficios;gabarito humano;;;154312;
+SP;credito;Auxilios;indenizatoria;eventual;beneficios;gabarito humano;;;128991;
+RJ;total;Total Bruto;informativa;fixa;total;gabarito humano;;;109194;
+RJ;total;Total Liquido;informativa;fixa;total;gabarito humano;;;109194;
+RJ;total;Total Descontos;informativa;eventual;total;gabarito humano;;;109045;
+RJ;credito;Indenizações;indenizatoria;eventual;beneficios;gabarito humano;;;100170;
+RJ;credito;Remuneração Cargo Efetivo;remuneracao_basica;fixa;salario_base;gabarito humano;;;93093;
+RJ;desconto;Outros Descontos;desconto_outros;fixa;descontos;gabarito humano;;;82142;
+SC;desconto;IMPOSTO DE RENDA;desconto_legal;fixa;descontos;gabarito humano;;;58164;
+RJ;desconto;Imposto de Renda;desconto_legal;fixa;descontos;gabarito humano;;;55209;
+RJ;credito;Outras Verbas Remuneratórias;funcao_ou_comissao;eventual;beneficios;gabarito humano;;;51362;
+RJ;desconto;Previdência;desconto_legal;fixa;descontos;gabarito humano;;;50874;
+SC;credito;ADC TRIENAL 3%;vantagem_pessoal;fixa;beneficios;gabarito humano;;;47393;
+RS;credito;remuneracao_bruta;remuneracao_basica;fixa;salario_base;gabarito humano;;;45827;
+RS;credito;parcelas_indenizatorias;indenizatoria;eventual;beneficios;gabarito humano;;;45827;
+RS;credito;gratificacao_natalina;verba_eventual;eventual;beneficios;gabarito humano;;;45827;
+RS;desconto;descontos_legais;desconto_legal;fixa;descontos;gabarito humano;;;45827;
+RS;credito;abono_permanencia;vantagem_pessoal;fixa;beneficios;gabarito humano;;;45826;
+RS;credito;terco_ferias;verba_eventual;eventual;beneficios;gabarito humano;;;45826;
+SP;desconto;Redutor;desconto_legal;fixa;descontos;gabarito humano;;;45315;
+PR;total;Total Bruto [9] — Efetivos;informativa;fixa;total;gabarito humano;;;44071;Total das vantagens (9 = 1 + 2 + 3 + 4 + 5 + 6 + 7+ 8)
+PR;credito;Cargo em Comissão [3] — Efetivos;funcao_ou_comissao;fixa;beneficios;gabarito humano;;;44020;Vantagens do Cargo em Comissão
+PR;credito;Beneficios [4] — Efetivos;indenizatoria;fixa;beneficios;gabarito humano;;;44020;Auxílio Alimentação, Auxílio Saúde e Auxílio Creche
+PR;credito;Abono de Permanência [8] — Efetivos;vantagem_pessoal;fixa;beneficios;gabarito humano;;;44020;Abono de Permanência
+PR;desconto;Redutor Constitucional [10] — Efetivos;desconto_legal;fixa;descontos;gabarito humano;;;44020;Parcela da remuneração mensal retida por exceder o teto remuneratório constitucional
+PR;desconto;Descontos Obrigatórios [11] — Efetivos;desconto_legal;fixa;descontos;gabarito humano;;;44020;Contribuição previdenciária, inclusive para previdência complementar e imposto de renda retido na fonte
+PR;credito;Vantagens Fixas [1] — Efetivos;remuneracao_basica;fixa;salario_base;gabarito humano;;;44019;Vencimento do Cargo Efetivo e Verba de Representação, deduzidas eventuais faltas e insuficiência de jornada
+PR;credito;Vantagens Pessoais [2] — Efetivos;vantagem_pessoal;fixa;beneficios;gabarito humano;;;44019;Adicionais por Tempo de Serviço
+PR;credito;Férias e Licenças [6] — Efetivos;verba_eventual;eventual;beneficios;gabarito humano;;;44010;Adicional de férias, indenização de férias e indenização de licenças
+PR;credito;Outras Vantagens Transitórias [7] — Efetivos;verba_eventual;eventual;beneficios;gabarito humano;;;41056;Gratificação de Assiduidade, diferenças de salários atrasados, 13º Salário e outras diferenças
+SP;credito;Outras Verbas;verba_eventual;eventual;beneficios;gabarito humano;;;40104;
+PR;total;Valor Bruto (-Desc Obrig) [12] — Efetivos;informativa;fixa;total;gabarito humano;;;39258;Valor Líquido (12 = 9 - 10 - 11)
+SC;credito;ADIC POS-GRADUACAO;vantagem_pessoal;fixa;beneficios;gabarito humano;;;38589;
+SC;credito;GRAT DESEMPENHO;verba_eventual;eventual;beneficios;gabarito humano;;;37120;
+RJ;desconto;Redutor;desconto_legal;fixa;descontos;gabarito humano;;;35920;
+SP;credito;Eventuais;verba_eventual;eventual;beneficios;gabarito humano;;;33835;
+RJ;credito;Função Gratificada/Cargo em Comissão;funcao_ou_comissao;fixa;beneficios;gabarito humano;;;33731;
+SC;credito;VENCIMENTO;remuneracao_basica;fixa;salario_base;gabarito humano;;;32805;
+PR;credito;Funções e Encargos Especiais — Efetivos;funcao_ou_comissao;fixa;beneficios;gabarito humano;;;32457;Gratificações de Função e pelo Exercício de Encargos Especiais
+SP;credito;13 Salario;verba_eventual;eventual;beneficios;gabarito humano;;;32298;
+SP;desconto;Desconto 13;desconto_legal;;descontos;gabarito humano;;;31522;
+ES;desconto;IRRF;desconto_legal;fixa;descontos;gabarito humano;;;31383;
+SC;credito;AUX ALIMENTACAO;indenizatoria;fixa;beneficios;gabarito humano;;;30326;
+ES;credito;AUXÍLIO SAÚDE;indenizatoria;fixa;beneficios;gabarito humano;;;28044;
+SC;desconto;IPREV F FINAN-INA;desconto_legal;fixa;descontos;gabarito humano;;;26080;
+SC;credito;ADC TRIENAL 6%;vantagem_pessoal;fixa;beneficios;gabarito humano;;;25513;
+SC;credito;VPNI - DESEMPENHO;vantagem_pessoal;fixa;beneficios;gabarito humano;;;23738;
+SC;credito;PROVENTO APOSENTADORIA;remuneracao_basica;fixa;salario_base;gabarito humano;;;23604;
+SC;desconto;IPREV FUNDO FINAN;desconto_legal;fixa;descontos;gabarito humano;;;22118;
+SP;credito;1/3 Ferias;verba_eventual;eventual;beneficios;gabarito humano;;;18585;
+ES;credito;SUBSÍDIO AUDITOR;remuneracao_basica;fixa;salario_base;gabarito humano;;;16976;
+SC;credito;VPNI - LC 496/2010;vantagem_pessoal;fixa;beneficios;gabarito humano;;;16466;
+SP;credito;Abono Permanencia;vantagem_pessoal;fixa;beneficios;gabarito humano;;;14839;
+SP;desconto;Desconto Ferias;desconto_legal;;descontos;gabarito humano;;;13834;
+PR;credito;Vantagens Fixas [1] — Cargos Comissionados;vantagem_pessoal;fixa;beneficios;gabarito humano;;;13611;Sem benefícios a informar
+PR;credito;Vantagens Pessoais [2] — Cargos Comissionados;vantagem_pessoal;fixa;beneficios;gabarito humano;;;13611;Sem benefícios a informar
+PR;credito;Beneficios [4] — Cargos Comissionados;indenizatoria;fixa;beneficios;gabarito humano;;;13611;Auxílio Alimentação, Auxílio Saúde e Auxílio Creche
+PR;credito;Férias [5] — Cargos Comissionados;verba_eventual;eventual;beneficios;gabarito humano;;;13611;Adicional de férias e indenização de férias
+PR;credito;Outras Vantagens Transitórias [6] — Cargos Comissionados;retroativo_passivo;eventual;beneficios;gabarito humano;;;13611;Diferenças de salários atrasados e 13º salário
+PR;total;Total Bruto [8] — Cargos Comissionados;informativa;fixa;total;gabarito humano;;;13611;Total das vantagens (8 = 1 + 2 + 3 + 4 + 5 + 6 + 7)
+PR;desconto;Redutor Constitucional [9] — Cargos Comissionados;desconto_legal;fixa;descontos;gabarito humano;;;13611;Parcela da remuneração mensal retida por exceder o teto remuneratório constitucional
+PR;desconto;Descontos Obrigatórios [10] — Cargos Comissionados;desconto_legal;fixa;descontos;gabarito humano;;;13611;Contribuição previdenciária e imposto de renda retido na fonte
+PR;credito;Cargo em comissão [3] — Cargos Comissionados;funcao_ou_comissao;fixa;beneficios;gabarito humano;;;12253;Vencimento básico, Gratificação de representação de gabinete e Gratificação de encargos especiais deduzidas eventuais faltas e insuficiência de jornada
+PR;total;Valor Bruto (-Desc Obrig) [11] — Cargos Comissionados;informativa;fixa;total;gabarito humano;;;12059;Valor Líquido (11 = 8 - 9 - 10)
+SC;credito;ADIC GRAD COMP 5%;vantagem_pessoal;fixa;beneficios;gabarito humano;;;11648;
+PR;credito;Funções e Encargos Especiais [5] — Efetivos;funcao_ou_comissao;fixa;beneficios;gabarito humano;;;11562;Gratificações de Função e pelo Exercício de Encargos Especiais
+ES;credito;AUXILIO SAÚDE INATIVOS;indenizatoria;fixa;beneficios;gabarito humano;;;11413;
+ES;desconto;IPAJM - FUNDO FINANCEIRO;desconto_legal;;descontos;gabarito humano;;;10813;
+ES;desconto;IPAJM - FUNDO PREVIDENC.;desconto_legal;fixa;descontos;gabarito humano;;;10609;
+SC;credito;V P N I - ART 91;vantagem_pessoal;fixa;beneficios;gabarito humano;;;10067;
+SC;credito;FUNCAO GRATIFICADA SEM PREV;verba_eventual;eventual;beneficios;gabarito humano;;;10060;
+SC;credito;V P N I - ART 90;vantagem_pessoal;fixa;beneficios;gabarito humano;;;10058;
+ES;desconto;INSS;desconto_legal;fixa;descontos;gabarito humano;;;9965;
+PR;credito;Abono de Permanência (7) — Cargos Comissionados;vantagem_pessoal;fixa;beneficios;gabarito humano;;;9755;Sem benefícios a informar
+ES;credito;VENCIMENTO COMISSIONADO;funcao_ou_comissao;eventual;beneficios;gabarito humano;;;9110;
+SC;desconto;REDUTOR TETO;desconto_legal;fixa;descontos;gabarito humano;;;8450;
+SC;desconto;IPREV LEI 662/15;desconto_legal;fixa;descontos;gabarito humano;;;8230;
+ES;credito;ADICIONAL TEMPO SERVIÇO;vantagem_pessoal;fixa;beneficios;gabarito humano;;;8015;
+ES;credito;BONIFICAÇÃO DESEMPENHO;funcao_ou_comissao;eventual;beneficios;gabarito humano;;;7652;
+RJ;credito;Férias;verba_eventual;eventual;beneficios;gabarito humano;;;7055;
+SC;desconto;INSS;desconto_legal;fixa;descontos;gabarito humano;;;5489;
+ES;credito;ADICIONAL ASSIDUIDADE;vantagem_pessoal;fixa;beneficios;gabarito humano;;;5171;
+SC;credito;ABONO PERMANENCIA;vantagem_pessoal;fixa;beneficios;gabarito humano;;;5112;
+SC;credito;AUXILIO-EDUCACAO;indenizatoria;eventual;beneficios;gabarito humano;;;5067;
+PR;total;Valor Líquido [12] — Efetivos;informativa;fixa;total;gabarito humano;;;4813;Valor Líquido (12 = 9 - 10 - 11)
+RJ;credito;Abono de Permanência;vantagem_pessoal;fixa;beneficios;gabarito humano;;;4799;
+SC;desconto;IR DEC TERCEIRO;desconto_legal;eventual;descontos;gabarito humano;;;4506;
+RJ;credito;Direito Pessoal;vantagem_pessoal;fixa;beneficios;gabarito humano;;;4443;
+SC;credito;DIF AUXILIO-SAUDE;indenizatoria;eventual;beneficios;gabarito humano;;;3938;
+PR;credito;Abono de Permanência [7] — Cargos Comissionados;vantagem_pessoal;fixa;beneficios;gabarito humano;;;3856;Sem benefícios a informar
+SC;credito;ADC TRIENAL 3% SEM PREV;vantagem_pessoal;fixa;beneficios;gabarito humano;;;3763;
+RJ;desconto;Pensão Alimentícia;desconto_outros;eventual;descontos;gabarito humano;;;3742;
+SC;credito;ADIC CON GRADUACAO;vantagem_pessoal;fixa;beneficios;gabarito humano;;;3360;
+SC;credito;ADIANTAMENTO DEC. TERCEIRO;verba_eventual;eventual;beneficios;gabarito humano;;;3255;
+PR;credito;Incentivo Migração RPC [7.2] — Efetivos;vantagem_pessoal;fixa;beneficios;LLM;3/3;;3009;Benefício referente incentivo à migração ao Regime de Previdência Complementar, conforme Lei Estadual nº 20.777, de 16 de novembro de 2021 (a partir de 04/2026)
+PR;credito;Outras Vantagens Transitórias [7.1] — Efetivos;verba_eventual;eventual;beneficios;LLM;3/3;;2964;Gratificação de Assiduidade, diferenças de salários atrasados, 13º Salário e outras diferenças
+SP;credito;13 Abono;verba_eventual;eventual;beneficios;LLM;3/3;;2795;
+ES;credito;ABONO DE PERMANÊNCIA;vantagem_pessoal;fixa;beneficios;LLM;3/3;;2689;
+SC;credito;GRAT PRES PT 215/23;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;2660;
+ES;credito;ABONO DE FÉRIAS;verba_eventual;eventual;beneficios;LLM;3/3;;2547;
+ES;credito;FUNÇÃO GRATIFICADA - FG1;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;2528;
+ES;credito;13º SALÁRIO INTEGRAL;verba_eventual;eventual;beneficios;LLM;3/3;;2525;
+ES;desconto;IRRF SOBRE 13º SALÁRIO;desconto_legal;;descontos;LLM;3/3;;2519;
+ES;credito;OPÇÃO 65% CARGO COMISSÃO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;2518;
+ES;credito;13º SALÁRIO ADIANTADO;verba_eventual;eventual;beneficios;LLM;3/3;;2249;
+ES;desconto;IRRF 13º SALÁRIO PREVISTO;desconto_legal;;descontos;LLM;3/3;;2242;
+SC;credito;VENCIMENTO COM PREV;remuneracao_basica;fixa;salario_base;LLM;3/3;;2211;
+SC;credito;BOLSA RESIDENTE;remuneracao_basica;fixa;salario_base;LLM;3/3;;2205;
+SC;credito;AUX ODONTOLOGICO;indenizatoria;fixa;beneficios;LLM;3/3;;2184;
+ES;credito;AUXÍLIO CRECHE (DEP.1);indenizatoria;fixa;beneficios;LLM;3/3;;2171;
+ES;credito;VENCIMENTO EFETIVO;remuneracao_basica;fixa;salario_base;LLM;3/3;;2154;
+ES;desconto;DESC. 13º SAL ADIANTADO;desconto_outros;;descontos;LLM;3/3;;2136;
+ES;desconto;IRRF ABONO FÉRIAS;desconto_legal;;descontos;LLM;3/3;;2095;
+SC;credito;AUXILIO TRANSPORTE RESIDENTES;indenizatoria;fixa;beneficios;LLM;3/3;;2072;
+SC;desconto;IPREV F FIN 13-INA;desconto_legal;;descontos;LLM;3/3;;2011;
+SC;credito;DEC. TERCEIRO;verba_eventual;eventual;beneficios;LLM;3/3;;1968;
+ES;credito;DIF AUXÍLIO SAÚDE 1º SEM;retroativo_passivo;eventual;beneficios;LLM;3/3;;1923;
+ES;credito;FUNÇÃO GRATIFICADA - FG2;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1908;
+SC;credito;SUBSIDIO;remuneracao_basica;fixa;salario_base;LLM;3/3;;1841;
+PR;credito;Vantagens Pessoais [2] — Aposentados;vantagem_pessoal;fixa;beneficios;LLM;3/3;;1774;Adicionais por Tempo de Serviço
+PR;credito;Cargo em Comissão [3] — Aposentados;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1774;Vantagens do Cargo em Comissão
+PR;credito;Beneficios [4] — Aposentados;indenizatoria;fixa;beneficios;LLM;3/3;;1774;Auxílio Alimentação, Auxílio Saúde e Auxílio Creche
+PR;credito;Funções e Encargos Especiais [5] — Aposentados;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1774;Gratificações de Função e pelo Exercício de Encargos Especiais
+PR;credito;Férias e Licenças [6] — Aposentados;verba_eventual;eventual;beneficios;LLM;3/3;;1774;Adicional de férias, indenização de férias e indenização de licenças
+PR;credito;Outras Vantagens Transitórias [7] — Aposentados;verba_eventual;eventual;beneficios;LLM;3/3;;1774;Gratificação de Assiduidade, diferenças de salários atrasados, 13º Salário e outras diferenças
+PR;credito;Abono de Permanência [8] — Aposentados;vantagem_pessoal;fixa;beneficios;LLM;3/3;;1774;Abono de Permanência
+PR;total;Total Bruto [9] — Aposentados;informativa;;total;LLM;3/3;;1774;Total das vantagens (9 = 1 + 2 + 3 + 4 + 5 + 6 + 7+ 8)
+PR;desconto;Redutor Constitucional [10] — Aposentados;desconto_legal;;descontos;LLM;3/3;;1774;Parcela da remuneração mensal retida por exceder o teto remuneratório constitucional
+PR;desconto;Descontos Obrigatórios [11] — Aposentados;desconto_legal;;descontos;LLM;3/3;;1774;Contribuição previdenciária, inclusive para previdência complementar e imposto de renda retido na fonte
+PR;credito;Vantagens Fixas [1] — Aposentados;remuneracao_basica;fixa;salario_base;LLM;3/3;;1773;Vencimento do Cargo Efetivo e Verba de Representação, deduzidas eventuais faltas e insuficiência de jornada
+SC;desconto;IPREV F FIN 13-ATI;desconto_legal;;descontos;LLM;3/3;;1754;
+PR;credito;Vantagens Fixas [1] — Membros;remuneracao_basica;fixa;salario_base;LLM;3/3;;1725;Subsídio e diferenças de subsídio
+PR;credito;Vantagens Pessoais [2] — Membros;vantagem_pessoal;fixa;beneficios;LLM;3/3;;1725;Parcela de Valorização por Tempo de Antiguidade na Carreira – PVTAC
+PR;credito;Cargo em Comissão [3] — Membros;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1725;Sem benefícios a informar
+PR;credito;Beneficios [4] — Membros;indenizatoria;fixa;beneficios;LLM;3/3;;1725;Auxílio Alimentação, Auxílio Saúde e Auxílio Creche
+PR;credito;Férias e Licenças [5] — Membros;verba_eventual;eventual;beneficios;LLM;3/3;;1725;Adicional de férias, indenização de férias e indenização de licenças
+PR;credito;Outras Vantagens Transitórias [6] — Membros;verba_eventual;eventual;beneficios;LLM;2/3;sim;1725;Gratificações pelo exercício da Presidência, Vice, Corregedoria, Superintendência ou da Procuradoria Geral, 13º Salário e outras diferenças
+PR;credito;Abono de Permanência [7] — Membros;vantagem_pessoal;fixa;beneficios;LLM;3/3;;1725;Abono de Permanência
+PR;total;Total Bruto [8] — Membros;informativa;;total;LLM;3/3;;1725;Total das vantagens (8 = 1 + 2 + 3 + 4 + 5 + 6 + 7)
+PR;desconto;Redutor Constitucional [9] — Membros;desconto_legal;;descontos;LLM;3/3;;1725;Parcela da remuneração mensal retida por exceder o teto remuneratório constitucional
+PR;desconto;Descontos Obrigatórios [10] — Membros;desconto_legal;;descontos;LLM;3/3;;1725;Contribuição previdenciária, inclusive para previdência complementar e imposto de renda retido na fonte
+PR;total;Valor Bruto (-Desc Obrig) [12] — Aposentados;informativa;;total;LLM;3/3;;1709;Valor Líquido (12 = 9 - 10 - 11)
+PR;total;Valor Líquido [11] — Cargos Comissionados;informativa;;total;LLM;3/3;;1552;Valor Líquido (11 = 8 - 9 - 10)
+PR;total;Valor Bruto (-Desc Obrig) [11] — Membros;informativa;;total;LLM;3/3;;1542;Valor Líquido (11 = 8 - 9 - 10)
+ES;credito;GRATIFICAÇÃO REPRESENT.;remuneracao_basica;fixa;salario_base;LLM;3/3;;1482;
+PR;credito;Cargo em Comissão [3] — Cargos Comissionados;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1358;Vencimento básico, Gratificação de representação de gabinete e Gratificação de encargos especiais deduzidas eventuais faltas e insuficiência de jornada
+ES;credito;SUBSÍDIO ANALISTA;remuneracao_basica;fixa;salario_base;LLM;3/3;;1338;
+ES;credito;FUNÇÃO GRATIFICADA - FG3;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;1101;
+SC;credito;LEI 496 COM IPREV;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;997;
+ES;credito;DIFERENÇA SUBSÍDIO;remuneracao_basica;fixa;salario_base;LLM;3/3;;988;
+ES;credito;DIF AUXÍLIO SAÚDE 2º SEM;indenizatoria;eventual;beneficios;LLM;3/3;;974;
+ES;credito;SUBSÍDIO;remuneracao_basica;fixa;salario_base;LLM;3/3;;954;
+SC;credito;GRAT SERV INSAL;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;933;
+ES;desconto;IPAJM 13º - FUNDO FINANC.;desconto_legal;;descontos;LLM;3/3;;881;
+SC;credito;FUNÇÃO COMISSIONADA COM PREV;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;877;
+ES;desconto;IPAJM 13º FUNDO PREVIDENC;desconto_legal;;descontos;LLM;3/3;;859;
+SC;credito;GRAT SOB COMISSOES;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;849;
+ES;credito;FG - SUBSTITUIÇÃO;funcao_ou_comissao;eventual;beneficios;LLM;3/3;;828;
+SC;credito;SUBST SEM IPREV;funcao_ou_comissao;eventual;beneficios;LLM;3/3;;824;
+ES;credito;SUBSÍDIO TÉC. N. SUPERIOR;remuneracao_basica;fixa;salario_base;LLM;3/3;;821;
+SC;credito;PENSAO EC 41 SEM PARIDADE;remuneracao_basica;fixa;salario_base;LLM;3/3;;814;
+ES;desconto;INSS 13º SALARIO;desconto_legal;;descontos;LLM;3/3;;811;
+ES;desconto;IPAJM 13º SAL FF PREVISTO;desconto_legal;;descontos;LLM;3/3;;795;
+ES;desconto;IPAJM 13º SAL FP PREVISTO;desconto_legal;;descontos;LLM;3/3;;790;
+SC;credito;ADIC GRADUACAO COMP;vantagem_pessoal;fixa;beneficios;LLM;3/3;;781;
+SC;desconto;REDUTOR DEC TER;desconto_legal;;descontos;LLM;3/3;;780;
+SC;credito;DIF VPNI - DESEMPENHO INATIVOS;vantagem_pessoal;fixa;beneficios;LLM;3/3;;713;
+SC;desconto;IPREV L 662/15-13;desconto_legal;;descontos;LLM;3/3;;711;
+ES;desconto;INSS 13º SAL PREVISTO;desconto_legal;;descontos;LLM;3/3;;662;
+ES;credito;GRAT. FISCAL DE CONTRATO;remuneracao_basica;fixa;salario_base;LLM;3/3;;654;
+ES;credito;13º SAL. INTEGRAL ATS;verba_eventual;eventual;beneficios;LLM;3/3;;646;
+ES;credito;COPARTIC. 1º SEMESTRE;verba_eventual;eventual;beneficios;LLM;2/3;sim;622;
+ES;desconto;ABATE-TETO EC Nº 41;desconto_legal;;descontos;LLM;3/3;;609;
+SC;credito;GRAT GAB PT 337/15;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;599;
+ES;credito;AUXÍLIO CRECHE (DEP.2);indenizatoria;fixa;beneficios;LLM;3/3;;597;
+PR;credito;Funções [1] — Assessoria Militar;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;587;Função Privativa de Policial - FPP
+PR;credito;Férias [2] — Assessoria Militar;verba_eventual;eventual;beneficios;LLM;3/3;;587;Adicional de férias e indenização de férias
+PR;credito;Outras Vantagens Transitórias [3] — Assessoria Militar;indenizatoria;fixa;beneficios;LLM;2/3;sim;587;Auxílio Alimentação, 13º Salário e diferenças de períodos anteriores
+PR;total;Total Bruto [4] — Assessoria Militar;informativa;;total;LLM;3/3;;587;Total das vantagens (4 = 1 + 2 + 3)
+PR;desconto;Descontos Obrigatórios [5] — Assessoria Militar;desconto_legal;;descontos;LLM;3/3;;587;Imposto de renda retido na fonte
+SC;credito;PENSAO INT/PROPORC C/ PARIDADE;remuneracao_basica;fixa;salario_base;LLM;3/3;;585;
+ES;credito;13º SAL. MÉDIA SUBST.;verba_eventual;eventual;beneficios;LLM;3/3;;577;
+ES;credito;13º SAL. ADIANT ATS;verba_eventual;eventual;beneficios;LLM;3/3;;566;
+SC;credito;VPNI;vantagem_pessoal;fixa;beneficios;LLM;3/3;;543;
+PR;total;Valor Bruto (-Desc Obrig) [6] — Assessoria Militar;informativa;;total;LLM;3/3;;529;Valor Líquido (6 = 4 - 5)
+ES;credito;GRAT REPRESENTAÇÃO CONS;remuneracao_basica;fixa;salario_base;LLM;3/3;;523;
+ES;credito;COPARTIC. 2ºSEMESTRE DEA;verba_eventual;eventual;beneficios;LLM;2/3;sim;520;
+SC;credito;GRAT MOT PT 337/15;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;503;
+ES;credito;GRATIFICAÇÃO DE INSTRUTOR;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;500;
+ES;credito;ABONO LEI Nº 12.644/2025;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;491;
+SC;desconto;REDUTOR TETO - MEMBRO;desconto_legal;;descontos;LLM;3/3;;478;
+ES;credito;13º SAL. INTEGRAL FG;verba_eventual;eventual;beneficios;LLM;3/3;;467;
+SC;desconto;INSS (13);desconto_legal;;descontos;LLM;3/3;;463;
+ES;credito;ABONO LEI Nº 12.278/2024;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;456;
+ES;desconto;ABATE-TETO LC 621/2012 BD;desconto_legal;;descontos;LLM;3/3;;442;
+ES;credito;13º SAL. INTEGRAL ASSID.;verba_eventual;eventual;beneficios;LLM;3/3;;417;
+ES;credito;ABONO LEI Nº 11.977/2023;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;413;
+ES;credito;13º SAL. ADIANTADO FG;verba_eventual;eventual;beneficios;LLM;3/3;;400;
+ES;credito;DIF AUX SAÚDE 1ºSEM INATI;indenizatoria;eventual;beneficios;LLM;3/3;;387;
+ES;credito;ABONO LEI Nº 11.713/2022;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;380;
+ES;credito;DIF.AUX. SAÚDE INATIVO;indenizatoria;eventual;beneficios;LLM;3/3;;377;
+ES;credito;GRAT. TRABALHO TÉCNICO;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;370;
+SC;credito;GRATIFICAÇÃO 40% CC SEM PREV;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;369;
+SC;credito;DIF TRIENIO (COM PREV);vantagem_pessoal;fixa;beneficios;LLM;3/3;;366;
+ES;credito;13º SAL. ADIANT. ASSID.;verba_eventual;eventual;beneficios;LLM;3/3;;363;
+SC;credito;ADC TRIENAL 6% SEM PREV;vantagem_pessoal;fixa;beneficios;LLM;3/3;;355;
+SC;credito;VENCIMENTO SEM IPREV;remuneracao_basica;fixa;salario_base;LLM;3/3;;346;
+SC;credito;LEI 496 SEM IPREV;remuneracao_basica;fixa;salario_base;LLM;3/3;;336;
+ES;credito;GRAT. REPRESENT. COMISS.;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;335;
+ES;credito;DIFERENÇA DE ATS;vantagem_pessoal;fixa;beneficios;LLM;3/3;;327;
+ES;credito;JUROS DE MORA;retroativo_passivo;eventual;beneficios;LLM;3/3;;323;
+ES;credito;VENCIMENTO (SUBSTITUIÇÃO);funcao_ou_comissao;eventual;beneficios;LLM;2/3;sim;310;
+ES;credito;DIF. ABONO FERIAS;verba_eventual;eventual;beneficios;LLM;3/3;;304;
+SC;credito;DIFERENCA VECTO;remuneracao_basica;eventual;salario_base;LLM;3/3;;288;
+SC;credito;REPRESENTACAO;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;282;
+ES;desconto;ABATE-TETO LC 621/2012;desconto_legal;;descontos;LLM;3/3;;278;
+ES;credito;DIF. AUXÍLIO CRECHE;indenizatoria;eventual;beneficios;LLM;3/3;;278;
+ES;credito;GRAT REPR. (SUBSTITUIÇÃO);funcao_ou_comissao;eventual;beneficios;LLM;3/3;;273;
+SC;credito;DIF AUX-EDUCACAO;indenizatoria;eventual;beneficios;LLM;3/3;;265;
+SC;credito;GRAT MINISTR AULA;remuneracao_basica;fixa;salario_base;LLM;3/3;;262;
+SC;credito;GRAT RES TC 09/06;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;252;
+ES;credito;OPCAO 65% CARGO COMIS CED;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;249;
+ES;credito;DIF. VENC. COMISSIONADO;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;247;
+ES;credito;FÉRIAS INDENIZADAS;verba_eventual;eventual;beneficios;LLM;3/3;;237;
+ES;credito;ABONO PERMANÊNCIA 13º SAL;verba_eventual;eventual;beneficios;LLM;2/3;sim;232;
+ES;credito;13º SAL. INTEG. OPÇÃO 65%;verba_eventual;eventual;beneficios;LLM;3/3;;230;
+SC;credito;ADIC GRAD SUPLEMENTAR MPC;vantagem_pessoal;fixa;beneficios;LLM;3/3;;218;
+ES;credito;13º SAL. ADIANT ABONO PER;verba_eventual;eventual;beneficios;LLM;2/3;sim;217;
+SC;credito;ADT AUX TRANSPORTE ESTAGIÁRIOS;indenizatoria;fixa;beneficios;LLM;3/3;;215;
+ES;credito;13º SAL. ADIANT OPÇÃO 65%;verba_eventual;eventual;beneficios;LLM;2/3;sim;209;
+SC;credito;GRAT REPRESENTACAO (SEM PREV);remuneracao_basica;fixa;salario_base;LLM;2/3;sim;205;
+ES;desconto;REPOSIÇÃO AUXÍLIO SAÚDE;desconto_outros;;descontos;LLM;3/3;;184;
+PR;total;Valor Líquido [11] — Membros;informativa;;total;LLM;3/3;;183;Valor Líquido (11 = 8 - 9 - 10)
+ES;credito;DIF. FUNÇÃO GRATIFICADA;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;180;
+ES;credito;DIF AUX SAÚDE 2ºSEM INATI;retroativo_passivo;eventual;beneficios;LLM;3/3;;178;
+ES;credito;DIF. ADIC. ASSIDUIDADE;retroativo_passivo;eventual;beneficios;LLM;3/3;;172;
+SC;credito;PENSAO ART 73 LC 412-2008 (REGRA NOVA);remuneracao_basica;fixa;salario_base;LLM;3/3;;172;
+ES;credito;AUXÍLIO SAÚDE-Outros;indenizatoria;fixa;beneficios;LLM;3/3;;170;
+RJ;credito;Adicional de Permanência;vantagem_pessoal;fixa;beneficios;LLM;3/3;;170;
+SC;credito;DIF ADC GRAD COMPL;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;166;
+SC;credito;DIF ADIC POS-GRAD;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;166;
+SC;credito;ADIC POS GRADUACAO MPC;vantagem_pessoal;fixa;beneficios;LLM;3/3;;166;
+ES;credito;13º SAL. INTEG GRAT. REP;verba_eventual;eventual;beneficios;LLM;3/3;;154;
+SC;credito;V P N I - INSALUBR;vantagem_pessoal;fixa;beneficios;LLM;3/3;;150;
+SC;credito;BOLSA DE ESTAGIO;remuneracao_basica;fixa;salario_base;LLM;3/3;;150;
+SC;credito;GRAT ATIV ES;remuneracao_basica;fixa;salario_base;LLM;3/3;;148;
+ES;credito;FÉR-PRÊMIO INDENIZ. (AT);verba_eventual;eventual;beneficios;LLM;2/3;sim;144;
+ES;credito;INDENIZAÇÃO LIC. ACERVO;verba_eventual;eventual;beneficios;LLM;2/3;sim;143;
+SC;credito;ABONO LEI 12.755;vantagem_pessoal;fixa;beneficios;LLM;3/3;;143;
+SC;credito;DIF FUNÇÃO CONF (SEM PREVIDENCIA);funcao_ou_comissao;eventual;beneficios;LLM;3/3;;143;
+ES;credito;13º SAL. ADIANT GRAT. REP;verba_eventual;eventual;beneficios;LLM;3/3;;140;
+ES;credito;AUXÍLIO SAÚDE (DEA);indenizatoria;fixa;beneficios;LLM;3/3;;140;
+SC;credito;ABONO ALIMENTACAO;indenizatoria;fixa;beneficios;LLM;3/3;;132;
+SC;credito;DIF AUX TRANSP;indenizatoria;eventual;beneficios;LLM;3/3;;130;
+ES;credito;AUXÍLIO SAÚDE-Recibos;indenizatoria;eventual;beneficios;LLM;3/3;;129;
+SC;credito;ABONO PERMANENCIA - GRAT NATAL;vantagem_pessoal;eventual;beneficios;LLM;3/3;;127;
+SC;credito;SUBST FC COM IPREV;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;126;
+ES;credito;DEA (RRA);retroativo_passivo;eventual;beneficios;LLM;3/3;;125;
+ES;credito;VALOR A REPOR TCE (C);retroativo_passivo;eventual;beneficios;LLM;2/3;sim;118;
+ES;credito;GRAT. APOIO AGENTE CONTR.;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;101;
+ES;desconto;REPOSIÇÃO AUXÍLIO CRECHE;desconto_outros;;descontos;LLM;3/3;;100;
+ES;credito;DIF. AUXÍLIO SAÚDE;indenizatoria;eventual;beneficios;LLM;2/3;sim;97;
+ES;credito;DIF. OPÇÃO 65% CARGO COM;funcao_ou_comissao;eventual;beneficios;LLM;2/3;sim;92;
+SC;credito;VECTO ORIGEM;remuneracao_basica;fixa;salario_base;LLM;3/3;;89;
+SC;credito;ADIC CON GRADUACAO MPC;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;88;
+SC;credito;DIF ABONO FERIAS;verba_eventual;eventual;beneficios;LLM;3/3;;82;
+ES;credito;13º SAL INT GRAT FISC CON;verba_eventual;eventual;beneficios;LLM;3/3;;81;
+SC;credito;DIF GRAT DESEMPENHO;remuneracao_basica;eventual;salario_base;LLM;2/3;sim;81;
+ES;credito;GRAT. APOIO DE INSTRUTOR;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;79;
+ES;credito;GRAT REPRESENTAÇÃO PGMPC;remuneracao_basica;fixa;salario_base;LLM;3/3;;76;
+ES;credito;GRAT. DE PERICULOSIDADE;remuneracao_basica;fixa;salario_base;LLM;3/3;;75;
+ES;credito;GRAT. REPRESENT. CEDIDOS;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;75;
+SC;credito;ADIC APOSENTATORIO;vantagem_pessoal;fixa;beneficios;LLM;3/3;;75;
+SC;desconto;REDUTOR IPREV;desconto_legal;;descontos;LLM;3/3;;71;
+SC;credito;DIF ABONO PERM;vantagem_pessoal;fixa;beneficios;LLM;3/3;;70;
+SC;credito;DIF AUX ALIMENT;indenizatoria;fixa;beneficios;LLM;3/3;;70;
+ES;credito;OPÇÃO 65% FUNÇÃO INCORP.;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;68;
+ES;desconto;REP AUXÍLIO SAÚDE INATIVO;desconto_outros;;descontos;LLM;3/3;;67;
+PR;total;Valor Líquido [12] — Aposentados;informativa;;total;LLM;3/3;;65;Valor Líquido (12 = 9 - 10 - 11)
+ES;credito;GRAT. GESTÃO CONTRATO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;64;
+ES;credito;DIF. GRATIF REPRESENTAÇÃO;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;63;
+ES;credito;DIF.AUX.SAÚDE INATIVO(EA);indenizatoria;fixa;beneficios;LLM;2/3;sim;61;
+PR;total;Valor Líquido [6] — Assessoria Militar;informativa;;total;LLM;3/3;;58;Valor Líquido (6 = 4 - 5)
+ES;credito;ABONO FÉRIAS 1º PERÍODO;verba_eventual;eventual;beneficios;LLM;3/3;;56;
+SC;credito;DIF GRAT PRES PT 215/23;remuneracao_basica;eventual;salario_base;LLM;2/3;sim;56;
+SC;credito;RESTIT INSS;desconto_outros;;descontos;LLM;2/3;sim;56;
+ES;credito;INDENIZ. ACERVO JAN/FEV;indenizatoria;eventual;beneficios;LLM;2/3;sim;52;
+ES;credito;JUROS DE MORA (RRA);retroativo_passivo;eventual;beneficios;LLM;3/3;;51;
+ES;credito;AUX.SAÚDE INAT. (EX.ANT.);retroativo_passivo;eventual;beneficios;LLM;2/3;sim;51;
+SC;credito;DIF TRIENIO (SEM PREV);vantagem_pessoal;fixa;beneficios;LLM;3/3;;51;
+ES;desconto;ABATE-TETO EC N41 13º SAL;desconto_legal;;descontos;LLM;3/3;;48;
+RJ;credito;Parcela de Irredutibilidade;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;48;
+ES;desconto;SUBTETO-EC 41- 13º ADIANT;desconto_legal;;descontos;LLM;3/3;;45;
+SC;credito;DIF ADC CONCL GRAD;vantagem_pessoal;fixa;beneficios;LLM;3/3;;45;
+ES;credito;ABONO FERIAS 2º PERÍODO;verba_eventual;eventual;beneficios;LLM;3/3;;44;
+ES;credito;13º SAL INT GRAT TRAB TEC;verba_eventual;eventual;beneficios;LLM;3/3;;42;
+ES;credito;13º SAL GRAT REP.PRES/VIC;verba_eventual;eventual;beneficios;LLM;3/3;;42;
+ES;credito;13º AD GRAT REP.CONSEL;verba_eventual;eventual;beneficios;LLM;3/3;;41;
+ES;credito;ABONO PECUNIÁRIO (1ºP);verba_eventual;eventual;beneficios;LLM;3/3;;40;
+SC;credito;DIF 13 SALARIO;retroativo_passivo;eventual;beneficios;LLM;3/3;;39;
+SC;credito;GRAT MOT PT 646/22;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;39;
+ES;credito;ABONO PECUNIÁRIO (2ºP);verba_eventual;eventual;beneficios;LLM;3/3;;36;
+ES;credito;VENC PESSOAL COMISS MATER;vantagem_pessoal;fixa;beneficios;LLM;3/3;;36;
+SC;credito;DIF GRAT COMISSOES;retroativo_passivo;eventual;beneficios;LLM;3/3;;36;
+SC;desconto;IPREV SC FUTURO (NÃO LIMITADO AO TETO);desconto_legal;;descontos;LLM;3/3;;36;
+ES;credito;FÉRIAS IND. PROPORC. EXON;verba_eventual;eventual;beneficios;LLM;3/3;;33;
+SC;credito;Adicional de Permanência (MPTC);vantagem_pessoal;fixa;beneficios;LLM;3/3;;33;
+ES;credito;COMISSÃO SIND - MEMBRO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;31;
+SC;credito;DIF LEI 496 C/ IPREV;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;31;
+SC;credito;VPNI DESEMP - ATS;vantagem_pessoal;fixa;beneficios;LLM;3/3;;31;
+ES;credito;GRAT. AGENTE CONTRATAÇÃO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;30;
+ES;credito;COMISSÃO PAD - MEMBRO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;30;
+ES;credito;COMISSÃO ÉTICA - MEMBRO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;30;
+ES;desconto;REP. AUX. SAÚDE 1º SEM AT;desconto_outros;;descontos;LLM;3/3;;30;
+SC;credito;DIF VPNI LC 496/10;retroativo_passivo;fixa;beneficios;LLM;1/3;sim;30;
+ES;credito;1/2 ABONO PECUNIÁRIO(1ºP);verba_eventual;eventual;beneficios;LLM;3/3;;29;
+ES;desconto;REP. FUNÇÃO GRATIFICADA;desconto_outros;;descontos;LLM;3/3;;28;
+SC;credito;GRAT PRES PT 215/23 - COM PREV;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;28;
+ES;credito;13º SALÁRIO;verba_eventual;eventual;beneficios;LLM;3/3;;27;
+ES;credito;FÉRIAS INDENIZADAS EXON.;verba_eventual;eventual;beneficios;LLM;3/3;;26;
+ES;credito;SUBSTITUIÇÃO-FISCAL CONTR;funcao_ou_comissao;eventual;beneficios;LLM;3/3;;26;
+SC;desconto;PREVIDENCIA (PSS FEDERAL);desconto_legal;;descontos;LLM;3/3;;26;
+ES;credito;VENCIMENTO CARGO COMISSÃO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;25;
+ES;credito;ATS CARGO COMISSÃO;vantagem_pessoal;fixa;beneficios;LLM;3/3;;25;
+ES;credito;ASSIDUIDAD CARGO COMISSÃO;vantagem_pessoal;fixa;beneficios;LLM;3/3;;25;
+ES;credito;ABONO FÉRIAS 2ºP.(20DIAS);verba_eventual;eventual;beneficios;LLM;3/3;;25;
+SC;credito;DIF GRAT ATIV ESPECIAL;remuneracao_basica;fixa;salario_base;LLM;3/3;;25;
+ES;credito;GRATIF.AT.INSAL.;remuneracao_basica;fixa;salario_base;LLM;3/3;;24;
+ES;credito;1/2 ABONO PECUNIÁRIO(2ºP);verba_eventual;eventual;beneficios;LLM;3/3;;24;
+ES;desconto;REP. OP. FUNCAO COM.;desconto_outros;;descontos;LLM;3/3;;23;
+ES;credito;ATS MATERNIDADE;vantagem_pessoal;fixa;beneficios;LLM;3/3;;23;
+ES;credito;CORREÇÃO 11,98%;retroativo_passivo;eventual;beneficios;LLM;3/3;;23;
+ES;desconto;IPAJM (RRA) - FUNDO PREV.;desconto_legal;;descontos;LLM;3/3;;22;
+ES;desconto;IRRF (RRA);desconto_legal;;descontos;LLM;3/3;;22;
+SC;credito;GRATIFICAÇÃO 40% CC COM PREV;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;22;
+ES;credito;DEA (RRA) SEM INCID. PREV;retroativo_passivo;eventual;beneficios;LLM;3/3;;21;
+ES;credito;ABONO FÉRIAS 1ºP.(20DIAS);verba_eventual;eventual;beneficios;LLM;3/3;;21;
+ES;desconto;REP. AUX. SAÚDE 2º SEM AT;desconto_outros;;descontos;LLM;3/3;;20;
+ES;desconto;REPOSIÇÃO DE ABONO FÉRIAS;desconto_outros;;descontos;LLM;3/3;;18;
+ES;desconto;IPAJM (RRA) - FUNDO FIN.;desconto_legal;;descontos;LLM;3/3;;18;
+SC;credito;REST SC SAUDE/CO-PART;indenizatoria;eventual;beneficios;LLM;3/3;;18;
+ES;desconto;DIF. ABATE-TETO LC 621/12;desconto_legal;;descontos;LLM;3/3;;17;
+ES;credito;13º SAL MATERNIDADE;verba_eventual;eventual;beneficios;LLM;3/3;;17;
+SC;desconto;IPREV SC FUTURO (LIMITADO AO TETO);desconto_legal;;descontos;LLM;3/3;;17;
+SC;credito;SCPREV 041925;desconto_legal;;descontos;LLM;2/3;sim;17;
+ES;credito;COMISSÃO ÉTICA - PRESIDEN;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;15;
+ES;credito;COMISSÃO SIND - PRESIDENT;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;15;
+ES;credito;COMISSÃO PAD - PRESIDENTE;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;15;
+ES;credito;HORAS EXCEDENTES;verba_eventual;eventual;beneficios;LLM;3/3;;15;
+ES;desconto;REP. GRATIF REPRESENTAÇÃO;desconto_outros;;descontos;LLM;3/3;;15;
+RJ;credito;Gratificação Natalina;verba_eventual;eventual;beneficios;LLM;3/3;;15;
+ES;desconto;REP. ABONO PERMANÊNCIA;desconto_outros;;descontos;LLM;2/3;sim;14;
+SC;credito;GRAT MUT PROCESSO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;14;
+SC;credito;DIF BOLSA RESIDENTE;remuneracao_basica;fixa;salario_base;LLM;3/3;;14;
+ES;desconto;REPOSIÇÃO SUBSTITUIÇÃO;desconto_outros;;descontos;LLM;3/3;;13;
+ES;credito;DIFERENÇA SUBSTITUIÇÃO FG;funcao_ou_comissao;eventual;beneficios;LLM;3/3;;13;
+SC;credito;GRAT REPRESENTAÇÃO (COM PREV);funcao_ou_comissao;fixa;beneficios;LLM;3/3;;13;
+SC;credito;DIF GRAT GAB MOT PT 337/15;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;13;
+ES;credito;PAE COMPLEMENTO (EX.ANT.);retroativo_passivo;eventual;beneficios;LLM;3/3;;12;
+ES;desconto;DIF IPAJM FUNDO PREVIDENC;desconto_outros;;descontos;LLM;2/3;sim;12;
+ES;credito;13º SAL INT GRAT APOIO AG;verba_eventual;eventual;beneficios;LLM;3/3;;12;
+SC;credito;GRAT MOT PT 215/23;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;12;
+ES;credito;FÉR-PRÊMIO INDENIZ. (IN);indenizatoria;eventual;beneficios;LLM;3/3;;11;
+SC;credito;13o Salário Proporcional - Rescisão;verba_eventual;eventual;beneficios;LLM;3/3;;11;
+ES;desconto;REPOSIÇÃO ATS;desconto_outros;;descontos;LLM;3/3;;10;
+ES;credito;DIF. ABONO FÉRIAS (20D);verba_eventual;eventual;beneficios;LLM;3/3;;10;
+ES;desconto;DIF IPAJM FUND PREVID;desconto_outros;;descontos;LLM;2/3;sim;10;
+SC;credito;RESTIT IPREV CONTR;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;10;
+ES;desconto;REPOSIÇÃO GRAT. TRAB. TÉC;desconto_outros;;descontos;LLM;3/3;;9;
+ES;credito;DIFERENÇA GRAT. TRAB. TÉC;remuneracao_basica;fixa;salario_base;LLM;3/3;;9;
+ES;credito;APOIO AGENTE C. (SUBST.);funcao_ou_comissao;eventual;beneficios;LLM;3/3;;8;
+ES;credito;13º SAL.GRAT.REP.PROC.GER;verba_eventual;eventual;beneficios;LLM;3/3;;8;
+ES;credito;13º SAL INT GRAT GEST CON;verba_eventual;eventual;beneficios;LLM;3/3;;8;
+ES;credito;13º ADIANT GRAT. PROC GER;verba_eventual;eventual;beneficios;LLM;3/3;;7;
+ES;credito;DIF. GRAT. FISCAL CONTRAT;remuneracao_basica;fixa;salario_base;LLM;3/3;;7;
+SC;credito;DIF GRAT GAB MOT PT 646/22;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;7;
+SC;credito;DIF ART 27 $2 7373/88 (COM IPREV);vantagem_pessoal;fixa;beneficios;LLM;3/3;;7;
+ES;desconto;REP. GRAT FISCAL CONTRATO;desconto_outros;;descontos;LLM;3/3;;6;
+ES;credito;13º SAL. INTEGRAL PERICUL;verba_eventual;eventual;beneficios;LLM;3/3;;6;
+SC;credito;Abono Pecuniário;verba_eventual;eventual;beneficios;LLM;3/3;;6;
+ES;desconto;REPOSIÇÃO DE SUBSÍDIO;desconto_outros;;descontos;LLM;3/3;;5;
+ES;credito;13º SAL. INTEG 65% F.INC;verba_eventual;eventual;beneficios;LLM;3/3;;5;
+SC;credito;DIF FUNÇÃO CONF (COM PREVIDENCIA);funcao_ou_comissao;fixa;beneficios;LLM;3/3;;5;
+ES;desconto;SUBTETO-EC41(13º)RRA;desconto_legal;;descontos;LLM;3/3;;4;
+ES;desconto;REP. VENCIMENTO COMISSION;desconto_outros;;descontos;LLM;3/3;;4;
+ES;desconto;REPOSIÇÃO FÉRIAS FRUÍDAS;desconto_outros;;descontos;LLM;3/3;;4;
+ES;credito;ASSIDUIDADE MATERNIDADE;vantagem_pessoal;fixa;beneficios;LLM;3/3;;4;
+ES;credito;13º SAL. INTEGRAL INSALUB;verba_eventual;eventual;beneficios;LLM;3/3;;4;
+ES;credito;13º SAL INT GRAT AGT CONT;verba_eventual;eventual;beneficios;LLM;3/3;;4;
+SC;credito;DIF GRAT REPRESENT;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;4;
+SC;credito;DIF GRAT PERMAN;vantagem_pessoal;fixa;beneficios;LLM;3/3;;4;
+SC;desconto;REDUTOR DEC IPREV;desconto_legal;;descontos;LLM;3/3;;4;
+SC;credito;ADIANT. PENSÃO DEC. TERCEIRO;verba_eventual;eventual;beneficios;LLM;3/3;;4;
+SC;desconto;IPREV SC FUTURO - 13 (NÃO LIMITADO AO TETO RGPS);desconto_legal;;descontos;LLM;3/3;;4;
+ES;desconto;REP. AUX. SAÚDE 2º SEM IN;desconto_outros;;descontos;LLM;3/3;;3;
+ES;desconto;DIF. SUBTETO EC Nº 41;desconto_legal;;descontos;LLM;3/3;;3;
+ES;desconto;DIF. SUBTETO LC 621/12 BD;desconto_legal;;descontos;LLM;3/3;;3;
+ES;credito;FERIAS IND. VENCIDAS EXON;verba_eventual;eventual;beneficios;LLM;3/3;;3;
+ES;credito;13º SAL. ADIANT 65% F.INC;verba_eventual;eventual;beneficios;LLM;3/3;;3;
+SC;credito;DIF BOLSA ESTAGIO;remuneracao_basica;fixa;salario_base;LLM;3/3;;3;
+SC;credito;DIF GRAT INSAL;remuneracao_basica;fixa;salario_base;LLM;3/3;;3;
+SC;credito;DIF LEI 496 S/ IPREV;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;3;
+ES;credito;DIF VENC CARGO COMISSÃO;funcao_ou_comissao;fixa;beneficios;LLM;3/3;;2;
+ES;credito;DIF ASSID CARGO COMISSÃO;vantagem_pessoal;fixa;beneficios;LLM;2/3;sim;2;
+ES;credito;DIF ATS CARGO COMISSÃO;vantagem_pessoal;fixa;beneficios;LLM;3/3;;2;
+ES;desconto;REP. AUX. SAÚDE 1º SEM IN;desconto_outros;;descontos;LLM;3/3;;2;
+ES;credito;FÉRIAS INDENIZADAS-RRA;verba_eventual;eventual;beneficios;LLM;3/3;;2;
+ES;credito;DEV. IPAJM-FUNDO PREVID.;retroativo_passivo;eventual;beneficios;LLM;3/3;;2;
+ES;desconto;REPOS.EXERC.ANTERIORES;desconto_outros;;descontos;LLM;3/3;;2;
+ES;credito;13º SAL. INTEG CARG COMIS;verba_eventual;eventual;beneficios;LLM;3/3;;2;
+ES;credito;13º SAL. INT ATS CARG COM;verba_eventual;eventual;beneficios;LLM;3/3;;2;
+ES;credito;13º SAL INT ASSID CAR COM;verba_eventual;eventual;beneficios;LLM;3/3;;2;
+SC;credito;REST SC SAUDE/TITULAR;indenizatoria;;beneficios;LLM;3/3;;2;
+SC;credito;DIF SUBSTITUICAO;funcao_ou_comissao;eventual;beneficios;LLM;3/3;;2;
+SC;credito;REST SC SAUDE/AGREG;indenizatoria;;beneficios;LLM;3/3;;2;
+SC;credito;AUXÍLIO-TRANSPORTE/GARAGEM;indenizatoria;;beneficios;LLM;3/3;;2;
+SC;desconto;IPREV SC FUTURO - 13 (LIMITADO AO TETO RGPS);desconto_legal;;descontos;LLM;3/3;;2;
+ES;desconto;SUBTETO-EC No.41 (FÉRIAS);desconto_legal;;descontos;LLM;3/3;;1;
+ES;desconto;REP. ABONO LEI 12.278/24;desconto_outros;;descontos;LLM;3/3;;1;
+ES;desconto;DIF. IPAJM F.F;desconto_legal;;descontos;LLM;3/3;;1;
+ES;credito;DIF.GRAT.ATIV.INSAL/PERIC;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;1;
+ES;credito;DIF. OP. 65% F.INCOR;remuneracao_basica;fixa;salario_base;LLM;2/3;sim;1;
+ES;desconto;REP.AUX.SAÚDE(EX.ANTER);desconto_outros;;descontos;LLM;3/3;;1;
+ES;credito;AUXÍLIO ALIMENTAÇÃO-RRA;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+ES;credito;AUXÍLIO MORADIA-RRA;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+ES;credito;DEVOLUCAO IPAJM F. FINANC;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+ES;credito;DEVOLUCAO IRRF;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+ES;credito;DIF. FUN GRATIF.;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;1;
+ES;desconto;REPOSIÇÃO GRAT. INSTRUTOR;desconto_outros;;descontos;LLM;3/3;;1;
+ES;credito;DEVOLUÇÃO ABATE-TETO;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;DIF SUBSIDIO;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;PGTO FALTAS;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;REP FALTA INDENIZ;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;DIF REPRESENTACAO;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;DIFERENÇA VENCIMENTO SEM PREVIDENCIA;retroativo_passivo;eventual;beneficios;LLM;3/3;;1;
+SC;credito;DIF VPNI - DESEMPENHO;retroativo_passivo;eventual;beneficios;LLM;2/3;sim;1;
+SC;credito;SUBST COM IPREV;funcao_ou_comissao;eventual;beneficios;LLM;2/3;sim;1;
