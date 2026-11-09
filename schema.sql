@@ -64,7 +64,66 @@ CREATE TABLE dbo.dim_cargo (
 GO
 
 -- ============================================================================
--- 3. Fato: Remuneração mensal
+-- 2.1 Cargos padronizados entre tribunais (objetivo f do TCC 2)
+--
+-- dim_cargo guarda o texto publicado, único entre todos os tribunais; como o mesmo texto muda de
+-- sentido de um tribunal para outro ("Auditor", "Procurador"), a equivalência é por tribunal + cargo.
+-- Fonte: referencia/cargos_padronizados.csv (padronizar_cargos.py), sincronizada por load_data.py.
+-- ref_cargo_padronizado é temporal: uma reclassificação guarda a anterior no histórico.
+-- ============================================================================
+CREATE TABLE dbo.dim_cargo_padronizado (
+    cargo_padronizado_id TINYINT       NOT NULL IDENTITY(1,1),
+    nome                 NVARCHAR(60)  NOT NULL,
+    grupo                VARCHAR(20)   NOT NULL,
+    CONSTRAINT PK_dim_cargo_padronizado      PRIMARY KEY CLUSTERED (cargo_padronizado_id),
+    CONSTRAINT UQ_dim_cargo_padronizado_nome UNIQUE (nome)
+);
+GO
+
+CREATE TABLE dbo.ref_cargo_padronizado (
+    estado_id            TINYINT        NOT NULL,
+    cargo_id             INT            NOT NULL,
+    cargo_padronizado_id TINYINT        NOT NULL,
+    nivel                NVARCHAR(40)   NULL,
+    funcao               NVARCHAR(200)  NULL,
+    fonte                VARCHAR(10)    NOT NULL,     -- regra | LLM | humano
+    revisar              BIT            NOT NULL CONSTRAINT DF_ref_cargo_revisar DEFAULT 0,
+    valido_de            DATETIME2(0)   GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    valido_ate           DATETIME2(0)   GENERATED ALWAYS AS ROW END   HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME (valido_de, valido_ate),
+    CONSTRAINT PK_ref_cargo_padronizado PRIMARY KEY CLUSTERED (estado_id, cargo_id),
+    CONSTRAINT FK_ref_cargo_estado      FOREIGN KEY (estado_id) REFERENCES dbo.dim_estado (estado_id),
+    CONSTRAINT FK_ref_cargo_cargo       FOREIGN KEY (cargo_id)  REFERENCES dbo.dim_cargo  (cargo_id),
+    CONSTRAINT FK_ref_cargo_padronizado FOREIGN KEY (cargo_padronizado_id)
+        REFERENCES dbo.dim_cargo_padronizado (cargo_padronizado_id)
+)
+WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.ref_cargo_padronizado_historico));
+GO
+
+-- ============================================================================
+-- 3. Cargas: uma linha por execução de load_data.py (objetivo e do TCC 2)
+--
+-- Cada versão de uma folha na tabela de fato aponta para a carga que a gravou; com o histórico
+-- temporal, dá para saber o que cada carga inseriu, alterou ou removeu.
+-- ============================================================================
+CREATE TABLE dbo.dim_carga (
+    carga_id     INT            NOT NULL IDENTITY(1,1),
+    inicio       DATETIME2(0)   NOT NULL CONSTRAINT DF_carga_inicio DEFAULT SYSDATETIME(),
+    fim          DATETIME2(0)   NULL,
+    commit_git   VARCHAR(60)    NULL,      -- versão do código que normalizou e carregou
+    estados      VARCHAR(40)    NULL,      -- siglas carregadas (todas, ou a de --estado)
+    inseridas    INT            NOT NULL CONSTRAINT DF_carga_inseridas   DEFAULT 0,
+    atualizadas  INT            NOT NULL CONSTRAINT DF_carga_atualizadas DEFAULT 0,
+    removidas    INT            NOT NULL CONSTRAINT DF_carga_removidas   DEFAULT 0,
+    inalteradas  INT            NOT NULL CONSTRAINT DF_carga_inalteradas DEFAULT 0,
+    situacao     VARCHAR(20)    NOT NULL CONSTRAINT DF_carga_situacao    DEFAULT 'EM_ANDAMENTO',
+    CONSTRAINT PK_dim_carga PRIMARY KEY CLUSTERED (carga_id),
+    CONSTRAINT CHK_carga_situacao CHECK (situacao IN ('EM_ANDAMENTO', 'CONCLUIDA', 'COM_ERROS'))
+);
+GO
+
+-- ============================================================================
+-- 4. Fato: Remuneração mensal
 --
 -- Modelo conceitual das 3 colunas base:
 --   salario_base  = remuneração fixa e permanente do cargo
@@ -87,6 +146,12 @@ GO
 --   folha        = identificador normalizado da folha dentro do tribunal (compõe a chave)
 --   tipo_folha   = categoria analítica comum aos tribunais
 --   folha_origem = rótulo original publicado pela fonte
+--
+-- Tabela temporal versionada pelo sistema (objetivo e do TCC 2): toda alteração ou remoção feita por
+-- uma recarga guarda a versão anterior em dbo.fato_remuneracao_historico, com o intervalo
+-- [valido_de, valido_ate) em que ela valeu. As colunas de período são ocultas (HIDDEN) e não
+-- aparecem em SELECT *. Consulta de uma data passada:
+--   SELECT ... FROM dbo.fato_remuneracao FOR SYSTEM_TIME AS OF '2026-11-09T18:00:00' ...
 -- ============================================================================
 CREATE TABLE dbo.fato_remuneracao (
     -- Identificadores
@@ -118,26 +183,34 @@ CREATE TABLE dbo.fato_remuneracao (
 
     -- Auditoria
     data_carga      DATETIME2(0)    NOT NULL CONSTRAINT DF_fato_data_carga   DEFAULT SYSDATETIME(),
+    carga_id        INT             NULL,
+
+    -- Período de validade da versão (preenchido pelo SQL Server)
+    valido_de       DATETIME2(0)    GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    valido_ate      DATETIME2(0)    GENERATED ALWAYS AS ROW END   HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME (valido_de, valido_ate),
 
     -- Constraints de integridade
     CONSTRAINT PK_fato_remuneracao PRIMARY KEY CLUSTERED (id),
     CONSTRAINT FK_fato_estado      FOREIGN KEY (estado_id) REFERENCES dbo.dim_estado (estado_id),
     CONSTRAINT FK_fato_cargo       FOREIGN KEY (cargo_id)  REFERENCES dbo.dim_cargo  (cargo_id),
+    CONSTRAINT FK_fato_carga       FOREIGN KEY (carga_id)  REFERENCES dbo.dim_carga  (carga_id),
     CONSTRAINT CHK_fato_mes        CHECK (mes  BETWEEN 1 AND 12),
     CONSTRAINT CHK_fato_ano        CHECK (ano  BETWEEN 2000 AND 2100),
     CONSTRAINT CHK_fato_descontos  CHECK (descontos >= 0),
     CONSTRAINT CHK_fato_tipo_folha CHECK (tipo_folha IN (
         'UNICA', 'NORMAL', 'NORMAL_COM_SUPLEMENTAR', 'SUPLEMENTAR', 'DECIMO_TERCEIRO',
         'COMPLEMENTAR', 'ESTAGIARIOS', 'PENSIONISTAS', 'OUTRA'))
-);
+)
+WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.fato_remuneracao_historico));
 GO
 
 -- ============================================================================
--- 4. Índices para queries do dashboard
+-- 5. Índices para queries do dashboard
 -- ============================================================================
 
--- Unicidade natural: uma linha por servidor × competência × folha.
--- Sem filtro: a matrícula é obrigatória, então recargas não duplicam registros.
+-- Unicidade natural: uma linha por servidor × competência × folha. Também é a chave do MERGE de
+-- load_data.py, que atualiza a folha existente em vez de duplicá-la.
 CREATE UNIQUE NONCLUSTERED INDEX UQ_fato_natural
     ON dbo.fato_remuneracao (estado_id, matricula, ano, mes, folha);
 GO
@@ -173,7 +246,7 @@ CREATE NONCLUSTERED INDEX IX_fato_rendimento
 GO
 
 -- ============================================================================
--- 5. Views
+-- 6. Views
 -- ============================================================================
 
 -- Uma linha por folha (grão da tabela de fato), para análises que distinguem folhas.
@@ -184,6 +257,8 @@ SELECT
     f.matricula,
     f.nome,
     c.descricao                                                                   AS cargo,
+    CASE WHEN f.cargo_id IS NULL THEN N'Não informado' ELSE cp.nome END          AS cargo_padronizado,
+    CASE WHEN f.cargo_id IS NULL THEN 'nao_informado' ELSE cp.grupo END          AS grupo_cargo,
     f.lotacao,
     f.situacao,
     f.mes,
@@ -198,9 +273,11 @@ SELECT
     f.rendimento_bruto,
     f.salario_liquido,
     f.data_carga
-FROM      dbo.fato_remuneracao f
-JOIN      dbo.dim_estado       e ON e.estado_id = f.estado_id
-LEFT JOIN dbo.dim_cargo        c ON c.cargo_id  = f.cargo_id;
+FROM      dbo.fato_remuneracao      f
+JOIN      dbo.dim_estado            e  ON e.estado_id = f.estado_id
+LEFT JOIN dbo.dim_cargo             c  ON c.cargo_id  = f.cargo_id
+LEFT JOIN dbo.ref_cargo_padronizado r  ON r.estado_id = f.estado_id AND r.cargo_id = f.cargo_id
+LEFT JOIN dbo.dim_cargo_padronizado cp ON cp.cargo_padronizado_id = r.cargo_padronizado_id;
 GO
 
 -- Uma linha por servidor × competência, somando todas as folhas do mês — usada pela API do painel.
@@ -212,6 +289,8 @@ SELECT
     f.matricula,
     MAX(f.nome)                                                                   AS nome,
     MAX(c.descricao)                                                              AS cargo,
+    MAX(CASE WHEN f.cargo_id IS NULL THEN N'Não informado' ELSE cp.nome END)     AS cargo_padronizado,
+    MAX(CASE WHEN f.cargo_id IS NULL THEN 'nao_informado' ELSE cp.grupo END)     AS grupo_cargo,
     MAX(f.lotacao)                                                                AS lotacao,
     MAX(f.situacao)                                                               AS situacao,
     f.mes,
@@ -224,9 +303,11 @@ SELECT
     SUM(f.rendimento_bruto)                                                       AS rendimento_bruto,
     SUM(f.salario_liquido)                                                        AS salario_liquido,
     MAX(f.data_carga)                                                             AS data_carga
-FROM      dbo.fato_remuneracao f
-JOIN      dbo.dim_estado       e ON e.estado_id = f.estado_id
-LEFT JOIN dbo.dim_cargo        c ON c.cargo_id  = f.cargo_id
+FROM      dbo.fato_remuneracao      f
+JOIN      dbo.dim_estado            e  ON e.estado_id = f.estado_id
+LEFT JOIN dbo.dim_cargo             c  ON c.cargo_id  = f.cargo_id
+LEFT JOIN dbo.ref_cargo_padronizado r  ON r.estado_id = f.estado_id AND r.cargo_id = f.cargo_id
+LEFT JOIN dbo.dim_cargo_padronizado cp ON cp.cargo_padronizado_id = r.cargo_padronizado_id
 GROUP BY e.sigla, f.matricula, f.ano, f.mes;
 GO
 

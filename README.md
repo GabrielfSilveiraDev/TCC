@@ -55,9 +55,17 @@ cd Scrapers && python webscraper_rs.py --enriquecer-matriculas && cd ..
 uvicorn api.main:app --reload --port 8000
 ```
 
-`load_data.py` só insere folhas novas: uma folha já carregada é pulada mesmo que seus valores tenham mudado. Depois de
-uma mudança na normalização (por exemplo, no dicionário de rubricas), esvazie a tabela de fato antes de carregar:
-`TRUNCATE TABLE dbo.fato_remuneracao` (as dimensões e as visões não são afetadas).
+`load_data.py` sincroniza cada tribunal com o banco por `MERGE`. Folhas novas são inseridas, folhas com valores novos
+são atualizadas e folhas que sumiram da normalização são removidas. Recarregar depois de qualquer mudança na
+normalização é seguro e não duplica nada.
+
+A tabela de fato é **temporal**: a versão anterior de toda folha alterada ou removida fica em
+`dbo.fato_remuneracao_historico`, e cada execução fica registrada em `dbo.dim_carga` (contagens e commit do código).
+Consulta de como os dados estavam numa data:
+`SELECT ... FROM dbo.fato_remuneracao FOR SYSTEM_TIME AS OF '2026-11-09T18:00:00'` (horário UTC).
+
+Se uma carga fosse remover mais de 5% das folhas de um tribunal, o que indica normalização incompleta, ela é recusada,
+salvo com `--permitir-remocao-em-massa`.
 
 `schema.sql` executado manualmente faz `DROP DATABASE` e apaga a carga existente; o `docker compose` só o aplica
 quando o banco ainda não existe.
