@@ -54,3 +54,21 @@ class DatabaseSettings(BaseSettings):
 def get_database_settings() -> DatabaseSettings:
     """Instância única por processo (o .env é lido uma vez)."""
     return DatabaseSettings()
+
+
+class GeminiSettings(BaseSettings):
+    """Chave da API do Gemini (variável GEMINI_API_KEY), usada na avaliação de rubricas com LLM."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="GEMINI_",
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    api_key: SecretStr
+
+
+@lru_cache
+def get_gemini_settings() -> GeminiSettings:
+    return GeminiSettings()
