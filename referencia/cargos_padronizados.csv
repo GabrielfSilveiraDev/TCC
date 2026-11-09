@@ -1,0 +1,730 @@
+﻿estado;cargo_original;cargo_padronizado;grupo;nivel;funcao;fonte;regra_ou_concordancia;revisar;motivo;ocorrencias;matriculas
+ES;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";12160;189
+ES;Assistente Técnico;Técnico ou assistente de apoio;apoio;;;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";4521;75
+ES;Assessor De Controle Externo;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);4519;92
+ES;Controlador De Recursos Públicos;Auditor de Controle Externo;controle_externo;;;regra;ace_es;sim;TCE-ES: cargo de nível superior de controle (concurso Cebraspe 2004) ausente do quadro de 2013, que só tem ACE: provável denominação anterior;2552;38
+ES;Auditor De Controle Externo                                                                                    Função Gratificada Fg1;Auditor de Controle Externo;controle_externo;;Função Gratificada Fg1;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";2124;30
+ES;Auditor De Controle Externo                                                                                    Função Gratificada Fg2;Auditor de Controle Externo;controle_externo;;Função Gratificada Fg2;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1791;25
+ES;Auxiliar De Serviços;Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;1761;27
+ES;Assessor De Nível Superior I;Comissionado de assessoramento;comissionado;I;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1228;27
+ES;Assessor De Nível Superior Ii;Comissionado de assessoramento;comissionado;II;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1098;24
+ES;Estabilizado (Tabela Assistente);Técnico ou assistente de apoio;apoio;;;regra;estabilizado_assistente;sim;TCE-ES: estável pelo ADCT, art. 19, pago pela tabela do Assistente Técnico;818;11
+ES;Assessor De Nível Superior De Gabinete;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);744;19
+ES;Auxiliar De Gabinete;Comissionado de assessoramento;comissionado;;;regra;comissao_es;;TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência);574;14
+ES;Auditor De Controle Externo                                                                                    Função Gratificada Fg3;Auditor de Controle Externo;controle_externo;;Função Gratificada Fg3;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";470;7
+ES;Técnico De Nível Superior - Desenvolvedor C# Full Stack;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;458;14
+ES;Analista Administrativo                                                                                    Função Gratificada Fg1;Especialista de apoio;apoio;;Função Gratificada Fg1;regra;especialista;;profissão de nível superior no nome;450;6
+ES;Analista Administrativo                                                                                    Função Gratificada Fg3;Especialista de apoio;apoio;;Função Gratificada Fg3;regra;especialista;;profissão de nível superior no nome;375;5
+ES;Auditor De Controle Externo                                                                                    Assessor De Nível Superior I;Auditor de Controle Externo;controle_externo;;Assessor De Nível Superior I;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";375;5
+ES;Auditor De Controle Externo                                                                                    Secretário De Controle Externo;Auditor de Controle Externo;controle_externo;;Secretário De Controle Externo;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";375;5
+ES;Analista Administrativo;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;363;5
+ES;Adjunto Operativo;Comissionado de assessoramento;comissionado;;;regra;comissao_es;;TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência);347;11
+ES;Auditor De Controle Externo                                                                                    Assessor De Nível Superior (Cons. Subst. E Procuradores);Auditor de Controle Externo;controle_externo;;Assessor De Nível Superior (Cons. Subst. E Procuradores);regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";300;4
+ES;Consultor Jurídico;Comissionado de assessoramento;comissionado;;;regra;comissao_es;;TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência);300;5
+ES;Assessor De Nível Superior (Cons. Subst. E Procuradores);Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);298;10
+ES;Estabilizado (Tabela Ace);Auditor de Controle Externo;controle_externo;;;regra;estabilizado_ace;sim;TCE-ES: estável pelo ADCT, art. 19, pago pela tabela do ACE;297;4
+ES;Assessor De Nível Superior (Sessão E Câmaras);Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);285;4
+ES;Chefe De Gabinete (Conselheiro Substituto E Procurador);Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);247;5
+ES;Assistente Técnico                                                                                    Função Gratificada Fg3;Técnico ou assistente de apoio;apoio;;Função Gratificada Fg3;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";225;3
+ES;Auditor De Controle Externo                                                                                    Secretário Administrativo;Auditor de Controle Externo;controle_externo;;Secretário Administrativo;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";225;3
+ES;Conselheiro-Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;209;7
+ES;Chefe Adjunto De Gabinete De Conselheiro;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);178;4
+ES;Técnico De Nível Superior - Desenvolvedor Web C#;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;173;3
+ES;Técnico De Nível Superior - Business Intelligence-Bi;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;166;4
+ES;Analista Administrativo                                                                                    Função Gratificada Fg2;Especialista de apoio;apoio;;Função Gratificada Fg2;regra;especialista;;profissão de nível superior no nome;150;2
+ES;Assistente Técnico                                                                                    Função Gratificada Fg1;Técnico ou assistente de apoio;apoio;;Função Gratificada Fg1;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";150;2
+ES;Auditor De Controle Externo                                                                                    Chefe Adjunto De Gabinete De Conselheiro;Auditor de Controle Externo;controle_externo;;Chefe Adjunto De Gabinete De Conselheiro;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";150;2
+ES;Auditor De Controle Externo                                                                                    Chefe De Gabinete De Conselheiro;Auditor de Controle Externo;controle_externo;;Chefe De Gabinete De Conselheiro;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";150;2
+ES;Auditor De Controle Externo                                                                                    Secretário De Tecnologia Da Informação;Auditor de Controle Externo;controle_externo;;Secretário De Tecnologia Da Informação;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";150;2
+ES;Procurador Especial De Contas;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);150;2
+ES;Chefe De Gabinete De Conselheiro;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);146;5
+ES;Assessor De Comunicação;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);106;6
+ES;Assistente Técnico                                                                                    Chefe De Gabinete (Conselheiro Substituto E Procurador);Técnico ou assistente de apoio;apoio;;Chefe De Gabinete (Conselheiro Substituto E Procurador);regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";75;1
+ES;Assistente Técnico                                                                                    Função Gratificada Fg2;Técnico ou assistente de apoio;apoio;;Função Gratificada Fg2;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";75;1
+ES;Auditor De Controle Externo                                                                                    Assessor De Nível Superior De Gabinete;Auditor de Controle Externo;controle_externo;;Assessor De Nível Superior De Gabinete;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Assessor Especial Da Presidência;Auditor de Controle Externo;controle_externo;;Assessor Especial Da Presidência;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Chefe De Gabinete (Conselheiro Substituto E Procurador);Auditor de Controle Externo;controle_externo;;Chefe De Gabinete (Conselheiro Substituto E Procurador);regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário Da Escola De Contas;Auditor de Controle Externo;controle_externo;;Secretário Da Escola De Contas;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário De Governança;Auditor de Controle Externo;controle_externo;;Secretário De Governança;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário Geral Das Sessões;Auditor de Controle Externo;controle_externo;;Secretário Geral Das Sessões;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário Geral De Administração E Finanças;Auditor de Controle Externo;controle_externo;;Secretário Geral De Administração E Finanças;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário Geral De Tecnologia Da Informação;Auditor de Controle Externo;controle_externo;;Secretário Geral De Tecnologia Da Informação;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Secretário-Geral De Controle Externo;Auditor de Controle Externo;controle_externo;;Secretário-Geral De Controle Externo;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auditor De Controle Externo                                                                                    Subsecretário Das Sessões;Auditor de Controle Externo;controle_externo;;Subsecretário Das Sessões;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";75;1
+ES;Auxiliar De Serviços                                                                                    Assessor De Nível Superior I;Auxiliar de apoio operacional;apoio;;Assessor De Nível Superior I;regra;auxiliar_apoio;;nome do cargo;75;1
+ES;Auxiliar De Serviços                                                                                    Auxiliar De Gabinete;Auxiliar de apoio operacional;apoio;;Auxiliar De Gabinete;regra;auxiliar_apoio;;nome do cargo;75;1
+ES;Conselheiro                                                                                    Corregedor Do Tribunal De Contas Do Es;Conselheiro;membro;;Corregedor Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Conselheiro                                                                                    Diretor Da Escola De Contas Pública Do Tribunal De Contas Do Es;Conselheiro;membro;;Diretor Da Escola De Contas Pública Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Conselheiro                                                                                    Ouvidor Do Tribunal De Contas Do Es;Conselheiro;membro;;Ouvidor Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Conselheiro                                                                                    Presidente 1ª Câmara Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente 1ª Câmara Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Conselheiro                                                                                    Presidente 2ª Câmara Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente 2ª Câmara Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Conselheiro                                                                                    Presidente Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
+ES;Estabilizado (Tabela Auxiliar);Auxiliar de apoio operacional;apoio;;;regra;estabilizado_auxiliar;sim;TCE-ES: estável pelo ADCT, art. 19, pago pela tabela do Auxiliar de Serviços;75;1
+ES;Procurador Especial De Contas                                                                                    Procurador-Geral Do Ministério Público De Contas;Procurador de Contas;membro;;Procurador-Geral Do Ministério Público De Contas;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);75;1
+ES;Secretário Geral Das Sessões;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;1
+ES;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);56;3
+ES;Técnico De Nível Superior - Infraestrutura De Tecnologia D;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;30;1
+ES;Secretário Do Mp Junto Ao Tc;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);26;1
+ES;Conselheiro                                                                                    Vice-Presidente Do Tribunal De Contas Do Es;Conselheiro;membro;;Vice-Presidente Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);25;1
+ES;Inspetor;Comissionado de assessoramento;comissionado;;;regra;comissao_es;;TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência);21;1
+ES;Secretário De Comunicação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);16;1
+ES;Chefe Do Núcleo De Atendimento De Tecnologia Da Informação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);15;1
+ES;Beneficiário;Pensionista;pensionista;;;LLM;3/3;sim;Beneficiário na fonte indica pagamento de pensão com alto valor bruto.;12;11
+ES;Chefe Da Consultoria Jurídica;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);3;1
+ES;Chefe De Gabinete Da Presidência;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);3;1
+ES;Contr. Rec. Publ.;Auditor de Controle Externo;controle_externo;;;regra;ace_es;sim;TCE-ES: cargo de nível superior de controle (concurso Cebraspe 2004) ausente do quadro de 2013, que só tem ACE: provável denominação anterior;2;2
+ES;Adjunto De Gabinete;Comissionado de assessoramento;comissionado;;;regra;comissao_es;;TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência);1;1
+MG;Aposentado;Aposentado sem cargo informado;inativo;;;regra;aposentado;;nome do cargo;62019;1005
+MG;Analista De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);42067;802
+MG;Oficial De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";18439;278
+MG;Aadm-4;Técnico ou assistente de apoio;apoio;4;;LLM;3/3;sim;Aadm nível 4 é cargo administrativo interno.;3302;116
+MG;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";2924;600
+MG;Aadm-2;Técnico ou assistente de apoio;apoio;2;;LLM;3/3;sim;Aadm nível 2 é cargo administrativo intermediário.;2040;87
+MG;Assessor;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1115;33
+MG;Aadm-1;Técnico ou assistente de apoio;apoio;1;;LLM;2/3;sim;Cargo administrativo (Aadm nível 1) de suporte intermediário sênior.;1104;55
+MG;Chefe De Gabinete;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);972;22
+MG;Aadm-5;Auxiliar de apoio operacional;apoio;5;;LLM;2/3;sim;Aadm nível 5 corresponde a cargo auxiliar.;911;65
+MG;Procurador;Procurador de Contas;membro;;;regra;procurador_mg;sim;"TCE-MG: 7 matrículas com remuneração no valor do subsídio de membro; a fonte não identifica o MPC";799;7
+MG;Aadm-3;Técnico ou assistente de apoio;apoio;3;;LLM;3/3;sim;Aadm nível 3 é cargo administrativo intermediário.;773;49
+MG;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);750;11
+MG;Taquígrafo-Redator;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;728;16
+MG;Conselheiro Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;451;5
+MG;Aadm-0;Especialista de apoio;apoio;0;;LLM;2/3;sim;Aadm nível 0 indica topo de carreira superior.;381;20
+MG;Bibliotecário;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;346;6
+MG;Gratificação De Serviços De Segurança;Comissionado sem especificação;comissionado;;;LLM;2/3;sim;Gratificação de serviços de segurança paga como função comissionada.;265;12
+MG;Médico;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;153;2
+MG;Supervisor De Tecnologia Da Informação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);149;5
+MG;Agente De Controle Externo;Auditor de Controle Externo;controle_externo;;;LLM;3/3;sim;Agente de Controle Externo é cargo efetivo da atividade-fim.;145;2
+MG;Redator De Acórdão E Correspondência;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;113;2
+MG;Subprocurador-Geral Do Tribunal De Contas;Procurador de Contas;membro;;;LLM;3/3;sim;Subprocurador-Geral do Ministério Público junto ao Tribunal de Contas.;86;6
+MG;Auditor;Auditor de Controle Externo;controle_externo;;;LLM;2/3;sim;Cargo de auditor com salário compatível com a carreira do tribunal.;77;1
+MG;Supervisor De Segurança Institucional;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);76;2
+MG;Diretor De Segurança Institucional;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;2
+MG;Diretor De Tecnologia Da Informação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;2
+MG;Diretor Da Escola De Contas E Capacitação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);74;3
+MG;Consultor-Geral Do Tribunal De Contas;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);69;2
+MG;Supervisor De Governança E Proteção De Dados;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);46;2
+MG;Procurador-Geral Do Tribunal De Contas;Procurador de Contas;membro;;;LLM;3/3;sim;Chefe do Ministério Público junto ao Tribunal de Contas.;43;2
+MG;Assessor De Transporte E Segurança Institucional;Comissionado de assessoramento;comissionado;;;LLM;3/3;sim;Assessor de transporte e segurança institucional em comissão.;34;17
+MG;Analista Educacional Da Secretaria De Estado Da Educação De Minas Gerais;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Cargo pertencente à Secretaria de Estado da Educação.;13;1
+MG;Analista Fazendário De Administração E Finanças Da Secretaria De Estado Da Fazenda;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Cargo originário da Secretaria de Estado da Fazenda.;13;1
+MG;Diretora De Comunicação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);11;1
+MG;Técnico De Controle Externo I;Técnico de Controle Externo;controle_externo;I;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";8;4
+MG;Auxiliar De Controle Externo;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;7;6
+MG;Tc-Ex-03 - Assistente Administrativo De Gabinete;Comissionado de assessoramento;comissionado;;;LLM;3/3;sim;Assistente administrativo de gabinete em cargo comissionado.;3;1
+MG;Diretor De Comunicação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);2;1
+MG;Auxiliar Técnico De 2º Grau;Auxiliar de apoio operacional;apoio;;;LLM;3/3;sim;Auxiliar técnico de nível médio com remuneração operacional.;1;1
+MG;Não Informado;Não informado;nao_informado;;;regra;vazio;;cargo vazio na fonte;1;1
+PR;Auditor De Controle Externo - I11;Auditor de Controle Externo;controle_externo;I11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";3643;74
+PR;Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;2C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2694;101
+PR;Tecnico De Controle - P13;Técnico de Controle Externo;controle_externo;P13;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2670;59
+PR;Assessor Executivo Da Presidencia-2C;Comissionado de assessoramento;comissionado;2C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1290;68
+PR;Assessor De Conselheiro I-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1231;42
+PR;Auditor De Controle Externo - N02;Auditor de Controle Externo;controle_externo;N02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1201;186
+PR;Auditor De Controle Externo - N06;Auditor de Controle Externo;controle_externo;N06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1181;173
+PR;Auditor De Controle Externo - N04;Auditor de Controle Externo;controle_externo;N04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1157;181
+PR;Auditor De Controle Externo - N03;Auditor de Controle Externo;controle_externo;N03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1132;180
+PR;Auditor De Controle Externo - N05;Auditor de Controle Externo;controle_externo;N05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1129;179
+PR;Auditor De Controle Externo - N07;Auditor de Controle Externo;controle_externo;N07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1083;153
+PR;Auditor De Controle Externo - P13;Auditor de Controle Externo;controle_externo;P13;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1074;92
+PR;Auditor De Controle Externo - M01;Auditor de Controle Externo;controle_externo;M01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1042;93
+PR;Auditor De Controle Externo - N08;Auditor de Controle Externo;controle_externo;N08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1012;142
+PR;;Não informado;nao_informado;;;regra;vazio;;cargo vazio na fonte;962;309
+PR;Analista De Controle - M01;Auditor de Controle Externo;controle_externo;M01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);940;80
+PR;Auditor De Controle Externo - N01;Auditor de Controle Externo;controle_externo;N01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";934;157
+PR;Analista De Controle - I11;Auditor de Controle Externo;controle_externo;I11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);921;66
+PR;Assessor Especial De Conselheiro-Das2;Comissionado de assessoramento;comissionado;DAS2;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;902;38
+PR;Auditor De Controle Externo - N09;Auditor de Controle Externo;controle_externo;N09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";848;137
+PR;Assessor Tecnico De Conselheiro-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;840;36
+PR;Auditor De Controle Externo - M10;Auditor de Controle Externo;controle_externo;M10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";818;121
+PR;Auditor De Controle Externo - M09;Auditor de Controle Externo;controle_externo;M09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";695;98
+PR;Auditor De Controle Externo - M13;Auditor de Controle Externo;controle_externo;M13;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";686;138
+PR;Auditor De Controle Externo - M11;Auditor de Controle Externo;controle_externo;M11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";676;116
+PR;Assessor Juridico De Conselheiro-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;652;22
+PR;Auditor De Controle Externo - M12;Auditor de Controle Externo;controle_externo;M12;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";649;112
+PR;Assessor Tecnico Do Mpc-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;589;20
+PR;Auditor De Controle Externo - N10;Auditor de Controle Externo;controle_externo;N10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";564;105
+PR;Auditor De Controle Externo - M08;Auditor de Controle Externo;controle_externo;M08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";542;82
+PR;Auditor De Controle Externo - M07;Auditor de Controle Externo;controle_externo;M07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";528;77
+PR;Auditor De Controle Externo - M06;Auditor de Controle Externo;controle_externo;M06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";509;77
+PR;Procurador;Procurador de Contas;membro;;;regra;procurador_pr;;TCE-PR: natureza 'Membros' e salário base no valor do subsídio;496;9
+PR;Auditor De Controle Externo - M05;Auditor de Controle Externo;controle_externo;M05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";474;78
+PR;Analista De Controle - M11;Auditor de Controle Externo;controle_externo;M11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);454;127
+PR;Agente Operacional-Fppa3;Militar à disposição;cedido;FPPA3;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";430;23
+PR;Auditor De Controle Externo - O02;Auditor de Controle Externo;controle_externo;O02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";430;68
+PR;Auditor De Controle Externo - N11;Auditor de Controle Externo;controle_externo;N11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";416;72
+PR;Assessor Executivo De Diretoria-2C;Comissionado de assessoramento;comissionado;2C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;412;17
+PR;Auditor De Controle Externo - O10;Auditor de Controle Externo;controle_externo;O10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";396;62
+PR;Auditor De Controle Externo - P02;Auditor de Controle Externo;controle_externo;P02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";391;51
+PR;Analista De Controle - M12;Auditor de Controle Externo;controle_externo;M12;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);389;110
+PR;Assessor Executivo De Gabinete De Conselheiro-1C;Comissionado de assessoramento;comissionado;1C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;389;23
+PR;Analista De Controle - M10;Auditor de Controle Externo;controle_externo;M10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);387;113
+PR;Auditor De Controle Externo - O01;Auditor de Controle Externo;controle_externo;O01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";386;66
+PR;Assessor Juridico Do Mpc-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;377;14
+PR;Assessor De Conselheiro Ii-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;372;11
+PR;Analista De Controle - M13;Auditor de Controle Externo;controle_externo;M13;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);370;102
+PR;Auditor De Controle Externo - O09;Auditor de Controle Externo;controle_externo;O09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";355;58
+PR;Auditor De Controle Externo - P01;Auditor de Controle Externo;controle_externo;P01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";352;53
+PR;Auditor De Controle Externo - P03;Auditor de Controle Externo;controle_externo;P03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";351;54
+PR;Auditor De Controle Externo - O03;Auditor de Controle Externo;controle_externo;O03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";348;54
+PR;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);341;11
+PR;Auditor De Controle Externo - N13;Auditor de Controle Externo;controle_externo;N13;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";339;52
+PR;Auditor De Controle Externo - M03;Auditor de Controle Externo;controle_externo;M03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";330;49
+PR;Auditor De Controle Externo - O08;Auditor de Controle Externo;controle_externo;O08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";326;50
+PR;Auditor De Controle Externo - O05;Auditor de Controle Externo;controle_externo;O05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";303;54
+PR;Auditor De Controle Externo - O11;Auditor de Controle Externo;controle_externo;O11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";294;51
+PR;Auditor De Controle Externo - O13;Auditor de Controle Externo;controle_externo;O13;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";294;45
+PR;Auditor De Controle Externo - N12;Auditor de Controle Externo;controle_externo;N12;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";289;46
+PR;Auditor De Controle Externo - O04;Auditor de Controle Externo;controle_externo;O04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";286;51
+PR;Auditor De Controle Externo - O07;Auditor de Controle Externo;controle_externo;O07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";284;43
+PR;Auditor De Controle Externo - O06;Auditor de Controle Externo;controle_externo;O06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";283;42
+PR;Assessor Tecnico Da Presidencia-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;281;14
+PR;Auditor De Controle Externo - M02;Auditor de Controle Externo;controle_externo;M02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";281;42
+PR;Auditor De Controle Externo - M04;Auditor de Controle Externo;controle_externo;M04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";281;63
+PR;Auditor De Controle Externo - P04;Auditor de Controle Externo;controle_externo;P04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";276;51
+PR;Conselheiro Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;275;7
+PR;Analista De Controle - M09;Auditor de Controle Externo;controle_externo;M09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);273;94
+PR;Assessor Especial Da Presidencia-Das2;Comissionado de assessoramento;comissionado;DAS2;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;260;18
+PR;Consultor Tecnico - P13;Especialista de apoio;apoio;P13;;regra;especialista;;profissão de nível superior no nome;257;66
+PR;Analista De Controle - M08;Auditor de Controle Externo;controle_externo;M08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);252;70
+PR;Auditor De Controle Externo - O12;Auditor de Controle Externo;controle_externo;O12;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";247;46
+PR;Consultor Juridico - I11;Especialista de apoio;apoio;I11;;regra;especialista;;profissão de nível superior no nome;245;4
+PR;Auditor De Controle Externo - P05;Auditor de Controle Externo;controle_externo;P05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";241;40
+PR;Auditor;Conselheiro Substituto;membro;;;regra;cons_substituto_pr;;"TCE-PR: natureza 'Membros'; as mesmas matrículas passam a 'Conselheiro Substituto' em 2024";220;8
+PR;Analista De Controle - M07;Auditor de Controle Externo;controle_externo;M07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);214;61
+PR;Consultor Tecnico - I11;Especialista de apoio;apoio;I11;;regra;especialista;;profissão de nível superior no nome;207;4
+PR;Tecnico De Controle - F11;Técnico de Controle Externo;controle_externo;F11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";207;9
+PR;Tecnico De Controle - P12;Técnico de Controle Externo;controle_externo;P12;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";207;41
+PR;Tecnico De Controle - O01;Técnico de Controle Externo;controle_externo;O01;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";173;24
+PR;Analista De Controle - P13;Auditor de Controle Externo;controle_externo;P13;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);172;19
+PR;Tecnico De Controle - P11;Técnico de Controle Externo;controle_externo;P11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";171;34
+PR;Auditor De Controle Externo - P07;Auditor de Controle Externo;controle_externo;P07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";169;28
+PR;Analista De Controle - O07;Auditor de Controle Externo;controle_externo;O07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);167;41
+PR;Analista De Controle - M06;Auditor de Controle Externo;controle_externo;M06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);160;43
+PR;Tecnico De Controle - P10;Técnico de Controle Externo;controle_externo;P10;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";158;35
+PR;Assessor De Gabinete De Conselheiro Substituto-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;157;7
+PR;Assessor Juridico De Gabinete De Auditor-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;153;7
+PR;Analista De Controle - O06;Auditor de Controle Externo;controle_externo;O06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);151;39
+PR;Analista De Controle - M02;Auditor de Controle Externo;controle_externo;M02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);148;40
+PR;Tecnico De Controle - O02;Técnico de Controle Externo;controle_externo;O02;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";141;23
+PR;Diretor De Gabinete De Conselheiro-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";139;12
+PR;Tecnico De Controle - N13;Técnico de Controle Externo;controle_externo;N13;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";139;24
+PR;Tecnico De Controle - N11;Técnico de Controle Externo;controle_externo;N11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";133;26
+PR;Tecnico De Controle - P09;Técnico de Controle Externo;controle_externo;P09;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";133;31
+PR;Tecnico De Controle - N12;Técnico de Controle Externo;controle_externo;N12;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";129;23
+PR;Tecnico De Controle - N10;Técnico de Controle Externo;controle_externo;N10;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";128;25
+PR;Assessor De Gabinete De Auditor-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;127;8
+PR;Tecnico De Controle - P08;Técnico de Controle Externo;controle_externo;P08;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";127;21
+PR;Auditor De Controle Externo - P08;Auditor de Controle Externo;controle_externo;P08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";125;20
+PR;Auditor De Controle Externo - P06;Auditor de Controle Externo;controle_externo;P06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";122;24
+PR;Analista De Controle - O05;Auditor de Controle Externo;controle_externo;O05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);115;34
+PR;Tecnico De Controle - O06;Técnico de Controle Externo;controle_externo;O06;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";115;15
+PR;Assessor Tecnico De Gabinete De Conselheiro Substituto-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;110;5
+PR;Analista De Controle - N02;Auditor de Controle Externo;controle_externo;N02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);109;44
+PR;Analista De Controle - N12;Auditor de Controle Externo;controle_externo;N12;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);109;31
+PR;Analista De Controle - M03;Auditor de Controle Externo;controle_externo;M03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);108;39
+PR;Tecnico De Controle - O07;Técnico de Controle Externo;controle_externo;O07;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";103;15
+PR;Analista De Controle - N01;Auditor de Controle Externo;controle_externo;N01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);101;47
+PR;Assessor Executivo Do Mpc-2C;Comissionado de assessoramento;comissionado;2C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;101;3
+PR;Tecnico De Controle - O05;Técnico de Controle Externo;controle_externo;O05;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";98;13
+PR;Tecnico De Controle - O04;Técnico de Controle Externo;controle_externo;O04;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";97;16
+PR;Analista De Controle - N05;Auditor de Controle Externo;controle_externo;N05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);96;29
+PR;Analista De Controle - N11;Auditor de Controle Externo;controle_externo;N11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);96;27
+PR;Analista De Controle - N06;Auditor de Controle Externo;controle_externo;N06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);94;30
+PR;Analista De Controle - N04;Auditor de Controle Externo;controle_externo;N04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);93;25
+PR;Diretor-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";92;7
+PR;Tecnico De Controle - P07;Técnico de Controle Externo;controle_externo;P07;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";91;19
+PR;Assessor Tecnico Da Pgc-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;90;3
+PR;Auditor De Controle Externo - P09;Auditor de Controle Externo;controle_externo;P09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";90;14
+PR;Analista De Controle - O08;Auditor de Controle Externo;controle_externo;O08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);89;30
+PR;Tecnico De Controle - O03;Técnico de Controle Externo;controle_externo;O03;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";89;18
+PR;Conselheiro Corregedor-Geral;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);85;5
+PR;Conselheiro Vice-Presidente;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);85;3
+PR;Procurador Geral;Procurador de Contas;membro;;;regra;procurador_pr;;TCE-PR: natureza 'Membros' e salário base no valor do subsídio;84;3
+PR;Tecnico De Controle - O08;Técnico de Controle Externo;controle_externo;O08;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";84;14
+PR;Analista De Controle - N13;Auditor de Controle Externo;controle_externo;N13;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);83;25
+PR;Auxiliar De Controle - P13;Auxiliar de Controle Externo;controle_externo;P13;;regra;auxce;;nome do cargo;83;1
+PR;Analista De Controle - N10;Auditor de Controle Externo;controle_externo;N10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);82;27
+PR;Conselheiro Presidente;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);82;4
+PR;Analista De Controle - O09;Auditor de Controle Externo;controle_externo;O09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);81;26
+PR;Tecnico De Controle - N08;Técnico de Controle Externo;controle_externo;N08;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";81;15
+PR;Assessor Tecnico Da Coordenadoria Geral De Fiscalizacao-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;80;1
+PR;Subchefe Da Assessoria Militar-Fppa2;Militar à disposição;cedido;FPPA2;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";80;5
+PR;Assessor Tecnico Da Secretaria Do Mpc-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;78;1
+PR;Secretario-Geral Da Presidencia-Das3;Comissionado de direção e chefia;comissionado;DAS3;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";78;6
+PR;Tecnico De Controle - N07;Técnico de Controle Externo;controle_externo;N07;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";78;12
+PR;Assessor De Gabinete Da Presidencia-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;77;5
+PR;Assessor Do Mpc-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;77;4
+PR;Secretario De Camara-Das3;Comissionado de direção e chefia;comissionado;DAS3;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";76;3
+PR;Tecnico De Controle - N09;Técnico de Controle Externo;controle_externo;N09;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";76;18
+PR;Assessor De Cerimonial-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;74;5
+PR;Assessor Tecnico De Diretoria-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;74;4
+PR;Analista De Controle - O04;Auditor de Controle Externo;controle_externo;O04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);73;18
+PR;Auditor De Controle Externo - I08;Auditor de Controle Externo;controle_externo;I08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";73;12
+PR;Analista De Controle - M04;Auditor de Controle Externo;controle_externo;M04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);71;25
+PR;Analista De Controle - N03;Auditor de Controle Externo;controle_externo;N03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);71;19
+PR;Analista De Controle - N08;Auditor de Controle Externo;controle_externo;N08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);69;22
+PR;Assessor Tecnico Da Diretoria Geral-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;68;3
+PR;Auditor De Controle Externo - I09;Auditor de Controle Externo;controle_externo;I09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";68;11
+PR;Auditor De Controle Externo - I10;Auditor de Controle Externo;controle_externo;I10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";68;13
+PR;Auditor De Controle Externo - I07;Auditor de Controle Externo;controle_externo;I07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";67;13
+PR;Tecnico De Controle - O09;Técnico de Controle Externo;controle_externo;O09;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";67;10
+PR;Analista De Controle - O01;Auditor de Controle Externo;controle_externo;O01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);65;22
+PR;Tecnico De Controle - P06;Técnico de Controle Externo;controle_externo;P06;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";65;17
+PR;Analista De Controle - N07;Auditor de Controle Externo;controle_externo;N07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);63;18
+PR;Assessor Executivo Da Corregedoria Geral-2C;Comissionado de assessoramento;comissionado;2C;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;63;1
+PR;Auditor De Controle Externo - P10;Auditor de Controle Externo;controle_externo;P10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";63;16
+PR;Analista De Controle - M05;Auditor de Controle Externo;controle_externo;M05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);60;22
+PR;Tecnico De Controle - P05;Técnico de Controle Externo;controle_externo;P05;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";59;12
+PR;Analista De Controle - O11;Auditor de Controle Externo;controle_externo;O11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);57;16
+PR;Analista De Controle - N09;Auditor de Controle Externo;controle_externo;N09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);56;16
+PR;Auditor De Controle Externo - I;Auditor de Controle Externo;controle_externo;I;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";55;2
+PR;Analista De Controle - O10;Auditor de Controle Externo;controle_externo;O10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);52;16
+PR;Assessor Tecnico De Gabinete De Auditor-Das5;Comissionado de assessoramento;comissionado;DAS5;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;52;4
+PR;Tecnico De Controle - N06;Técnico de Controle Externo;controle_externo;N06;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";52;11
+PR;Auditor De Controle Externo - P11;Auditor de Controle Externo;controle_externo;P11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";51;7
+PR;Inspetor De Controle-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";51;4
+PR;Analista De Controle - I05;Auditor de Controle Externo;controle_externo;I05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);50;12
+PR;Assessor Tecnico De Gabinete Do Mpc-Das4;Comissionado de assessoramento;comissionado;DAS4;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;48;5
+PR;Analista De Controle - P07;Auditor de Controle Externo;controle_externo;P07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);47;6
+PR;Analista De Controle - O12;Auditor de Controle Externo;controle_externo;O12;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);45;11
+PR;Diretor De Gabinete Da Presidencia-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";45;6
+PR;Ouvidor Do Tribunal De Contas-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";44;1
+PR;Secretario Do Tribunal Pleno-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";44;2
+PR;Assessor Juridico Da Presidencia-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;43;2
+PR;Diretor Do Mpc-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";43;3
+PR;Tecnico De Controle - N04;Técnico de Controle Externo;controle_externo;N04;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";42;11
+PR;Analista De Controle - I04;Auditor de Controle Externo;controle_externo;I04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);41;11
+PR;Assessor Juridico Da Corregedoria Geral-Das3;Comissionado de assessoramento;comissionado;DAS3;;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;41;2
+PR;Tecnico De Controle - N05;Técnico de Controle Externo;controle_externo;N05;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";41;11
+PR;Tecnico De Controle - N03;Técnico de Controle Externo;controle_externo;N03;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";38;9
+PR;Analista De Controle - P08;Auditor de Controle Externo;controle_externo;P08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);37;5
+PR;Chefe Da Assessoria Militar-Fppa1;Militar à disposição;cedido;FPPA1;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";36;3
+PR;Tecnico De Controle - P04;Técnico de Controle Externo;controle_externo;P04;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";36;10
+PR;Diretor De Gabinete Da Pgc-Das2;Comissionado de direção e chefia;comissionado;DAS2;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";35;1
+PR;Analista De Controle - I08;Auditor de Controle Externo;controle_externo;I08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);33;7
+PR;Analista De Controle - O13;Auditor de Controle Externo;controle_externo;O13;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);33;11
+PR;Analista De Controle - I03;Auditor de Controle Externo;controle_externo;I03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);32;11
+PR;Ouvidor De Contas-Das3;Comissionado de direção e chefia;comissionado;DAS3;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";32;3
+PR;Analista De Controle - I09;Auditor de Controle Externo;controle_externo;I09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);31;7
+PR;Consultor Juridico - P13;Especialista de apoio;apoio;P13;;regra;especialista;;profissão de nível superior no nome;31;5
+PR;Secretario-Geral Do Mpc-Das3;Comissionado de direção e chefia;comissionado;DAS3;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";31;1
+PR;Auditor De Controle Externo - P12;Auditor de Controle Externo;controle_externo;P12;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";30;5
+PR;Chefe De Gabinete Do Mpc-2C;Comissionado de direção e chefia;comissionado;2C;;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";30;1
+PR;Analista De Controle - O02;Auditor de Controle Externo;controle_externo;O02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);29;10
+PR;Analista De Controle - O03;Auditor de Controle Externo;controle_externo;O03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);29;11
+PR;Analista De Controle - I06;Auditor de Controle Externo;controle_externo;I06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);28;10
+PR;Analista De Controle - P12;Auditor de Controle Externo;controle_externo;P12;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);26;7
+PR;Analista De Controle - F11;Auditor de Controle Externo;controle_externo;F11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);25;4
+PR;Auxiliar De Controle - O06;Auxiliar de Controle Externo;controle_externo;O06;;regra;auxce;;nome do cargo;25;3
+PR;Tecnico De Controle - P03;Técnico de Controle Externo;controle_externo;P03;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";25;6
+PR;Auditor De Controle Externo - I06;Auditor de Controle Externo;controle_externo;I06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";24;4
+PR;Tecnico De Controle - N02;Técnico de Controle Externo;controle_externo;N02;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";24;7
+PR;Auxiliar De Controle - O05;Auxiliar de Controle Externo;controle_externo;O05;;regra;auxce;;nome do cargo;23;3
+PR;Auxiliar De Controle - O07;Auxiliar de Controle Externo;controle_externo;O07;;regra;auxce;;nome do cargo;23;3
+PR;Analista De Controle - P09;Auditor de Controle Externo;controle_externo;P09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);22;4
+PR;Analista De Controle - P11;Auditor de Controle Externo;controle_externo;P11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);22;6
+PR;Auditor De Controle Externo - P;Auditor de Controle Externo;controle_externo;P;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";22;14
+PR;Analista De Controle - I07;Auditor de Controle Externo;controle_externo;I07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);21;10
+PR;Conselheiro Substituto -;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;21;7
+PR;Analista De Controle - I10;Auditor de Controle Externo;controle_externo;I10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);20;6
+PR;Auditor De Controle Externo - G05;Auditor de Controle Externo;controle_externo;G05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";20;3
+PR;Auxiliar De Controle - O01;Auxiliar de Controle Externo;controle_externo;O01;;regra;auxce;;nome do cargo;20;3
+PR;Auxiliar De Controle - O02;Auxiliar de Controle Externo;controle_externo;O02;;regra;auxce;;nome do cargo;20;3
+PR;Auxiliar De Controle - O04;Auxiliar de Controle Externo;controle_externo;O04;;regra;auxce;;nome do cargo;20;3
+PR;Auditor De Controle Externo - G06;Auditor de Controle Externo;controle_externo;G06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";19;3
+PR;Auditor De Controle Externo - H10;Auditor de Controle Externo;controle_externo;H10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";19;4
+PR;Auditor De Controle Externo - H11;Auditor de Controle Externo;controle_externo;H11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";19;3
+PR;Auditor De Controle Externo - G04;Auditor de Controle Externo;controle_externo;G04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";18;3
+PR;Procurador -;Procurador de Contas;membro;;;regra;procurador_pr;;TCE-PR: natureza 'Membros' e salário base no valor do subsídio;18;6
+PR;Analista De Controle - G01;Auditor de Controle Externo;controle_externo;G01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);17;4
+PR;Analista De Controle - H07;Auditor de Controle Externo;controle_externo;H07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);17;5
+PR;Analista De Controle - H;Auditor de Controle Externo;controle_externo;H;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);16;1
+PR;Analista De Controle - H06;Auditor de Controle Externo;controle_externo;H06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);16;6
+PR;Analista De Controle - P06;Auditor de Controle Externo;controle_externo;P06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);16;4
+PR;Auxiliar De Controle - O03;Auxiliar de Controle Externo;controle_externo;O03;;regra;auxce;;nome do cargo;16;3
+PR;Tecnico De Controle - O10;Técnico de Controle Externo;controle_externo;O10;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";16;10
+PR;Tecnico De Controle - P;Técnico de Controle Externo;controle_externo;P;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";16;9
+PR;Analista De Controle - H02;Auditor de Controle Externo;controle_externo;H02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);15;4
+PR;Analista De Controle - H04;Auditor de Controle Externo;controle_externo;H04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);15;4
+PR;Auditor De Controle Externo - G07;Auditor de Controle Externo;controle_externo;G07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15;3
+PR;Auditor De Controle Externo - G09;Auditor de Controle Externo;controle_externo;G09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15;3
+PR;Auditor De Controle Externo - G10;Auditor de Controle Externo;controle_externo;G10;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15;2
+PR;Auditor De Controle Externo - H06;Auditor de Controle Externo;controle_externo;H06;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15;4
+PR;Auxiliar De Controle - N13;Auxiliar de Controle Externo;controle_externo;N13;;regra;auxce;;nome do cargo;15;3
+PR;Auxiliar De Controle - O08;Auxiliar de Controle Externo;controle_externo;O08;;regra;auxce;;nome do cargo;15;3
+PR;Consultor Tecnico - P;Especialista de apoio;apoio;P;;regra;especialista;;profissão de nível superior no nome;15;4
+PR;Auditor De Controle Externo - G08;Auditor de Controle Externo;controle_externo;G08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";14;2
+PR;Auditor De Controle Externo - H05;Auditor de Controle Externo;controle_externo;H05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";14;2
+PR;Auxiliar De Controle - N12;Auxiliar de Controle Externo;controle_externo;N12;;regra;auxce;;nome do cargo;14;3
+PR;Auxiliar De Controle - O09;Auxiliar de Controle Externo;controle_externo;O09;;regra;auxce;;nome do cargo;14;2
+PR;Analista De Controle - P10;Auditor de Controle Externo;controle_externo;P10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);13;5
+PR;Tecnico De Controle - P01;Técnico de Controle Externo;controle_externo;P01;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";13;4
+PR;Tecnico De Controle - P02;Técnico de Controle Externo;controle_externo;P02;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";13;4
+PR;Analista De Controle - I02;Auditor de Controle Externo;controle_externo;I02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);12;3
+PR;Assessor Executivo De Conselheiro-2C / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;2C;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;12;12
+PR;Auditor De Controle Externo - H07;Auditor de Controle Externo;controle_externo;H07;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";12;3
+PR;Auditor De Controle Externo - I02;Auditor de Controle Externo;controle_externo;I02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";12;2
+PR;Auxiliar De Controle - N10;Auxiliar de Controle Externo;controle_externo;N10;;regra;auxce;;nome do cargo;12;3
+PR;Tecnico De Controle - M12;Técnico de Controle Externo;controle_externo;M12;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";12;3
+PR;Analista De Controle - G02;Auditor de Controle Externo;controle_externo;G02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);11;3
+PR;Analista De Controle - G09;Auditor de Controle Externo;controle_externo;G09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);11;3
+PR;Analista De Controle - H01;Auditor de Controle Externo;controle_externo;H01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);11;3
+PR;Analista De Controle - H03;Auditor de Controle Externo;controle_externo;H03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);11;4
+PR;Auditor De Controle Externo - H08;Auditor de Controle Externo;controle_externo;H08;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";11;2
+PR;Auditor De Controle Externo - H09;Auditor de Controle Externo;controle_externo;H09;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";11;2
+PR;Auditor De Controle Externo - I01;Auditor de Controle Externo;controle_externo;I01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";11;2
+PR;Auxiliar De Controle - N11;Auxiliar de Controle Externo;controle_externo;N11;;regra;auxce;;nome do cargo;11;3
+PR;Analista De Controle - H08;Auditor de Controle Externo;controle_externo;H08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);10;4
+PR;Auditor De Controle Externo - H;Auditor de Controle Externo;controle_externo;H;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";10;1
+PR;Auditor De Controle Externo - I05;Auditor de Controle Externo;controle_externo;I05;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";10;2
+PR;Analista De Controle - G03;Auditor de Controle Externo;controle_externo;G03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);9;4
+PR;Auxiliar De Controle - M13;Auxiliar de Controle Externo;controle_externo;M13;;regra;auxce;;nome do cargo;9;1
+PR;Conselheiro -;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);9;3
+PR;Tecnico De Controle - O11;Técnico de Controle Externo;controle_externo;O11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";9;3
+PR;Analista De Controle - G11;Auditor de Controle Externo;controle_externo;G11;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);8;2
+PR;Auditor De Controle Externo - H01;Auditor de Controle Externo;controle_externo;H01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";8;1
+PR;Auditor De Controle Externo - I03;Auditor de Controle Externo;controle_externo;I03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";8;2
+PR;Auditor De Controle Externo - I04;Auditor de Controle Externo;controle_externo;I04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";8;1
+PR;Auxiliar De Controle - N01;Auxiliar de Controle Externo;controle_externo;N01;;regra;auxce;;nome do cargo;8;1
+PR;Tecnico De Controle - M02;Técnico de Controle Externo;controle_externo;M02;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";8;3
+PR;Analista De Controle - G04;Auditor de Controle Externo;controle_externo;G04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);7;3
+PR;Analista De Controle - H09;Auditor de Controle Externo;controle_externo;H09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);7;3
+PR;Auditor De Controle Externo - G02;Auditor de Controle Externo;controle_externo;G02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";7;1
+PR;Auditor De Controle Externo - G03;Auditor de Controle Externo;controle_externo;G03;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";7;2
+PR;Auditor De Controle Externo - G11;Auditor de Controle Externo;controle_externo;G11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";7;1
+PR;Auditor De Controle Externo - O;Auditor de Controle Externo;controle_externo;O;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";7;4
+PR;Auxiliar De Controle - M09;Auxiliar de Controle Externo;controle_externo;M09;;regra;auxce;;nome do cargo;7;1
+PR;Auxiliar De Controle - M10;Auxiliar de Controle Externo;controle_externo;M10;;regra;auxce;;nome do cargo;7;1
+PR;Auxiliar De Controle - N02;Auxiliar de Controle Externo;controle_externo;N02;;regra;auxce;;nome do cargo;7;1
+PR;Auxiliar De Controle - N03;Auxiliar de Controle Externo;controle_externo;N03;;regra;auxce;;nome do cargo;7;1
+PR;Analista De Controle - P01;Auditor de Controle Externo;controle_externo;P01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);6;6
+PR;Analista De Controle - P05;Auditor de Controle Externo;controle_externo;P05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);6;2
+PR;Assessor Tecnico De Conselheiro-Das4 / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;DAS4;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;6;4
+PR;Assessor Tecnico De Gabinete De Auditor-Das5 / Assessor Juridico De Gabinete De Auditor-Das5;Comissionado de assessoramento;comissionado;DAS5;também: Assessor Juridico De Gabinete De Auditor-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;6;6
+PR;Auditor De Controle Externo - G01;Auditor de Controle Externo;controle_externo;G01;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";6;1
+PR;Auxiliar De Controle - M12;Auxiliar de Controle Externo;controle_externo;M12;;regra;auxce;;nome do cargo;6;1
+PR;Tecnico De Controle - N01;Técnico de Controle Externo;controle_externo;N01;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";6;1
+PR;Tecnico De Controle - O12;Técnico de Controle Externo;controle_externo;O12;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";6;2
+PR;Analista De Controle - F10;Auditor de Controle Externo;controle_externo;F10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);5;3
+PR;Analista De Controle - G06;Auditor de Controle Externo;controle_externo;G06;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);5;2
+PR;Analista De Controle - H05;Auditor de Controle Externo;controle_externo;H05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);5;2
+PR;Analista De Controle - P04;Auditor de Controle Externo;controle_externo;P04;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);5;1
+PR;Auxiliar De Controle - M06;Auxiliar de Controle Externo;controle_externo;M06;;regra;auxce;;nome do cargo;5;1
+PR;Auxiliar De Controle - M08;Auxiliar de Controle Externo;controle_externo;M08;;regra;auxce;;nome do cargo;5;1
+PR;Auxiliar De Controle - N04;Auxiliar de Controle Externo;controle_externo;N04;;regra;auxce;;nome do cargo;5;1
+PR;Auxiliar De Controle - N08;Auxiliar de Controle Externo;controle_externo;N08;;regra;auxce;;nome do cargo;5;1
+PR;Auxiliar De Controle - N09;Auxiliar de Controle Externo;controle_externo;N09;;regra;auxce;;nome do cargo;5;2
+PR;Analista De Controle - G07;Auditor de Controle Externo;controle_externo;G07;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);4;1
+PR;Analista De Controle - P03;Auditor de Controle Externo;controle_externo;P03;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);4;1
+PR;Auxiliar De Controle - M11;Auxiliar de Controle Externo;controle_externo;M11;;regra;auxce;;nome do cargo;4;1
+PR;Consultor Tecnico - 1Iv;Especialista de apoio;apoio;1IV;;regra;especialista;;profissão de nível superior no nome;4;1
+PR;Tecnico De Controle - M03;Técnico de Controle Externo;controle_externo;M03;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";4;1
+PR;Analista De Controle - F09;Auditor de Controle Externo;controle_externo;F09;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);3;1
+PR;Analista De Controle - G05;Auditor de Controle Externo;controle_externo;G05;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);3;2
+PR;Analista De Controle - G08;Auditor de Controle Externo;controle_externo;G08;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);3;1
+PR;Analista De Controle - G10;Auditor de Controle Externo;controle_externo;G10;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);3;1
+PR;Analista De Controle - M;Auditor de Controle Externo;controle_externo;M;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);3;2
+PR;Assessor Juridico De Conselheiro-Das3 / Assessor Juridico De Conselheiro-Das3;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Juridico De Conselheiro-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;3;3
+PR;Assessor Tecnico De Conselheiro-Das4 / Assessor Tecnico De Conselheiro-Das4;Comissionado de assessoramento;comissionado;DAS4;também: Assessor Tecnico De Conselheiro-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;3;3
+PR;Auditor De Controle Externo - F11;Auditor de Controle Externo;controle_externo;F11;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";3;1
+PR;Auditor De Controle Externo - H02;Auditor de Controle Externo;controle_externo;H02;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";3;1
+PR;Auditor De Controle Externo - H04;Auditor de Controle Externo;controle_externo;H04;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";3;1
+PR;Auxiliar De Controle - M04;Auxiliar de Controle Externo;controle_externo;M04;;regra;auxce;;nome do cargo;3;1
+PR;Auxiliar De Controle - M05;Auxiliar de Controle Externo;controle_externo;M05;;regra;auxce;;nome do cargo;3;1
+PR;Conselheiro Corregedor-Geral -;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);3;1
+PR;Conselheiro Presidente -;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);3;1
+PR;Conselheiro Vice-Presidente -;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);3;1
+PR;Oficial De Controle - O06;Técnico de Controle Externo;controle_externo;O06;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Oficial De Controle - P04;Técnico de Controle Externo;controle_externo;P04;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Oficial De Controle - P08;Técnico de Controle Externo;controle_externo;P08;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Procurador Geral -;Procurador de Contas;membro;;;regra;procurador_pr;;TCE-PR: natureza 'Membros' e salário base no valor do subsídio;3;1
+PR;Tecnico De Controle - M08;Técnico de Controle Externo;controle_externo;M08;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Tecnico De Controle - M10;Técnico de Controle Externo;controle_externo;M10;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Tecnico De Controle - M11;Técnico de Controle Externo;controle_externo;M11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Tecnico De Controle - O13;Técnico de Controle Externo;controle_externo;O13;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3;1
+PR;Analista De Controle - P02;Auditor de Controle Externo;controle_externo;P02;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);2;1
+PR;Assessor De Conselheiro I-Das3 / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor De Conselheiro I-Das3 / Assessor Tecnico De Conselheiro-Das4;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Tecnico De Conselheiro-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor De Conselheiro Ii-Das5 / Assessor De Conselheiro Ii-Das5;Comissionado de assessoramento;comissionado;DAS5;também: Assessor De Conselheiro Ii-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor Especial De Conselheiro-Das2 / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;DAS2;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor Executivo De Conselheiro-2C / Assessor Executivo Da Presidencia-2C;Comissionado de assessoramento;comissionado;2C;também: Assessor Executivo Da Presidencia-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor Executivo De Gabinete De Conselheiro-1C / Assessor Executivo De Gabinete De Conselheiro-1C;Comissionado de assessoramento;comissionado;1C;também: Assessor Executivo De Gabinete De Conselheiro-1C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Assessor Executivo Do Mpc-2C / Diretor Do Mpc-Das2;Comissionado de assessoramento;comissionado;2C;também: Diretor Do Mpc-Das2;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;1
+PR;Assessor Juridico De Conselheiro-Das3 / Assessor De Conselheiro I-Das3;Comissionado de assessoramento;comissionado;DAS3;também: Assessor De Conselheiro I-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
+PR;Auxiliar De Controle - M07;Auxiliar de Controle Externo;controle_externo;M07;;regra;auxce;;nome do cargo;2;1
+PR;Auxiliar De Controle - P06;Auxiliar de Controle Externo;controle_externo;P06;;regra;auxce;;nome do cargo;2;1
+PR;Procurador - P13;Aposentado sem cargo informado;inativo;P13;;LLM;3/3;sim;Inativo publicado apenas como procurador aposentado.;2;1
+PR;Tecnico De Controle - E11;Técnico de Controle Externo;controle_externo;E11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
+PR;Tecnico De Controle - M09;Técnico de Controle Externo;controle_externo;M09;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
+PR;Tecnico De Controle - M13;Técnico de Controle Externo;controle_externo;M13;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
+PR;Técnico De Controle - O2;Técnico de Controle Externo;controle_externo;O2;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;2
+PR;Técnico De Controle - O8;Técnico de Controle Externo;controle_externo;O8;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;2
+PR;Analista De Controle - I01;Auditor de Controle Externo;controle_externo;I01;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);1;1
+PR;Analista De Controle - P;Auditor de Controle Externo;controle_externo;P;;regra;ace_analista;;MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR);1;1
+PR;Assessor De Conselheiro I-Das3 / Assessor De Conselheiro Ii-Das5;Comissionado de assessoramento;comissionado;DAS3;também: Assessor De Conselheiro Ii-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor De Conselheiro I-Das3 / Assessor Executivo Da Presidencia-2C;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Executivo Da Presidencia-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor De Conselheiro I-Das3 / Assessor Executivo De Gabinete De Conselheiro-1C;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Executivo De Gabinete De Conselheiro-1C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor De Conselheiro Ii-Das5 / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;DAS5;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor De Conselheiro Ii-Das5 / Assessor Tecnico De Diretoria-Das4;Comissionado de assessoramento;comissionado;DAS5;também: Assessor Tecnico De Diretoria-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor De Gabinete De Auditor-Das3 / Assessor Tecnico De Gabinete De Auditor-Das5;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Tecnico De Gabinete De Auditor-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Especial Da Presidencia-Das2 / Assessor Tecnico De Conselheiro-Das4;Comissionado de assessoramento;comissionado;DAS2;também: Assessor Tecnico De Conselheiro-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Especial De Conselheiro-Das2 / Assessor De Conselheiro I-Das3;Comissionado de assessoramento;comissionado;DAS2;também: Assessor De Conselheiro I-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Especial De Conselheiro-Das2 / Assessor Especial Da Presidencia-Das2;Comissionado de assessoramento;comissionado;DAS2;também: Assessor Especial Da Presidencia-Das2;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Especial De Conselheiro-Das2 / Diretor De Gabinete Da Presidencia-Das2;Comissionado de assessoramento;comissionado;DAS2;também: Diretor De Gabinete Da Presidencia-Das2;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Executivo De Conselheiro-2C / Assessor Executivo De Diretoria-2C;Comissionado de assessoramento;comissionado;2C;também: Assessor Executivo De Diretoria-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Executivo De Conselheiro-2C / Assessor Tecnico De Conselheiro-Das4;Comissionado de assessoramento;comissionado;2C;também: Assessor Tecnico De Conselheiro-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Executivo De Conselheiro-2C / Diretor De Gabinete De Conselheiro-Das2;Comissionado de assessoramento;comissionado;2C;também: Diretor De Gabinete De Conselheiro-Das2;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Executivo De Gabinete De Conselheiro-1C / Assessor De Gabinete Da Presidencia-Das5;Comissionado de assessoramento;comissionado;1C;também: Assessor De Gabinete Da Presidencia-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Juridico De Conselheiro-Das3 / Assessor Executivo De Conselheiro-2C;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Executivo De Conselheiro-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Juridico De Conselheiro-Das3 / Assessor Juridico Da Presidencia-Das3;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Juridico Da Presidencia-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Juridico De Gabinete De Auditor-Das5 / Assessor Juridico De Gabinete De Auditor-Das5;Comissionado de assessoramento;comissionado;DAS5;também: Assessor Juridico De Gabinete De Auditor-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Juridico Do Mpc-Das3 / Assessor Tecnico Do Mpc-Das5;Comissionado de assessoramento;comissionado;DAS3;também: Assessor Tecnico Do Mpc-Das5;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Tecnico Da Pgc-Das4 / Assessor Tecnico De Gabinete Do Mpc-Das4;Comissionado de assessoramento;comissionado;DAS4;também: Assessor Tecnico De Gabinete Do Mpc-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Tecnico De Conselheiro-Das4 / Assessor De Conselheiro I-Das3;Comissionado de assessoramento;comissionado;DAS4;também: Assessor De Conselheiro I-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Tecnico De Conselheiro-Das4 / Assessor Executivo Da Presidencia-2C;Comissionado de assessoramento;comissionado;DAS4;também: Assessor Executivo Da Presidencia-2C;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Assessor Tecnico Do Mpc-Das5 / Assessor Tecnico Da Pgc-Das4;Comissionado de assessoramento;comissionado;DAS5;também: Assessor Tecnico Da Pgc-Das4;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;1;1
+PR;Auditor De Controle Externo - M;Auditor de Controle Externo;controle_externo;M;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1;1
+PR;Auditor De Controle Externo - N;Auditor de Controle Externo;controle_externo;N;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1;1
+PR;Auditor De Controle Externo - O4;Auditor de Controle Externo;controle_externo;O4;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1;1
+PR;Auxiliar De Controle - O10;Auxiliar de Controle Externo;controle_externo;O10;;regra;auxce;;nome do cargo;1;1
+PR;Auxiliar De Controle - O9;Auxiliar de Controle Externo;controle_externo;O9;;regra;auxce;;nome do cargo;1;1
+PR;Diretor De Gabinete Da Pgc-Das2 / Assessor Juridico Do Mpc-Das3;Comissionado de direção e chefia;comissionado;DAS2;também: Assessor Juridico Do Mpc-Das3;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Diretor De Gabinete Da Pgc-Das2 / Chefe De Gabinete Do Mpc-2C;Comissionado de direção e chefia;comissionado;DAS2;também: Chefe De Gabinete Do Mpc-2C;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Diretor De Gabinete De Conselheiro-Das2 / Assessor Juridico De Conselheiro-Das3;Comissionado de direção e chefia;comissionado;DAS2;também: Assessor Juridico De Conselheiro-Das3;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Diretor De Gabinete De Conselheiro-Das2 / Diretor De Gabinete De Conselheiro-Das2;Comissionado de direção e chefia;comissionado;DAS2;também: Diretor De Gabinete De Conselheiro-Das2;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Diretor Do Mpc-Das2 / Assessor Executivo Do Mpc-2C;Comissionado de direção e chefia;comissionado;DAS2;também: Assessor Executivo Do Mpc-2C;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Diretor Do Mpc-Das2 / Secretario-Geral Do Mpc-Das3;Comissionado de direção e chefia;comissionado;DAS2;também: Secretario-Geral Do Mpc-Das3;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Ouvidor Do Tribunal De Contas-Das2 / Ouvidor De Contas-Das3;Comissionado de direção e chefia;comissionado;DAS2;também: Ouvidor De Contas-Das3;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Secretario De Camara-Das3 / Secretario Do Tribunal Pleno-Das2;Comissionado de direção e chefia;comissionado;DAS3;também: Secretario Do Tribunal Pleno-Das2;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
+PR;Tecnico De Controle - M07;Técnico de Controle Externo;controle_externo;M07;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";1;1
+PR;Técnico De Controle - O9;Técnico de Controle Externo;controle_externo;O9;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";1;1
+RJ;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";57589;1337
+RJ;Auxiliar De Controle Externo;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;17151;373
+RJ;Técnico De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";15796;387
+RJ;Ocupante Exclusivamente De Cargo Em Comissao;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;11397;390
+RJ;Cedido;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;4791;192
+RJ;Pensionista De Conselheiro;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;878;21
+RJ;Procurador;Procurador do Tribunal;apoio;;;regra;procurador_rj;sim;"TCE-RJ publica à parte o 'Procurador de Contas' (subsídio de membro); 'Procurador' tem remuneração distinta e corresponde à Procuradoria-Geral do TCE-RJ";432;9
+RJ;Conselheiro Inativo;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);377;9
+RJ;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);354;8
+RJ;Procurador De Contas;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);285;6
+RJ;Conselheiro-Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;144;3
+RS;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";17905;488
+RS;Auditor Público Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15175;452
+RS;Oficial De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";12094;164
+RS;Auxiliar De Serviços Gerais (Cargo Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;68;1
+RS;Bibliotecário;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;68;1
+RS;Auxiliar De Serviços Gerais (Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;6;1
+RS;Bibliotecário (Em Extinção);Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;6;1
+SC;Auditor Fiscal De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";38084;539
+SC;Aux De Ativ Administrativas E De Controle Externo;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;7529;97
+SC;Técnico De Atividades Administrativas E De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";5006;63
+SC;Servidores Em Cargo Comissionado;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;2234;74
+SC;Residentes;Estagiário ou residente;estagiario;;;regra;estagiario;;"nome do cargo; situação Estagiario na fonte";2210;133
+SC;Auxiliar Administrativo Operacional - Ii;Auxiliar de apoio operacional;apoio;II;;regra;auxiliar_apoio;;nome do cargo;1595;20
+SC;Analista De Contas Públicas - Mptc;Auditor de Controle Externo;controle_externo;;;LLM;3/3;sim;Analista de contas públicas do Ministério Público de Contas.;1521;43
+SC;Policiais Militares - Ctisp;Militar à disposição;cedido;;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";1317;28
+SC;Servidores À Disposiçao Do Tce Com Ônus;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;1252;52
+SC;Pensionista Previdenciário De Servidor;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;1130;78
+SC;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);1084;15
+SC;Motorista Oficial;Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;983;13
+SC;Auxiliar Administrativo Operacional - I;Auxiliar de apoio operacional;apoio;I;;regra;auxiliar_apoio;;nome do cargo;648;8
+SC;Assessor Técnico Iii;Comissionado de assessoramento;comissionado;III;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';510;22
+SC;Auditor;Conselheiro Substituto;membro;;;regra;cons_substituto_sc;;"TCE-SC: 7 matrículas com salário base no valor do subsídio; 5 delas passam a 'Conselheiro-Substituto' em out/2025";466;7
+SC;Pensionista Previdenciário De Conselheiro/Procurador;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;440;31
+SC;Tecnico De Atividades Administrativas;Técnico ou assistente de apoio;apoio;;;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";358;5
+SC;Assistente V;Comissionado de assessoramento;comissionado;V;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';351;16
+SC;Assessor Técnico Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';327;13
+SC;Procurador Do Mptc;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);321;10
+SC;Técnico Em Atividades Administrativas - Mptc;Técnico ou assistente de apoio;apoio;;;LLM;3/3;sim;Cargo efetivo intermediário para atividades administrativas no MPTC.;317;9
+SC;Assessor Técnico I;Comissionado de assessoramento;comissionado;I;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';300;16
+SC;Analista Tecnico Administrativo Ii;Especialista de apoio;apoio;II;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;265;4
+SC;Servidores À Disposiçao Do Tce Sem Ônus;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;252;9
+SC;Técnico Em Contas Públicas - Mptc;Técnico de Controle Externo;controle_externo;;;LLM;3/3;sim;Técnico em contas públicas do Ministério Público de Contas.;252;7
+SC;Assessor Especial De Conselheiro;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);245;10
+SC;Servidores Efetivos Em Atividade;Técnico ou assistente de apoio;apoio;;;LLM;2/3;sim;Servidor efetivo em atividade com função de suporte administrativo genérico.;237;12
+SC;Assistente Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';228;15
+SC;Advogado;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;162;2
+SC;Estagiários;Estagiário ou residente;estagiario;;;regra;estagiario;;"nome do cargo; situação Estagiario na fonte";153;11
+SC;Assessor Técnico De Ti;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);149;6
+SC;Assistente I;Comissionado de assessoramento;comissionado;I;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';146;11
+SC;Auxiliar De Gabinete;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);133;17
+SC;Destacamento - Policial Militar - Ns;Militar à disposição;cedido;;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";129;3
+SC;Chefe De Gabinete De Conselheiro;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);112;4
+SC;Contador;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;109;2
+SC;Chefe De Gabinete De Procurador;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);108;6
+SC;Administrador;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Administrador - Ons;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Analista De Sistemas;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Analista Em Informática;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Economista;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Enfermeira;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Investigador Policial;Servidor de outro órgão;cedido;;;LLM;2/3;sim;Investigador policial cedido de força policial estadual.;81;1
+SC;Medico/Cirurgiao Dentista;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;81;1
+SC;Professor;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Professor cedido de outro órgão em exercício no tribunal.;81;1
+SC;Tecnico Judiciario Auxiliar;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Técnico judiciário auxiliar cedido de outro tribunal.;81;1
+SC;Assistente Social;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";75;3
+SC;Assessor De Gabinete;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);74;8
+SC;Procurador-Geral Mptc - Para Quem Se Aposentou Com Proventos De Pg;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);72;2
+SC;Professor - Mptc;Especialista de apoio;apoio;;;LLM;3/3;sim;Cargo efetivo de nível superior para atividades educacionais no MPTC.;72;2
+SC;Assessor Especial Para Assuntos Institucionais;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);69;2
+SC;Auditor De Controle Externo;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";69;2
+SC;Destacamento - Policial Militar - Nb;Militar à disposição;cedido;;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";68;1
+SC;Assistente De Informática;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";66;1
+SC;Odontologo;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";65;2
+SC;Servidores Em Cargo Comissionado Mptc;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;62;20
+SC;Consultor Especial De Gabinete;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);56;2
+SC;Chefe De Gabinete;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);55;8
+SC;Assessor De Auditor;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);46;5
+SC;Servidores Aposentados;Aposentado sem cargo informado;inativo;;;regra;aposentado;;nome do cargo;46;1
+SC;Assistente Iii;Comissionado de assessoramento;comissionado;III;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';39;3
+SC;Servidores À Disposiçao Do Tce (432);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;39;3
+SC;Agente De Polícia Civil;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";37;1
+SC;Analista Da Receita Estadual Iii;Servidor de outro órgão;cedido;III;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";37;1
+SC;Analista Legislativo - Nivel Médio;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";37;1
+SC;Auditor Público Externo;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";37;1
+SC;Servidores À Disposiçao Do Tce (481);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;37;1
+SC;Servidores À Disposiçao Do Tce (483);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;37;1
+SC;Tecnico Em Enfermagem;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";37;1
+SC;Advogado - Mptc;Especialista de apoio;apoio;;;LLM;2/3;sim;Cargo efetivo de nível superior para atuação jurídica no MPTC.;36;1
+SC;Agente Em Atividades Administrativas - Mptc;Auxiliar de Controle Externo;controle_externo;;;LLM;1/3;sim;Cargo efetivo auxiliar de apoio administrativo.;36;1
+SC;Assessor De Conselheiro;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);36;6
+SC;Assessor Especial Do Gabinete Da Presidência;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);36;1
+SC;Assistente Do Procurador-Geral Adjunto - Aposentadoria Lc 381/2007;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);36;1
+SC;Diretor De Comunicação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);36;2
+SC;Motorista - Mptc;Auxiliar de apoio operacional;apoio;;;LLM;3/3;sim;Cargo efetivo operacional de motorista no MPTC.;36;1
+SC;Chefe De Gab Conselheiro;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);35;1
+SC;Conselheiro-Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;35;5
+SC;Médico A Disposição;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;32;2
+SC;Assessor Especial Da Corregedoria Geral;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);28;1
+SC;Assessor Especial De Governança Estratégica Em Ti;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);28;1
+SC;Chefe De Gabinete De Conselheiro-Substituto;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);28;1
+SC;Consultor Legislativo Do Gabinete Da Presidência;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);28;1
+SC;Destacamento - Policial Militar - Nm;Militar à disposição;cedido;;;regra;militar;;"nome do cargo; no PR, natureza 'Assessoria Militar'";28;1
+SC;Servidores À Disposiçao Do Tce (475);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;28;1
+SC;Tecnico Em Atividades Administrativas - Disposição;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;28;1
+SC;Diretor De Tecnologia Da Informação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);27;1
+SC;Chefe De Gabinete Da Presidência Adjunto;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);26;1
+SC;Assessor Técnico;Comissionado de assessoramento;comissionado;;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';25;5
+SC;Assessor Técnico Da Presidência;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);25;3
+SC;Chefe De Gabinete Da Corregedoria;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);24;1
+SC;Assessor I;Comissionado de assessoramento;comissionado;I;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';23;3
+SC;Assistente De Procurador;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);20;4
+SC;Analista De Controle Externo;Auditor de Controle Externo;controle_externo;;;LLM;3/3;sim;Analista de Controle Externo é cargo efetivo superior.;17;1
+SC;Assessor Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';17;3
+SC;Coordenador De Planejamento;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);13;1
+SC;Técnico Nível Superior - Disposição;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;12;1
+SC;Assessor Especial Procurador Geral;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);10;2
+SC;Assistente De Gab Da Presidencia;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);10;1
+SC;Assessor Iii;Comissionado de assessoramento;comissionado;III;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';9;2
+SC;Auditor Do Estado;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";9;1
+SC;Assessor Especial De Governança Estratégica Ti;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);8;1
+SC;Procurador Geral Da Procuradoria Jurídica;Procurador de Contas;membro;;;LLM;2/3;sim;Procurador-Geral do Ministério Público de Contas.;8;1
+SC;Diretor Do Instituto De Contas;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);7;1
+SC;Secretário Acadêmico;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);7;1
+SC;Assessor Tecnico Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';6;1
+SC;Assessor Tecnico Iii;Comissionado de assessoramento;comissionado;III;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';6;1
+SC;Chefe Do Gab De Conselheiro;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);6;3
+SC;Chefe Do Gabinete De Auditor;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);6;3
+SC;Assessor Especial Do Procurador-Geral Adjunto;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);5;1
+SC;Assistente;Comissionado de assessoramento;comissionado;;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';5;1
+SC;Chefe De Divisão;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;2
+SC;Chefe De Gabinete Do Procurador-Geral;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Chefe De Gabinete Do Procurador-Geral Adjunto;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Chefe Do Serviço De Administração De Processos;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Chefe Do Serviço De Processamento De Dados;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Coord Relações Instit E Eventos;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Gerente De Controle De Processos;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Gerente De Distribuição De Processos;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Gerente De Informática;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5;1
+SC;Assessor Da Presidência;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);4;1
+SC;Procurador-Geral;Procurador de Contas;membro;;;LLM;2/3;sim;Procurador-Geral do Ministério Público de Contas.;4;1
+SC;Analista Legislativo;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";3;1
+SC;Engenheiro;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";3;1
+SC;Professor A Disp.;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;3;1
+SC;Servidores À Disposiçao Do Tce (494);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;3;1
+SC;Assessor Do Gabinete Da Vice Presidencia;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);2;1
+SC;Assessor Especial Gab Presidência;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);2;1
+SC;Assistente De Gabinete Da Presidencia;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);2;1
+SC;Chefe Da Ass De Comunicacao Social;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);2;1
+SC;Coord Relações Parlam. E Adm;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);2;1
+SC;Coordenador De Administração;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);2;1
+SP;;Não informado;nao_informado;;;regra;vazio;;cargo vazio na fonte;35595;1388
+SP;Agente Da Fiscalização;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";32761;1172
+SP;Auxiliar Técnico Da Fiscalização;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";25451;884
+SP;Auxiliar Tecnico Fiscalizacao;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";9858;477
+SP;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";9453;732
+SP;Agente De Fiscalizacao;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";8685;635
+SP;Chefe Tecnico De Fiscalizacao;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5697;246
+SP;Agente Da Fiscalização - Administração;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";5596;202
+SP;Chefe Técnico Da Fiscalização;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);5427;222
+SP;Assessor Técnico - Procurador;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);4031;148
+SP;Assessor Técnico De Gabinete I;Comissionado de assessoramento;comissionado;I;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);3904;156
+SP;Asses.Tecn.Gabinete I;Comissionado de assessoramento;comissionado;I;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);3294;164
+SP;Tecnico De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";3174;437
+SP;Assessor Tecnico Procurador;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);3100;136
+SP;Auxiliar Da Fiscalização;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;2429;84
+SP;Assessor Técnico;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);2161;87
+SP;Assessor Tecnico;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);1828;96
+SP;Pess.Outros Orgaos (A.Admin.);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;1787;89
+SP;Assessor De Transporte E Segurança;Auxiliar de apoio operacional;apoio;;;LLM;2/3;sim;Cargo de apoio a transporte e segurança.;1766;61
+SP;Asses De Transp E Seguranca;Auxiliar de apoio operacional;apoio;;;LLM;2/3;sim;Cargo de apoio a transporte e segurança.;1713;77
+SP;Auditor Contr Externo - Admin;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1666;132
+SP;Pess. Outros Órgãos;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;1560;60
+SP;Diretor Técnico De Divisão;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);1555;59
+SP;Agente Fiscalizacao Administ.;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1518;111
+SP;Diretor Tecnico De Divisao;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);1461;66
+SP;Assessor Técnico De Gabinete Ii;Comissionado de assessoramento;comissionado;II;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1414;64
+SP;Asses.Tecn.Gabinete Ii;Comissionado de assessoramento;comissionado;II;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1346;88
+SP;Agente Da Fiscalização - Ti;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";899;29
+SP;Auxiliar De Fiscalizacao;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;700;28
+SP;Agente Da Fiscalização Financeira - Chefe;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;668;24
+SP;Executivo Público Ii;Especialista de apoio;apoio;II;;LLM;3/3;sim;Cargo de nível superior em atividade meio.;651;21
+SP;Agente Da Fiscalização Financeira;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;620;21
+SP;Agente De Segurança Da Fiscalização;Auxiliar de apoio operacional;apoio;;;LLM;2/3;sim;Cargo de segurança da fiscalização.;592;23
+SP;Agente Da Fisc. Financ. Chefe-Ressalvado;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;556;19
+SP;Auditor Controle Externo - Ti;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";504;33
+SP;Auxiliar Da Fiscalização Financeira Ii;Auxiliar de Controle Externo;controle_externo;II;;regra;auxce;;nome do cargo;428;16
+SP;Agente De Fiscalizacao - Ti;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";399;32
+SP;Auxiliar Técnico Da Fiscalização - Ti;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";322;12
+SP;Ag.De Fiscal.Financeira;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;235;9
+SP;Aux. Tecnico Fiscalizacao - Ti;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";224;13
+SP;Ag.Da Fiscal.Financeira Chefe;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;207;9
+SP;Auxiliar De Gabinete;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);155;3
+SP;Assistente De Conselheiro;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);151;4
+SP;Auditor Do Tribunal De Contas;Conselheiro Substituto;membro;;;regra;cons_substituto_sp;;TCE-SP: PLC 38/2024 renomeia 'Auditor do Tribunal de Contas' para 'Conselheiro Substituto - Auditor';138;3
+SP;Auxiliar Da Fiscalização Financeira I;Auxiliar de Controle Externo;controle_externo;I;;regra;auxce;;nome do cargo;131;5
+SP;Diretor Tecn.Departamento;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);124;4
+SP;Diretor Técnico De Departamento;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);124;4
+SP;Encarregado De Setor;Comissionado de direção e chefia;comissionado;;;LLM;3/3;sim;Cargo de chefia de setor.;120;4
+SP;Agente Educacional;Especialista de apoio;apoio;;;LLM;3/3;sim;Cargo de nível superior voltado à educação.;119;3
+SP;Conselheiro Tribun.Contas;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);104;6
+SP;Procurador;Procurador de Contas;membro;;;regra;procurador_sp;;"TCE-SP: salário base no valor do subsídio de membro; matrículas vindas de 'Procurador do MP junto ao TCE-SP' (ago/2023)";97;4
+SP;Tecnico Controle Externo-Ti;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";97;13
+SP;Agente Da Fiscalização Financeira-Administração;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;93;3
+SP;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);93;3
+SP;Médico;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;93;3
+SP;Assessor Procurador - Chefe;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);81;5
+SP;Executivo Publico Ii;Especialista de apoio;apoio;II;;LLM;3/3;sim;Cargo de nível superior em atividade meio.;79;3
+SP;Chefe De Seção;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);62;2
+SP;Diretor De Serviço;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);62;3
+SP;Executivo Público I;Especialista de apoio;apoio;I;;LLM;3/3;sim;Cargo de nível superior em atividade meio.;62;2
+SP;Assessor Procurador Chefe;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);53;4
+SP;Agente Fiscaliz. Financ. Chefe;Auditor de Controle Externo;controle_externo;;;regra;ace_aff_sp;sim;TCE-SP: 'Agente da Fiscalização Financeira', denominação anterior à LC 1.272/2015;52;2
+SP;Conselheiro Substituto Auditor;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;51;4
+SP;Auxiliar Da Fiscalização Financeira V;Auxiliar de Controle Externo;controle_externo;V;;regra;auxce;;nome do cargo;46;2
+SP;Procurador Do Mp Junto Ao Tce-Sp;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);34;2
+SP;Chefe De Gabinete;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);32;5
+SP;Arquiteto;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;31;1
+SP;Arquiteto Ii;Especialista de apoio;apoio;II;;regra;especialista;;profissão de nível superior no nome;31;1
+SP;Diretor De Servico;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);31;1
+SP;Procurador De Autarquia;Procurador do Tribunal;apoio;;;LLM;2/3;sim;Advogado público do próprio tribunal.;31;1
+SP;Técnico Em Informação E Documentação - Chefe;Técnico ou assistente de apoio;apoio;;;regra;tecnico_apoio;;"nome do cargo; ES: Assistente Técnico é cargo efetivo no quadro de 2013";31;1
+SP;Procurador Geral Do Mp Junto Ao Tce-Sp;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);28;1
+SP;Procurador De Autarquia Iii;Procurador do Tribunal;apoio;III;;LLM;2/3;sim;Advogado público do próprio tribunal.;25;1
+SP;Chefe De Secao;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);22;1
+SP;Assistente Social Encarregado;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;7;1
+SP;Pesquisador Jurídico;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;7;1
+SP;Medico;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;5;1
+SP;Controlador Interno;Comissionado de direção e chefia;comissionado;;;LLM;3/3;sim;Cargo de direção em controle interno.;4;1
