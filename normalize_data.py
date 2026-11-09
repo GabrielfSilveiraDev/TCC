@@ -71,10 +71,11 @@ def _normalize_situacao(raw: str) -> str:
     if not raw:
         return "Desconhecido"
     raw_lower = raw.strip().lower()
-    if any(k in raw_lower for k in ("ativo", "active")):
-        return "Ativo"
+    # "inativo" contém "ativo": a checagem de inativo tem de vir primeiro.
     if any(k in raw_lower for k in ("inativo", "reformado", "aposentado", "pensionista")):
         return "Inativo/Aposentado"
+    if any(k in raw_lower for k in ("ativo", "active")):
+        return "Ativo"
     return raw.strip().title()
 
 
