@@ -9,35 +9,54 @@ Saída por registro:
     folha, tipo_folha, folha_origem,
     salario_base, beneficios, descontos, salario_bruto, salario_liquido
 
-A divisão entre salário-base e benefícios segue o dicionário de rubricas (referencia/
-dicionario_rubricas.csv, objetivo c do TCC 2) em ES, SC, SP, RJ e PR; o bruto, os descontos e o líquido
-continuam vindo dos totais da fonte ou da soma das rubricas, como antes. RS e MG publicam campos fixos.
+Regra comum a todos os tribunais: salario_bruto = salario_base + beneficios = soma de todos os créditos
+publicados (inclusive as indenizatórias), e salario_liquido = bruto − descontos quando a fonte não publica
+o líquido. A divisão entre salário-base e benefícios segue o dicionário de rubricas
+(referencia/dicionario_rubricas.csv, objetivo c do TCC 2) em todos os tribunais; rubrica fora do
+dicionário cai numa regra de reserva, gera o aviso rubrica_fora_do_dicionario e entra na lista de rubricas
+novas (rubricas_fora_do_dicionario.csv), que é a entrada da próxima rodada do LLM.
+
+Formatos atendidos (coleta final, nov/2026):
+    MG  exportações XLSX do portal (Scrapers/Dados_MG_exportacoes): 21 colunas, cada componente do bruto é
+        tratado como uma rubrica; membros desde 08/2026 no arquivo de autoridades, no Contracheque Único (TRU).
+    RS  várias folhas por competência (codigo_folha), inativos sem abono/terço, pensionistas PENS-…,
+        membros e pensionistas no Contracheque Único (TRU) desde 08/2026.
+    SC  folha 5 (13º) reconsultada ou preservada da coleta anterior (origem_coleta).
+    SP  tabelas complementares (indenizações, licença compensatória, ATS, PAE, PVTAC, GECJAO) somadas ao bruto.
+    ES  natureza de cada lançamento (crédito remuneratório/indenizatório) usada na regra de reserva.
 
 Descartes e avisos (sem matrícula, competência inválida, fora do recorte, duplicatas,
 conflitos de chave, divergências aritméticas, rubricas fora do dicionário) são gravados em
-logs/normalizacao_*.jsonl.
+<pasta de logs>/normalizacao_*.jsonl.
 
 Uso:
-    python normalize_data.py
-Gera:
-    Dados_Normalizados/remuneracoes_<ESTADO>.json
-    Dados_Normalizados/remuneracoes_consolidado.json
+    python normalize_data.py                                   # Scrapers/ → Dados_Normalizados/
+    python normalize_data.py --entrada Scrapers/coleta_final --saida <pasta> [--estados ES PR MG]
+        [--pasta-mg Scrapers/Dados_MG_exportacoes] [--pasta-logs logs]
+Com --entrada diferente do padrão, --saida é obrigatório (Dados_Normalizados/ só é escrito se pedido).
+Gera, na pasta de saída:
+    remuneracoes_<estado>.json, remuneracoes_consolidado.json (só quando os 7 estados são processados)
+    rubricas_fora_do_dicionario.csv
 """
 
+import argparse
+import glob
+import json
 import os
 import re
-import csv
-import json
-import glob
+import sys
 from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from dicionario_rubricas import DicionarioRubricas
-from registro_descartes import RegistroDescartes
+from dicionario_rubricas import ESTADO_TRU, DicionarioRubricas
+from registro_descartes import LOG_DIR, RegistroDescartes
+from Scrapers.consolidar_mg import ConsolidadorMG
 
-BASE_DIR   = Path(__file__).parent / "Scrapers"
-OUTPUT_DIR = Path(__file__).parent / "Dados_Normalizados"
-OUTPUT_DIR.mkdir(exist_ok=True)
+RAIZ       = Path(__file__).parent
+BASE_DIR   = RAIZ / "Scrapers"
+OUTPUT_DIR = RAIZ / "Dados_Normalizados"
+PASTA_MG   = BASE_DIR / "Dados_MG_exportacoes"
 
 # Recorte temporal do trabalho: exercícios a partir de 2020 (TCC 1, Seção 4.1).
 ANO_INICIAL = 2020
@@ -88,6 +107,14 @@ def _mes_ano_to_int(mes_ano: str):
         return 0, 0
 
 
+def _competencia(mes, ano) -> str:
+    """Rótulo AAAA-MM usado na lista de rubricas novas (mesmo formato da planilha de rotulação)."""
+    try:
+        return f"{int(ano)}-{int(mes):02d}"
+    except (TypeError, ValueError):
+        return ""
+
+
 _KEYWORDS_SALARIO = re.compile(
     r"vencimento|subsid|salari|ordenado|remuneracao|remuneração|piso|"
     r"cargo em comiss[aã]o|cargo efetivo|tabela vencimento",
@@ -105,10 +132,129 @@ _DICIONARIO = DicionarioRubricas()
 _PR_BASE = ("vantagens fixas", "vantagens pessoais", "cargo em comiss")
 
 
-def _eh_salario_base(estado: str, descricao: str, registro: RegistroDescartes, reserva=None) -> bool:
+def _eh_salario_base(estado: str, descricao: str, registro: RegistroDescartes, reserva=None,
+                     valor: float | None = None, competencia: str = "", legenda: str = "") -> bool:
     reserva = reserva or (lambda d: _classify_credito(d) == "salario_base")
-    return _DICIONARIO.eh_salario_base(estado, descricao, reserva, registro)
+    return _DICIONARIO.eh_salario_base(estado, descricao, reserva, registro,
+                                       valor=valor, competencia=competencia, legenda=legenda)
 
+
+def _conferir_desconto(estado: str, descricao: str, registro: RegistroDescartes,
+                       valor: float | None = None, competencia: str = "") -> None:
+    _DICIONARIO.conferir_desconto(estado, descricao, registro, valor=valor, competencia=competencia)
+
+
+def _separar_creditos(estado: str, creditos, registro: RegistroDescartes, competencia: str, reserva=None):
+    """
+    Soma os créditos [(rubrica, valor)] em (salário-base, benefícios) pelo dicionário. A soma dos dois é sempre
+    a soma de todos os créditos: o dicionário só decide de que lado cada um fica.
+    """
+    base = beneficios = 0.0
+    for rubrica, valor in creditos:
+        if _eh_salario_base(estado, rubrica, registro, reserva, valor=valor, competencia=competencia):
+            base += valor
+        else:
+            beneficios += valor
+    return base, beneficios
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Contracheque Único Nacional (Res. CNJ nº 681/2026) — MG e RS desde 08/2026
+# ---------------------------------------------------------------------------------------------------------
+
+class ContrachequeTRU:
+    """
+    Um contracheque no formato da Tabela Remuneratória Unificada: rubricas TRU-NNNN, cuja faixa numérica dá o
+    grupo (IN CN nº 35/2026, Anexo I, item 2): 1NNN remuneratórias, 2NNN indenizatórias, 3NNN retroativos e
+    acessórios, 8NNN transitórias e 9NNN deduções. A faixa 4NNN ("Verbas Compensatórias") aparece no portal do
+    TCE-RS, mas não na IN. Todo código fora de 9NNN é crédito.
+
+    Por que o bruto é a soma dos créditos e não o "TotalBruto" publicado: no TCE-MG, o TotalBruto soma só a
+    faixa 1NNN e deixa de fora as indenizatórias, enquanto o TOTAL VENCIMENTOS do arquivo dos servidores (e o
+    bruto de todos os outros tribunais) as inclui. Somar todos os créditos mantém a série comparável antes e
+    depois de 08/2026 e entre tribunais; a diferença em relação ao total publicado vira aviso.
+
+    Classes das rubricas: dicionário com estado = "TRU" (as rubricas são nacionais). Código fora do
+    dicionário cai na regra por palavras-chave aplicada ao rótulo e entra na lista de rubricas novas.
+    """
+
+    def __init__(self, estado: str, rubricas: list[tuple[str, float, str]]):
+        self.estado = estado
+        self.rubricas = [(codigo.strip().upper(), valor, rotulo) for codigo, valor, rotulo in rubricas]
+
+    @classmethod
+    def de_planilha_mg(cls, linha: dict) -> "ContrachequeTRU":
+        """Colunas TRU-xxxx do arquivo de autoridades do TCE-MG (texto com vírgula decimal)."""
+        return cls("MG", [(str(k), _parse_brl(v), "") for k, v in linha.items()
+                          if str(k).upper().startswith("TRU-") and v not in (None, "")])
+
+    @classmethod
+    def de_rubricas_rs(cls, rubricas: list[dict]) -> "ContrachequeTRU":
+        """Lista rubricas_tru gravada pelo coletor do TCE-RS (código, rótulo, grupo e valor brutos do portal)."""
+        return cls("RS", [(r.get("codigo") or "", _parse_brl(r.get("valor")), r.get("rubrica") or "")
+                          for r in rubricas if r.get("codigo")])
+
+    @staticmethod
+    def eh_desconto(codigo: str) -> bool:
+        return codigo.startswith("TRU-9")
+
+    @property
+    def creditos(self) -> float:
+        return sum(v for c, v, _ in self.rubricas if not self.eh_desconto(c))
+
+    @property
+    def descontos(self) -> float:
+        # Com sinal: no TCE-RS há deduções negativas (ex.: TRU-9001 de −24.442,08, devolução de abate-teto), e o
+        # total de descontos publicado é a soma com sinal (pode até sair negativo).
+        return sum(v for c, v, _ in self.rubricas if self.eh_desconto(c))
+
+    def separar(self, registro: RegistroDescartes, competencia: str) -> tuple[float, float, float]:
+        """(salário-base, benefícios, descontos)."""
+        base = beneficios = descontos = 0.0
+        for codigo, valor, rotulo in self.rubricas:
+            if self.eh_desconto(codigo):
+                descontos += valor
+                if valor:
+                    _DICIONARIO.conferir_desconto(ESTADO_TRU, codigo, registro, valor=valor,
+                                                  competencia=competencia, legenda=rotulo)
+                continue
+            if not valor:
+                continue  # rubrica publicada zerada: não muda nada e não precisa de classificação
+            reserva = lambda _c, r=rotulo: _classify_credito(r) == "salario_base"
+            if _DICIONARIO.eh_salario_base(ESTADO_TRU, codigo, reserva, registro, valor=valor,
+                                           competencia=competencia, legenda=rotulo):
+                base += valor
+            else:
+                beneficios += valor
+        return base, beneficios, descontos
+
+
+def _registro_tru(estado: str, chave: dict, contracheque: ContrachequeTRU, publicados: dict,
+                  registro: RegistroDescartes, competencia: str) -> dict:
+    """Valores de um contracheque TRU, com as conferências contra os totais publicados."""
+    base, beneficios, descontos = contracheque.separar(registro, competencia)
+    bruto = base + beneficios
+    total_bruto, total_desc, total_liq = (publicados.get(k) for k in ("bruto", "descontos", "liquido"))
+    if total_bruto is not None and abs(total_bruto - bruto) > TOLERANCIA:
+        # Esperado no TCE-MG: o TotalBruto exclui as indenizatórias (faixa 2NNN).
+        registro.aviso(estado, "tru_total_bruto_difere_da_soma_dos_creditos",
+                       {**chave, "total_bruto_publicado": total_bruto, "soma_creditos": round(bruto, 2)})
+    if total_desc is not None and abs(total_desc - descontos) > TOLERANCIA:
+        registro.aviso(estado, "tru_descontos_divergem_das_rubricas_9xxx",
+                       {**chave, "descontos_publicados": total_desc, "soma_9xxx": round(descontos, 2)})
+    if total_liq is not None and total_bruto is not None:
+        # Líquido publicado + créditos fora do TotalBruto deve fechar com bruto − descontos.
+        esperado = total_liq + (bruto - total_bruto)
+        if abs(esperado - (bruto - descontos)) > TOLERANCIA:
+            registro.aviso(estado, "tru_liquido_diverge", {**chave, "liquido_publicado": total_liq,
+                                                          "bruto_menos_descontos": round(bruto - descontos, 2)})
+    return {"salario_base": round(base, 2), "beneficios": round(beneficios, 2), "descontos": round(descontos, 2),
+            "salario_bruto": round(bruto, 2), "salario_liquido": round(bruto - descontos, 2)}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Parsers por tribunal
+# ---------------------------------------------------------------------------------------------------------
 
 def _parse_es(records: list, registro: RegistroDescartes) -> list:
     out = []
@@ -117,16 +263,27 @@ def _parse_es(records: list, registro: RegistroDescartes) -> list:
         creditos   = financeiro.get("creditos", [])
         descontos  = financeiro.get("descontos", [])
 
-        base_flags = [_eh_salario_base("ES", c.get("descricao", ""), registro) for c in creditos]
-        sal_base   = sum(_parse_brl(c["valor"]) for c, base in zip(creditos, base_flags) if base)
-        beneficios = sum(_parse_brl(c["valor"]) for c, base in zip(creditos, base_flags) if not base)
+        mes = r.get("mes") or _mes_ano_to_int(r.get("mes_ano", ""))[0]
+        ano = r.get("ano") or _mes_ano_to_int(r.get("mes_ano", ""))[1]
+        comp = _competencia(mes, ano)
+
+        # Desde a coleta final, cada lançamento traz a natureza publicada pelo portal. Ela só entra na regra de
+        # reserva: um crédito indenizatório (diárias, auxílio-saúde) nunca é salário-base.
+        sal_base = beneficios = 0.0
+        for c in creditos:
+            valor = _parse_brl(c.get("valor"))
+            indenizatorio = c.get("natureza") == "CreditoIndenizatorio"
+            reserva = (lambda d, ind=indenizatorio: not ind and _classify_credito(d) == "salario_base")
+            if _eh_salario_base("ES", c.get("descricao", ""), registro, reserva, valor=valor, competencia=comp):
+                sal_base += valor
+            else:
+                beneficios += valor
+        for d in descontos:
+            _conferir_desconto("ES", d.get("descricao", ""), registro, _parse_brl(d.get("valor")), comp)
         total_desc = sum(abs(_parse_brl(d["valor"])) for d in descontos)
 
         bruto   = sal_base + beneficios
         liquido = bruto - total_desc
-
-        mes = r.get("mes") or _mes_ano_to_int(r.get("mes_ano", ""))[0]
-        ano = r.get("ano") or _mes_ano_to_int(r.get("mes_ano", ""))[1]
 
         out.append({
             "estado": "ES",
@@ -146,10 +303,20 @@ def _parse_es(records: list, registro: RegistroDescartes) -> list:
     return out
 
 
+# SP: as tabelas complementares do portal (Indenizações e PAI, Licença Compensatória, ATS, PAE, PVTAC e GECJAO)
+# ficam FORA do Total Líquido da tabela principal. Somá-las ao bruto segue a regra comum (bruto = todos os
+# créditos); com False, o SP volta ao bruto só da tabela principal (comparável com a coleta anterior).
+# Sem dupla contagem (conferido em 10/11/2026 nos 4.296 registros da coleta final que as têm): o líquido da
+# tabela principal fecha sem elas em 4.286; nos 10 restantes ele também não fecharia com elas. As classes
+# dessas verbas não são decididas aqui: caem em rubrica_fora_do_dicionario até o dicionário recebê-las.
+INCLUIR_COMPLEMENTARES_SP = True
+
 def _parse_sp(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
         proventos  = r.get("proventos", [])
+        mes, ano = _mes_ano_to_int(r.get("mes_ano", ""))
+        comp = _competencia(mes, ano)
 
         # Usar campos pré-calculados do JSON
         # salario_liquido já considera TODOS os proventos (inclusive Auxilios, etc.)
@@ -161,10 +328,22 @@ def _parse_sp(records: list, registro: RegistroDescartes) -> list:
 
         # Salario_base: itens classificados como base no array de proventos
         sal_base   = sum(_parse_brl(p["valor"]) for p in proventos
-                         if _eh_salario_base("SP", p.get("descricao", ""), registro))
-        beneficios = round(bruto - sal_base, 2)
+                         if _eh_salario_base("SP", p.get("descricao", ""), registro,
+                                             valor=_parse_brl(p["valor"]), competencia=comp))
+        for d in r.get("descontos", []):
+            _conferir_desconto("SP", d.get("descricao", ""), registro, _parse_brl(d.get("valor")), comp)
 
-        mes, ano = _mes_ano_to_int(r.get("mes_ano", ""))
+        complementares_total = 0.0
+        if INCLUIR_COMPLEMENTARES_SP:
+            complementares = [(v.get("descricao") or v.get("tabela") or "", _parse_brl(v.get("valor")))
+                              for v in r.get("verbas_tabelas_complementares") or []]
+            base_c, benef_c = _separar_creditos("SP", complementares, registro, comp)
+            complementares_total = base_c + benef_c
+            sal_base += base_c
+            bruto     = round(bruto + complementares_total, 2)
+            liquido   = liquido + complementares_total
+
+        beneficios = round(bruto - sal_base, 2)
 
         out.append({
             "estado": "SP",
@@ -180,84 +359,230 @@ def _parse_sp(records: list, registro: RegistroDescartes) -> list:
             "descontos": round(total_desc, 2),
             "salario_bruto": bruto,
             "salario_liquido": round(liquido, 2),
+            # Rastro para a validação amostral: o portal publica o Total Líquido sem as complementares, então
+            # líquido publicado = salario_liquido − este valor. Campo extra: o load_data.py não o lê.
+            "valor_tabelas_complementares": round(complementares_total, 2),
         })
     return out
 
 
-# MG: CSV sem cabeçalho. Colunas confirmadas pela aritmética (bruto − descontos = líquido em 99,75%
-# das linhas): 0 matrícula, 2 cargo, 3 bruto, 6 descontos totais, 7 líquido, 8 ano, 9 mês.
-# HIPÓTESES não confirmadas pela fonte: coluna 1 = tipo de folha (1 normal, 2 complementar; o valor 2
-# concentra-se em dez/jul/nov/jan) e coluna 4 = benefícios. A coluna 5 (parcela dos descontos) é ignorada.
-_TIPOS_FOLHA_MG = {"1": "NORMAL", "2": "COMPLEMENTAR"}
+# MG: exportações XLSX do portal, lidas por LeitorExportacoesMG. O tipo de folha não é publicado: dentro de
+# cada matrícula e mês, a linha de maior VENCIMENTO EFETIVO recebe tipo 1 (folha mensal) e as demais 2, 3...
+# (folhas complementares: 13º, férias, indenizações). Regra de ConsolidadorMG ("Notas - download MG TCC2.md").
+_TIPOS_FOLHA_MG = {1: "NORMAL", 2: "COMPLEMENTAR"}
+
+
+class LeitorExportacoesMG:
+    """
+    Lê Dados_MG_exportacoes/tce_mg_AAAA_MM.xlsx (servidores, 21 colunas) e, quando existe,
+    tce_mg_AAAA_MM_autoridade.xlsx (membros desde 08/2026, no Contracheque Único). Cada competência é lida
+    inteira de uma vez porque o tipo de folha depende de todas as linhas da matrícula no mês.
+
+    Reaproveita de ConsolidadorMG (Scrapers/consolidar_mg.py) a leitura das planilhas, a conversão dos números
+    e a regra do tipo de folha, para que o CSV consolidado e a normalização não divirjam.
+
+    Por que não o CSV de 10 colunas (Remuneracao_mg.csv): a coluna 4 dele, tratada como "benefícios", é o
+    abate-teto (um desconto), e o CSV não traz os componentes do bruto, o nome nem a lotação.
+    """
+
+    CREDITOS = ConsolidadorMG.COMPONENTES_BRUTO        # cada coluna é uma "rubrica" de crédito de MG
+    DESCONTOS = ConsolidadorMG.COMPONENTES_DESCONTO
+    DESCRITIVOS = {"nome": "NOME", "matricula": "MATRICULA", "cargo": "CARGO", "lotacao": "NOME LOTACAO",
+                   "desligamento": "DATA DO DESLIGAMENTO", "bruto": "TOTAL VENCIMENTOS",
+                   "descontos": "DESCONTOS TOTAIS", "liquido": "RENDIMENTO LIQUIDO"}
+
+    def __init__(self, pasta: Path):
+        self.consolidador = ConsolidadorMG(pasta, arquivo_saida=pasta / "_nao_gravado.csv")
+
+    def _ler_principal(self, caminho: Path, ano: int, mes: int) -> list[dict]:
+        cabecalho, linhas = ConsolidadorMG._ler_planilha(caminho)
+        indice = {ConsolidadorMG._sem_acento(c): i for i, c in enumerate(cabecalho)}
+        rotulo = {ConsolidadorMG._sem_acento(c): " ".join(str(c).split()) for c in cabecalho}
+        faltando = [c for c in list(self.DESCRITIVOS.values()) + self.CREDITOS + self.DESCONTOS if c not in indice]
+        if faltando:
+            raise ValueError(f"{caminho.name}: layout alterado, colunas ausentes {faltando}")
+        num = ConsolidadorMG._num
+        registros = []
+        for linha in linhas:
+            campo = {k: linha[indice[c]] for k, c in self.DESCRITIVOS.items()}
+            registros.append({
+                "formato": "principal", "arquivo": caminho.name, "ano": ano, "mes": mes,
+                "matricula": ConsolidadorMG._matricula(campo["matricula"]) if campo["matricula"] is not None else "",
+                "nome": campo["nome"], "cargo": campo["cargo"], "lotacao": campo["lotacao"],
+                "creditos": [(rotulo[c], num(linha[indice[c]])) for c in self.CREDITOS],
+                "descontos_rubricas": [(rotulo[c], num(linha[indice[c]])) for c in self.DESCONTOS],
+                "vencimento": num(linha[indice["VENCIMENTO EFETIVO CARGO"]]),
+                "bruto": num(campo["bruto"]), "descontos": num(campo["descontos"]),
+                "liquido": num(campo["liquido"]),
+            })
+        return registros
+
+    def _ler_autoridades(self, caminho: Path, ano: int, mes: int) -> list[dict]:
+        cabecalho, linhas = ConsolidadorMG._ler_planilha(caminho)
+        registros = []
+        for linha in linhas:
+            d = dict(zip(cabecalho, linha))
+            contracheque = ContrachequeTRU.de_planilha_mg(d)
+            registros.append({
+                "formato": "TRU", "arquivo": caminho.name, "ano": ano, "mes": mes,
+                "matricula": ConsolidadorMG._matricula(d.get("Matricula")) if d.get("Matricula") else "",
+                "nome": d.get("Nome"), "cargo": d.get("Cargo"), "lotacao": d.get("Lotacao"),
+                "contracheque": contracheque,
+                "publicados": {"bruto": _parse_brl(d.get("TotalBruto")), "descontos": _parse_brl(d.get("Descontos")),
+                               "liquido": _parse_brl(d.get("TotalLiquido"))},
+                # campos usados pela regra do tipo de folha
+                "vencimento": 0.0, "bruto": contracheque.creditos, "descontos": contracheque.descontos,
+            })
+        return registros
+
+    def __call__(self, pasta: Path, pattern: str = ""):
+        competencias = self.consolidador.competencias()
+        if not competencias:
+            raise FileNotFoundError(f"nenhuma exportação tce_mg_AAAA_MM.xlsx em {pasta}")
+        for ano, mes, caminho in competencias:
+            if ano < ANO_INICIAL:
+                continue  # fora do recorte: nem abre a planilha (as de 2017–2019 são ~25% do tempo de leitura)
+            registros = self._ler_principal(caminho, ano, mes)
+            autoridades = caminho.with_name(caminho.stem + "_autoridade.xlsx")
+            if autoridades.exists():
+                registros += self._ler_autoridades(autoridades, ano, mes)
+            ConsolidadorMG._atribuir_tipos(registros)
+            yield caminho.name, registros
+
+
+def _situacao_mg(cargo: str, lotacao: str) -> str:
+    # O portal não tem campo de situação, mas aposentados e pensionistas vêm com lotação "Aposentado/Pensionista"
+    # ou "Aposentado" (ou cargo "Aposentado"). Nos demais, a situação na competência não é publicada.
+    texto = f"{cargo or ''} {lotacao or ''}".lower()
+    return "Inativo/Aposentado" if ("aposentad" in texto or "pensionist" in texto) else "Desconhecido"
+
 
 def _parse_mg(records: list, registro: RegistroDescartes) -> list:
     out = []
-    for row in records:
-        try:
-            tipo       = row[1].strip()
-            bruto      = float(row[3])
-            beneficios = float(row[4])
-            total_desc = float(row[6])
-            liquido    = float(row[7])
-            ano, mes   = int(row[8]), int(row[9])
-        except (ValueError, IndexError) as erro:
-            registro.registrar("MG", "linha_csv_invalida", {"linha": row, "erro": str(erro)})
-            continue
-
-        if abs(bruto - total_desc - liquido) > TOLERANCIA:
-            registro.aviso("MG", "liquido_diverge_de_bruto_menos_descontos",
-                           {"matricula": row[0], "ano": ano, "mes": mes, "bruto": bruto,
-                            "descontos": total_desc, "liquido_publicado": liquido})
+    for r in records:
+        ano, mes, tipo = r["ano"], r["mes"], r["tipo"]
+        comp = _competencia(mes, ano)
+        chave = {"matricula": r["matricula"], "ano": ano, "mes": mes, "tipo": tipo}
+        if r["formato"] == "TRU":
+            valores = _registro_tru("MG", chave, r["contracheque"], r["publicados"], registro, comp)
+            origem = f"{r['arquivo']} (Contracheque Único, TRU)"
+        else:
+            base, beneficios = _separar_creditos("MG", r["creditos"], registro, comp)
+            for rubrica, valor in r["descontos_rubricas"]:
+                if valor:
+                    _conferir_desconto("MG", rubrica, registro, valor, comp)
+            bruto, total_desc = base + beneficios, r["descontos"]
+            if abs(bruto - r["bruto"]) > TOLERANCIA:
+                registro.aviso("MG", "bruto_diverge_da_soma_das_parcelas",
+                               {**chave, "total_vencimentos": r["bruto"], "soma_parcelas": round(bruto, 2)})
+            if abs(sum(v for _, v in r["descontos_rubricas"]) - total_desc) > TOLERANCIA:
+                registro.aviso("MG", "descontos_divergem_da_soma", {**chave, "descontos_totais": total_desc})
+            if abs(bruto - total_desc - r["liquido"]) > TOLERANCIA:
+                registro.aviso("MG", "liquido_diverge_de_bruto_menos_descontos",
+                               {**chave, "bruto": bruto, "descontos": total_desc, "liquido_publicado": r["liquido"]})
+            valores = {"salario_base": round(base, 2), "beneficios": round(beneficios, 2),
+                       "descontos": round(total_desc, 2), "salario_bruto": round(bruto, 2),
+                       "salario_liquido": round(bruto - total_desc, 2)}
+            origem = f"{r['arquivo']}; tipo {tipo} pela ordem do vencimento efetivo"
 
         out.append({
             "estado": "MG",
-            "matricula": row[0].strip(),
-            "nome": None,
-            "cargo": row[2].strip().title(),
-            "lotacao": None,
-            "situacao": "Desconhecido",
+            "matricula": r["matricula"],
+            "nome": (r.get("nome") or "").strip().title() or None,
+            "cargo": (r.get("cargo") or "").strip().title(),
+            "lotacao": (r.get("lotacao") or "").strip() or None,
+            "situacao": _situacao_mg(r.get("cargo"), r.get("lotacao")),
             "mes": mes, "ano": ano,
             "folha": f"TIPO {tipo}",
             "tipo_folha": _TIPOS_FOLHA_MG.get(tipo, "OUTRA"),
-            "folha_origem": f"coluna 1 do CSV = {tipo}",
-            "salario_base": round(bruto - beneficios, 2),
-            "beneficios": round(beneficios, 2),
-            "descontos": round(total_desc, 2),
-            "salario_bruto": round(bruto, 2),
-            "salario_liquido": round(bruto - total_desc, 2),
+            "folha_origem": origem,
+            **valores,
         })
     return out
+
+
+# RS: rótulo da folha publicado pelo portal (app 10202) → tipo. O mesmo rótulo pode ter dois códigos
+# ("MENSAL" 101 e 201, com valores diferentes); por isso o código compõe o identificador da folha.
+_TIPOS_FOLHA_RS = (("RETROATIVO", "RETROATIVO"), ("13", "DECIMO_TERCEIRO"), ("COMPL", "COMPLEMENTAR"),
+                   ("MENSAL", "NORMAL"))
+# Campos do formato antigo: créditos, na ordem em que entram na conferência do líquido.
+_CREDITOS_RS = ("remuneracao_bruta", "parcelas_indenizatorias", "abono_permanencia", "terco_ferias",
+                "gratificacao_natalina", "vantagens_retroativas")
+_RS_SO_LIQUIDO = "liquido_sem_detalhamento"
+# Valores publicados fora do líquido (seção "Diárias" de adidos e cedidos) ficam fora do bruto, como no portal.
+_FORA_DO_LIQUIDO_RS = ("total_diarias_pagas", "total_indenizacao_veiculo_particular")
+
+
+def _folha_rs(r: dict) -> dict:
+    codigo, rotulo = r.get("codigo_folha"), (r.get("folha") or "").strip()
+    if r.get("formato_contracheque") == "TRU" and not codigo:
+        # Contracheque Único: uma folha por competência (Res. CNJ nº 681/2026, art. 7º do Provimento 241).
+        return {"folha": "UNICA", "tipo_folha": "UNICA", "folha_origem": "Contracheque Único (TRU)"}
+    if not codigo and not rotulo:
+        return FOLHA_UNICA  # formato da coleta anterior (só a primeira folha exibida pelo portal)
+    tipo = next((t for chave, t in _TIPOS_FOLHA_RS if chave in rotulo.upper()), "OUTRA")
+    return {"folha": f"{codigo or 'SEM CODIGO'} {rotulo or 'SEM ROTULO'}", "tipo_folha": tipo,
+            "folha_origem": f"codigo_folha={codigo}; folha={rotulo}"}
+
+
+def _cargo_rs(r: dict) -> str:
+    if r.get("cargo"):
+        return r["cargo"].strip().title()
+    if r.get("cargo_instituidor"):
+        return f"Pensionista ({r['cargo_instituidor'].strip().title()})"
+    return ""
 
 
 def _parse_rs(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
-        sal_base   = _parse_brl(r.get("remuneracao_bruta", 0))
-        beneficios = (
-            _parse_brl(r.get("parcelas_indenizatorias", 0))
-            + _parse_brl(r.get("abono_permanencia", 0))
-            + _parse_brl(r.get("terco_ferias", 0))
-            + _parse_brl(r.get("gratificacao_natalina", 0))
-        )
-        total_desc = abs(_parse_brl(r.get("descontos_legais", 0)))
-        bruto   = sal_base + beneficios
-        liquido = bruto - total_desc
         mes, ano = _mes_ano_to_int(r.get("mes_ano", ""))
+        comp = _competencia(mes, ano)
+        chave = {"matricula": r.get("matricula"), "mes_ano": r.get("mes_ano"), "codigo_folha": r.get("codigo_folha")}
+
+        if r.get("formato_contracheque") == "TRU" and r.get("rubricas_tru"):
+            publicados = {k: _parse_brl(r[f"total_{k}"]) if r.get(f"total_{k}") is not None else None
+                          for k in ("bruto", "descontos", "liquido")}
+            valores = _registro_tru("RS", chave, ContrachequeTRU.de_rubricas_rs(r["rubricas_tru"]),
+                                    publicados, registro, comp)
+        else:
+            # Ausente (None ou chave inexistente) = zero: a página de inativo não publica abono nem 1/3 de férias.
+            creditos = [(campo, _parse_brl(r.get(campo))) for campo in _CREDITOS_RS]
+            liquido_publicado = _parse_brl(r.get("liquido"))
+            if not any(v for _, v in creditos) and not _parse_brl(r.get("descontos_legais")) and liquido_publicado:
+                # Folhas RPM (102, 106) e MENSAL COMPL PODERES (131): o portal publica só o líquido. Sem esta regra
+                # o registro sairia zerado e seria descartado como competencia_sem_valores. O líquido entra como
+                # crédito não detalhado (bruto = líquido, descontos = 0) e vai para a lista de rubricas novas.
+                creditos.append((_RS_SO_LIQUIDO, liquido_publicado))
+                registro.aviso("RS", "folha_publica_so_o_liquido", {**chave, "folha": r.get("folha"),
+                                                                    "liquido_publicado": liquido_publicado})
+            sal_base, beneficios = _separar_creditos(
+                "RS", creditos, registro, comp, reserva=lambda campo: campo == "remuneracao_bruta")
+            _conferir_desconto("RS", "descontos_legais", registro, _parse_brl(r.get("descontos_legais")), comp)
+            total_desc = abs(_parse_brl(r.get("descontos_legais", 0)))
+            bruto = sal_base + beneficios
+            if r.get("liquido") is not None and abs(bruto - total_desc - _parse_brl(r["liquido"])) > TOLERANCIA:
+                registro.aviso("RS", "liquido_diverge_de_bruto_menos_descontos",
+                               {**chave, "bruto": round(bruto, 2), "descontos": total_desc,
+                                "liquido_publicado": _parse_brl(r["liquido"])})
+            fora = {k: _parse_brl(r.get(k)) for k in _FORA_DO_LIQUIDO_RS if _parse_brl(r.get(k))}
+            outros = {k: v for k, v in (r.get("outros_valores") or {}).items() if _parse_brl(v)}
+            if fora or outros:
+                registro.aviso("RS", "valor_fora_do_contracheque_nao_somado", {**chave, **fora, "outros": outros})
+            valores = {"salario_base": round(sal_base, 2), "beneficios": round(beneficios, 2),
+                       "descontos": round(total_desc, 2), "salario_bruto": round(bruto, 2),
+                       "salario_liquido": round(bruto - total_desc, 2)}
 
         out.append({
             "estado": "RS",
             "matricula": str(r.get("matricula") or ""),
             "nome": (r.get("nome") or r.get("nome_servidor") or "").strip().title(),
-            "cargo": (r.get("cargo") or "").strip().title(),
-            "lotacao": (r.get("funcao_gratificada") or "").strip(),
-            "situacao": "Desconhecido",
+            "cargo": _cargo_rs(r),
+            "lotacao": (r.get("lotacao") or r.get("funcao_gratificada") or "").strip(),
+            "situacao": _normalize_situacao(r.get("situacao", "")),
             "mes": mes, "ano": ano,
-            **FOLHA_UNICA,
-            "salario_base": round(sal_base, 2),
-            "beneficios": round(beneficios, 2),
-            "descontos": round(total_desc, 2),
-            "salario_bruto": round(bruto, 2),
-            "salario_liquido": round(liquido, 2),
+            **_folha_rs(r),
+            **valores,
         })
     return out
 
@@ -292,6 +617,17 @@ def _folha_pr(periodo: str):
     return ano, mes, {"folha": folha, "tipo_folha": tipo, "folha_origem": periodo}
 
 
+# Rótulo da natureza funcional usado no dicionário (e na situação), pelo código da API. A coleta de set/2026
+# gravava natureza_descricao = "Efetivos", "Cargos Comissionados"...; a coleta final grava "Efetivo",
+# "Cargo Comissao"... para as mesmas naturezas. O código ("Efetivo", "CargoComissao"...) é o mesmo nas duas.
+_NATUREZAS_PR = {"Efetivo": "Efetivos", "CargoComissao": "Cargos Comissionados", "Membros": "Membros",
+                 "AssessoriaMilitar": "Assessoria Militar", "Aposentados": "Aposentados"}
+
+
+def _natureza_pr(r: dict) -> str:
+    return _NATUREZAS_PR.get(r.get("natureza")) or r.get("natureza_descricao") or r.get("natureza") or ""
+
+
 def _parse_pr(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
@@ -300,6 +636,7 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
             registro.registrar("PR", "competencia_invalida", {"periodo_folha": r.get("periodo_folha")})
             continue
         ano, mes, folha = competencia
+        comp = _competencia(mes, ano)
         # O TCE-PR publica cada folha por natureza funcional; a mesma matrícula pode receber em duas
         # naturezas na mesma folha (ex.: 2022.11), então a natureza compõe o identificador da folha.
         folha = {**folha, "folha": f"{folha['folha']} | {r.get('natureza') or 'SEM NATUREZA'}"}
@@ -324,23 +661,29 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
             registro.aviso("PR", "componentes_divergem_do_total_bruto",
                            {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
                             "total_bruto": bruto, "soma_componentes": round(componentes, 2)})
-        if r.get("valores_originais_em_data"):
-            registro.aviso("PR", "valor_publicado_como_data",
-                           {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
-                            "campos": r["valores_originais_em_data"]})
-        if r.get("valores_originais_em_traco"):
-            registro.aviso("PR", "valor_publicado_como_traco",
-                           {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
-                            "campos": r["valores_originais_em_traco"]})
+        for campo, motivo in (("valores_originais_em_data", "valor_publicado_como_data"),
+                              ("valores_originais_em_traco", "valor_publicado_como_traco"),
+                              # "00/01/1900" em 2026.10: fração de série do Excel perdida; o Total Bruto não é afetado.
+                              ("valores_nao_interpretados", "valor_nao_interpretado")):
+            if r.get(campo):
+                registro.aviso("PR", motivo, {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
+                                              "campos": r[campo]})
 
         # No dicionário, a rubrica do PR inclui a natureza funcional: o mesmo campo muda de conteúdo
         # conforme a natureza (ex.: "Vantagens Fixas [1]" é vencimento para efetivos, subsídio para membros).
-        sufixo = f" — {r.get('natureza_descricao') or r.get('natureza') or ''}"
+        # Créditos são os campos antes do Total Bruto; depois dele vêm descontos e totais.
+        sufixo = f" — {_natureza_pr(r)}"
+        posicao_bruto = rubricas.index(chave_bruto)
         sal_base = sum(v for k, v in fin.items()
-                       if _eh_salario_base("PR", k + sufixo, registro,
-                                           reserva=lambda d: any(p in d.lower() for p in _PR_BASE)))
-        total_desc = sum(abs(v) for k, v in fin.items()
-                         if "descontos obrig" in k.lower() or "redutor constitucional" in k.lower())
+                       if rubricas.index(k) < posicao_bruto
+                       and _eh_salario_base("PR", k + sufixo, registro,
+                                            reserva=lambda d: any(p in d.lower() for p in _PR_BASE),
+                                            valor=v, competencia=comp))
+        eh_desconto = lambda k: "descontos obrig" in k.lower() or "redutor constitucional" in k.lower()
+        for k in rubricas[posicao_bruto:]:
+            _DICIONARIO.conferir("PR", k + sufixo, "desconto" if eh_desconto(k) else "total", registro,
+                                 valor=fin[k], competencia=comp)
+        total_desc = sum(abs(v) for k, v in fin.items() if eh_desconto(k))
 
         out.append({
             "estado": "PR",
@@ -348,7 +691,7 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
             "nome": (r.get("nome") or "").strip().title(),
             "cargo": (r.get("cargo") or r.get("cargo_comissionado") or "").strip().title(),
             "lotacao": (r.get("lotacao") or "").strip(),
-            "situacao": _normalize_situacao(r.get("natureza_descricao", "")),
+            "situacao": _normalize_situacao(_natureza_pr(r)),
             "mes": mes, "ano": ano,
             **folha,
             "salario_base": round(sal_base, 2),
@@ -363,23 +706,27 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
 # SC: ID_Servidor_Completo = 'matricula##mes##ano##nº da folha'.
 _TIPOS_FOLHA_SC = {"1": "NORMAL", "5": "DECIMO_TERCEIRO", "7": "ESTAGIARIOS", "90": "PENSIONISTAS"}
 
+def _folha_origem_sc(r: dict):
+    """
+    Rótulo da folha publicado (coleta anterior) e, na folha 5 da coleta final, a origem do registro:
+    "detalhe_por_identificador" (reconsultado na fonte em nov/2026) ou "anterior_a_2026-11" (a fonte não o
+    devolve mais; valores copiados da coleta de abril/2026). A chave da folha não muda com a origem.
+    """
+    partes = [p for p in (r.get("Tipo_Folha"), r.get("origem_coleta") and f"origem_coleta={r['origem_coleta']}") if p]
+    return " | ".join(partes) or None
+
+
 def _parse_sc(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
         detalhes = r.get("Detalhes_Remuneracao")
         if not detalhes:
-            registro.registrar("SC", "sem_detalhes_de_remuneracao", {"id": r.get("ID_Servidor_Completo")})
+            # Sem detalhe não há como separar base, benefícios e descontos (a lista só publica o líquido).
+            registro.registrar("SC", "sem_detalhes_de_remuneracao",
+                               {"id": r.get("ID_Servidor_Completo"), "liquido_lista": r.get("Salario_Liquido_R$")})
             continue
         proventos = detalhes.get("proventos", [])
         descontos = detalhes.get("descontos", [])
-
-        base_flags = [_eh_salario_base("SC", p.get("descricao", ""), registro) for p in proventos]
-        sal_base   = sum(_parse_brl(p["valor"]) for p, base in zip(proventos, base_flags) if base)
-        beneficios = sum(_parse_brl(p["valor"]) for p, base in zip(proventos, base_flags) if not base)
-        total_desc = sum(abs(_parse_brl(d["valor"])) for d in descontos)
-
-        bruto   = sal_base + beneficios
-        liquido = bruto - total_desc
 
         partes = (r.get("ID_Servidor_Completo") or "").split("##")
         try:
@@ -387,6 +734,16 @@ def _parse_sc(records: list, registro: RegistroDescartes) -> list:
         except (IndexError, ValueError):
             registro.registrar("SC", "identificador_invalido", {"id": r.get("ID_Servidor_Completo")})
             continue
+        comp = _competencia(mes, ano)
+
+        sal_base, beneficios = _separar_creditos(
+            "SC", [(p.get("descricao", ""), _parse_brl(p["valor"])) for p in proventos], registro, comp)
+        for d in descontos:
+            _conferir_desconto("SC", d.get("descricao", ""), registro, _parse_brl(d.get("valor")), comp)
+        total_desc = sum(abs(_parse_brl(d["valor"])) for d in descontos)
+
+        bruto   = sal_base + beneficios
+        liquido = bruto - total_desc
 
         out.append({
             "estado": "SC",
@@ -398,7 +755,7 @@ def _parse_sc(records: list, registro: RegistroDescartes) -> list:
             "mes": mes, "ano": ano,
             "folha": f"FOLHA {numero_folha}",
             "tipo_folha": _TIPOS_FOLHA_SC.get(numero_folha, "OUTRA"),
-            "folha_origem": r.get("Tipo_Folha"),
+            "folha_origem": _folha_origem_sc(r),
             "salario_base": round(sal_base, 2),
             "beneficios": round(beneficios, 2),
             "descontos": round(total_desc, 2),
@@ -413,26 +770,12 @@ def _parse_rj(records: list, registro: RegistroDescartes) -> list:
     for r in records:
         remuneracao = r.get("remuneracao", {})
 
-        def _get_val(partial: str) -> float:
-            """Retorna o primeiro valor cujo chave contenha partial (case-insensitive)."""
+        def _get_val(partial: str):
+            """Retorna o primeiro valor cuja chave contenha partial (case-insensitive); None se não publicado."""
             for key, val in remuneracao.items():
                 if partial.lower() in key.lower():
                     return _parse_brl(val)
-            return 0.0
-
-        # salario_base = campos que o dicionário classifica como remuneração básica (hoje, só a
-        # remuneração do cargo efetivo); totais e descontos do grid nunca entram aqui
-        sal_base   = sum(_parse_brl(v) for k, v in remuneracao.items()
-                         if _eh_salario_base("RJ", k, registro, reserva=lambda d: "cargo efetivo" in d.lower()))
-        # bruto = total bruto pré-calculado (fonte de verdade)
-        bruto      = _get_val("total bruto") or round(sal_base, 2)
-        # beneficios = tudo no bruto que não é salário base
-        # (outras verbas, função gratificada, cargo em comissão, indenizações, etc.)
-        beneficios = round(bruto - sal_base, 2)
-        # descontos = total descontos pré-calculado (fonte de verdade)
-        total_desc = abs(_get_val("total descontos"))
-        # liquido = total líquido pré-calculado; fallback = bruto - descontos
-        liquido    = _get_val("total liquido") or round(bruto - total_desc, 2)
+            return None
 
         try:
             partes = r.get("mes_ano", "").split("-")
@@ -440,6 +783,31 @@ def _parse_rj(records: list, registro: RegistroDescartes) -> list:
             ano = int(partes[1].strip())
         except Exception:
             mes, ano = 0, 0
+        comp = _competencia(mes, ano)
+
+        # salario_base = campos que o dicionário classifica como remuneração básica (hoje, só a
+        # remuneração do cargo efetivo); totais e descontos do grid nunca entram aqui
+        sal_base   = sum(_parse_brl(v) for k, v in remuneracao.items()
+                         if _eh_salario_base("RJ", k, registro, reserva=lambda d: "cargo efetivo" in d.lower(),
+                                             valor=_parse_brl(v), competencia=comp))
+        # bruto = total bruto pré-calculado (fonte de verdade)
+        bruto      = _get_val("total bruto") or round(sal_base, 2)
+        # beneficios = tudo no bruto que não é salário base
+        # (outras verbas, função gratificada, cargo em comissão, indenizações, etc.)
+        beneficios = round(bruto - sal_base, 2)
+        # descontos = total descontos pré-calculado (fonte de verdade)
+        total_desc = _get_val("total descontos")
+        # liquido = total líquido pré-calculado; fallback = bruto - descontos
+        liquido    = _get_val("total liquido")
+        if total_desc is None and liquido is not None and remuneracao:
+            # Total Descontos não publicado (aviso total_publicado_ausente do coletor): deriva do líquido.
+            total_desc = bruto - liquido
+            if abs(total_desc) > TOLERANCIA:  # sem descontos no mês o portal omite o total; não é aviso
+                registro.aviso("RJ", "total_descontos_derivado_do_liquido",
+                               {"matricula": r.get("matricula"), "mes_ano": r.get("mes_ano"),
+                                "descontos_derivados": round(total_desc, 2)})
+        total_desc = abs(total_desc or 0.0)
+        liquido    = liquido or round(bruto - total_desc, 2)
 
         out.append({
             "estado":          "RJ",
@@ -460,29 +828,64 @@ def _parse_rj(records: list, registro: RegistroDescartes) -> list:
     return out
 
 
+class ArquivoIlegivel(Exception):
+    """Arquivo bruto ausente ou que não pode ser lido (ex.: JSON truncado por um coletor ainda gravando)."""
+
+
 def _ler_jsons(pasta: Path, pattern: str):
     """Gera (nome do arquivo, lista de registros) para cada JSON bruto da pasta."""
     for filepath in sorted(glob.glob(str(pasta / pattern))):
-        with open(filepath, "r", encoding="utf-8") as f:
-            raw = json.load(f)
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+        except json.JSONDecodeError as erro:
+            raise ArquivoIlegivel(f"{filepath}: {erro}") from erro
         yield os.path.basename(filepath), (raw if isinstance(raw, list) else [raw])
-
-
-def _ler_csv_mg(pasta: Path, pattern: str):
-    caminho = pasta / pattern
-    with open(caminho, encoding="utf-8", newline="") as f:
-        yield caminho.name, list(csv.reader(f, delimiter=";"))
 
 
 ESTADO_CONFIG = {
     "ES": {"pasta": "Dados_ES", "leitor": _ler_jsons,  "parser": _parse_es, "pattern": "tce_es_*.json"},
     "SP": {"pasta": "Dados_SP", "leitor": _ler_jsons,  "parser": _parse_sp, "pattern": "tce_sp_*.json"},
-    "MG": {"pasta": "",         "leitor": _ler_csv_mg, "parser": _parse_mg, "pattern": "Remuneracao_mg.csv"},
+    "MG": {"pasta": None,       "leitor": None,        "parser": _parse_mg, "pattern": "tce_mg_*.xlsx"},
     "RS": {"pasta": "Dados_RS", "leitor": _ler_jsons,  "parser": _parse_rs, "pattern": "tce_rs_*.json"},
     "PR": {"pasta": "Dados_PR", "leitor": _ler_jsons,  "parser": _parse_pr, "pattern": "tce_pr_*.json"},
     "SC": {"pasta": "Dados_SC", "leitor": _ler_jsons,  "parser": _parse_sc, "pattern": "tce_sc_*.json"},
     "RJ": {"pasta": "Dados_RJ", "leitor": _ler_jsons,  "parser": _parse_rj, "pattern": "tce_rj_*.json"},
 }
+
+
+@dataclass
+class ConfiguracaoNormalizacao:
+    """De onde ler e para onde escrever. MG tem pasta própria: as exportações XLSX não ficam em Dados_<UF>."""
+    entrada: Path = BASE_DIR
+    saida: Path = OUTPUT_DIR
+    pasta_mg: Path = PASTA_MG
+    pasta_logs: Path = LOG_DIR
+    estados: list = field(default_factory=lambda: list(ESTADO_CONFIG))
+
+    def pasta(self, estado: str) -> Path:
+        return self.pasta_mg if estado == "MG" else self.entrada / ESTADO_CONFIG[estado]["pasta"]
+
+    def leitor(self, estado: str):
+        return LeitorExportacoesMG(self.pasta_mg) if estado == "MG" else ESTADO_CONFIG[estado]["leitor"]
+
+    @classmethod
+    def da_linha_de_comando(cls, argv=None) -> "ConfiguracaoNormalizacao":
+        p = argparse.ArgumentParser(description="Normaliza os dados brutos dos TCEs para o schema canônico.")
+        p.add_argument("--entrada", type=Path, default=BASE_DIR,
+                       help="pasta com Dados_<UF>/ (padrão: Scrapers; coleta final: Scrapers/coleta_final)")
+        p.add_argument("--saida", type=Path, default=None,
+                       help="pasta dos JSON normalizados (obrigatória quando --entrada não é o padrão)")
+        p.add_argument("--pasta-mg", type=Path, default=PASTA_MG, help="exportações XLSX do TCE-MG")
+        p.add_argument("--pasta-logs", type=Path, default=LOG_DIR)
+        p.add_argument("--estados", nargs="+", choices=list(ESTADO_CONFIG), default=list(ESTADO_CONFIG))
+        a = p.parse_args(argv)
+        if a.saida is None:
+            if a.entrada.resolve() != BASE_DIR.resolve():
+                p.error("com --entrada diferente de Scrapers/, informe --saida (Dados_Normalizados/ só é "
+                        "escrito quando pedido explicitamente)")
+            a.saida = OUTPUT_DIR
+        return cls(a.entrada, a.saida, a.pasta_mg, a.pasta_logs, a.estados)
 
 
 def _validar(estado: str, registros: list, registro: RegistroDescartes) -> list:
@@ -531,18 +934,35 @@ def _deduplicar(estado: str, registros: list, registro: RegistroDescartes) -> li
     return saida
 
 
-def normalize_estado(estado: str, registro: RegistroDescartes) -> list:
+def _conferir_identidades(estado: str, registros: list, registro: RegistroDescartes) -> None:
+    """
+    O banco guarda só base, benefícios e descontos (o bruto é base + benefícios), então essa identidade tem de
+    valer em todo registro. O líquido gravado no JSON também é conferido contra bruto − descontos.
+    """
+    for rec in registros:
+        if abs(rec["salario_base"] + rec["beneficios"] - rec["salario_bruto"]) > 0.011:
+            registro.aviso(estado, "bruto_diferente_de_base_mais_beneficios",
+                           {k: rec[k] for k in ("matricula", "ano", "mes", "folha", "salario_base",
+                                                "beneficios", "salario_bruto")})
+        if abs(rec["salario_bruto"] - rec["descontos"] - rec["salario_liquido"]) > TOLERANCIA:
+            registro.aviso(estado, "liquido_gravado_diferente_de_bruto_menos_descontos",
+                           {k: rec[k] for k in ("matricula", "ano", "mes", "folha", "salario_bruto",
+                                                "descontos", "salario_liquido")})
+
+
+def normalize_estado(estado: str, registro: RegistroDescartes, config: ConfiguracaoNormalizacao | None = None) -> list:
+    config = config or ConfiguracaoNormalizacao()
     cfg    = ESTADO_CONFIG[estado]
-    pasta  = BASE_DIR / cfg["pasta"]
+    pasta  = config.pasta(estado)
     parser = cfg["parser"]
 
     all_records = []
     try:
-        for nome_arquivo, raw in cfg["leitor"](pasta, cfg["pattern"]):
+        for nome_arquivo, raw in config.leitor(estado)(pasta, cfg["pattern"]):
             parsed = parser(raw, registro)
             all_records.extend(parsed)
             print(f"  ✓ {nome_arquivo}: {len(parsed):,} registros")
-    except (FileNotFoundError, json.JSONDecodeError) as erro:
+    except (FileNotFoundError, ArquivoIlegivel) as erro:
         registro.registrar(estado, "arquivo_ilegivel", {"erro": str(erro)})
         print(f"  [ERRO] {estado}: {erro}")
 
@@ -551,32 +971,43 @@ def normalize_estado(estado: str, registro: RegistroDescartes) -> list:
         return []
 
     validos = _validar(estado, all_records, registro)
-    return _deduplicar(estado, validos, registro)
+    saida = _deduplicar(estado, validos, registro)
+    _conferir_identidades(estado, saida, registro)
+    return saida
 
 
-def run():
-    import sys
+def run(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    registro = RegistroDescartes("normalizacao")
+    config = ConfiguracaoNormalizacao.da_linha_de_comando(argv)
+    config.saida.mkdir(parents=True, exist_ok=True)
+    print(f"Entrada: {config.entrada}  |  MG: {config.pasta_mg}  |  Saída: {config.saida}")
+
+    registro = RegistroDescartes("normalizacao", pasta=config.pasta_logs)
     todos = []
-    for estado in ESTADO_CONFIG:
+    for estado in config.estados:
         print(f"\n-- Processando {estado} --")
-        registros = normalize_estado(estado, registro)
+        registros = normalize_estado(estado, registro, config)
         todos.extend(registros)
 
-        out_file = OUTPUT_DIR / f"remuneracoes_{estado.lower()}.json"
+        out_file = config.saida / f"remuneracoes_{estado.lower()}.json"
         with open(out_file, "w", encoding="utf-8") as f:
             json.dump(registros, f, ensure_ascii=False, indent=2)
         print(f"  -> Salvo: {out_file.name}  ({len(registros):,} registros)")
 
-    consolidado = OUTPUT_DIR / "remuneracoes_consolidado.json"
-    with open(consolidado, "w", encoding="utf-8") as f:
-        json.dump(todos, f, ensure_ascii=False, indent=2)
+    if set(config.estados) == set(ESTADO_CONFIG):
+        consolidado = config.saida / "remuneracoes_consolidado.json"
+        with open(consolidado, "w", encoding="utf-8") as f:
+            json.dump(todos, f, ensure_ascii=False, indent=2)
+        print(f"\nTOTAL CONSOLIDADO: {len(todos):,} registros")
+        print(f"Arquivo: {consolidado}")
+    else:
+        print(f"\nTOTAL ({', '.join(config.estados)}): {len(todos):,} registros (consolidado não gravado: "
+              "só com os 7 estados)")
 
-    print(f"\nTOTAL CONSOLIDADO: {len(todos):,} registros")
-    print(f"Arquivo: {consolidado}")
+    novas = _DICIONARIO.gravar_novas(config.saida / "rubricas_fora_do_dicionario.csv")
+    print(f"Rubricas fora do dicionário: {novas} (lista em {config.saida / 'rubricas_fora_do_dicionario.csv'})")
     registro.imprimir_resumo()
     caminho_log = registro.salvar()
     if caminho_log:
