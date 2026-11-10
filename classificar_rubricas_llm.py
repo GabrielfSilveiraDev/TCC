@@ -14,14 +14,18 @@ Escopos:
     universo  — todas as rubricas levantadas, para o dicionário de equivalências (objetivo c)
 Cada execução repetida gera um arquivo próprio, para medir a variação entre execuções.
 
+Rubricas novas da coleta final: --novas <rubricas_fora_do_dicionario.csv> acrescenta ao escopo universo as
+rubricas que a normalização não achou no dicionário (dicionario_rubricas.UniversoRubricas), sem precisar
+editar a planilha. Só as que ainda não têm previsão no arquivo da execução vão ao LLM.
+
 Uso:
     python classificar_rubricas_llm.py gemini-3.8-flash [outros modelos] [--escopo universo] [--execucao 2]
+        [--novas <pasta de saída da normalização>/rubricas_fora_do_dicionario.csv]
 Gera, em ../TCC Textos:
     Classificacao LLM <modelo> <escopo> exec<n> TCC2.json
 """
 
 import argparse
-import csv
 import json
 import re
 import time
@@ -33,6 +37,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
+from dicionario_rubricas import UniversoRubricas
 from levantar_rubricas import PlanilhaRotulacao
 from settings import get_gemini_settings
 
@@ -135,11 +140,11 @@ class ExecucaoClassificacao:
     def nome_arquivo(modelo, escopo, execucao):
         return TEXTOS_DIR / f"Classificacao LLM {modelo} {escopo} exec{execucao} TCC2.json"
 
-    def __init__(self, modelo, escopo="gabarito", execucao=1):
+    def __init__(self, modelo, escopo="gabarito", execucao=1, novas=()):
         self.modelo = modelo
         self.arquivo = self.nome_arquivo(modelo, escopo, execucao)
-        with open(PLANILHA, encoding="utf-8-sig", newline="") as f:
-            self.linhas = [l for l in csv.DictReader(f, delimiter=";") if self.ESCOPOS[escopo](l)]
+        # As novas não têm rótulo: no escopo gabarito, o filtro as descarta.
+        self.linhas = [l for l in UniversoRubricas(PLANILHA, novas).linhas() if self.ESCOPOS[escopo](l)]
         self.resultado = (json.loads(self.arquivo.read_text(encoding="utf-8")) if self.arquivo.exists()
                           else {"modelo": modelo, "escopo": escopo, "execucao": execucao,
                                 "prompt_sistema": Prompt.sistema(), "lotes": [], "previsoes": []})
@@ -179,9 +184,11 @@ def main():
     parser.add_argument("modelos", nargs="+")
     parser.add_argument("--escopo", choices=ExecucaoClassificacao.ESCOPOS, default="gabarito")
     parser.add_argument("--execucao", type=int, default=1)
+    parser.add_argument("--novas", type=Path, nargs="+", default=[],
+                        help="rubricas_fora_do_dicionario.csv gravado(s) por normalize_data.py")
     args = parser.parse_args()
     for modelo in args.modelos:
-        ExecucaoClassificacao(modelo, args.escopo, args.execucao).executar()
+        ExecucaoClassificacao(modelo, args.escopo, args.execucao, args.novas).executar()
 
 
 if __name__ == "__main__":

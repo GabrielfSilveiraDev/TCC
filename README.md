@@ -8,10 +8,15 @@ repositório separado.
 
 | Caminho | Papel |
 |---|---|
-| `Scrapers/` | Coletores por tribunal (`webscraper_<uf>.py`) e dados brutos em `Dados_<UF>/`; MG vem de `Remuneracao_mg.csv` |
-| `normalize_data.py` | Converte os dados brutos para o esquema canônico em `Dados_Normalizados/`; separa salário-base e benefícios pelo dicionário de rubricas |
-| `dicionario_rubricas.py`, `referencia/dicionario_rubricas.csv` | Dicionário de equivalências das rubricas por tribunal (rótulo humano ou voto do LLM) |
+| `Scrapers/` | Coletores por tribunal (`webscraper_<uf>.py`, argumentos comuns em `base_scraper.py`) e dados brutos em `Dados_<UF>/` |
+| `Scrapers/coleta_final/` | Coleta completa de nov/2026 (`Dados_<UF>/` e `logs/`), gravada com `--pasta-saida` sem tocar em `Scrapers/Dados_<UF>/` |
+| `Scrapers/Dados_MG_exportacoes/` | Fonte de MG: exportações XLSX mensais do portal do TCE-MG (`tce_mg_AAAA_MM.xlsx` e, desde 08/2026, `tce_mg_AAAA_MM_autoridade.xlsx` com os membros no Contracheque Único). `consolidar_mg.py` lê as planilhas e define o tipo de folha. O antigo `Remuneracao_mg.csv` não é mais lido pelo pipeline |
+| `normalize_data.py` | Converte os dados brutos para o esquema canônico (por padrão em `Dados_Normalizados/`); separa salário-base e benefícios pelo dicionário de rubricas e lista as rubricas fora dele |
+| `dicionario_rubricas.py`, `referencia/dicionario_rubricas.csv` | Dicionário de equivalências das rubricas por tribunal (rótulo humano, voto do LLM ou, no Contracheque Único, `estado = TRU` e `fonte = TRU/CNJ`) |
 | `levantar_rubricas.py`, `classificar_rubricas_llm.py`, `avaliar_classificacao.py`, `montar_dicionario_rubricas.py` | Levantamento das rubricas, classificação com LLM, avaliação contra o gabarito humano e geração do dicionário |
+| `levantar_cargos.py`, `padronizar_cargos.py`, `referencia/cargos_padronizados.csv` | Padronização dos cargos entre tribunais (objetivo f) |
+| `validar_amostra.py` | Validação amostral dos dados normalizados contra as fontes originais (objetivo h) |
+| `tests/` | Testes (pytest): normalização, rubricas e API |
 | `schema.sql` | Esquema estrela no SQL Server (`dim_estado`, `dim_cargo`, `fato_remuneracao`) e as visões `vw_remuneracao_completa` (por folha) e `vw_remuneracao_mensal` (soma das folhas do mês, usada pela API) |
 | `load_data.py` | Carrega os dados normalizados no banco |
 | `registro_descartes.py` | Registro dos descartes e avisos da normalização e da carga em `logs/*.jsonl` |
@@ -43,17 +48,110 @@ copy .env.example .env
 # 3. Banco de dados (na primeira vez também aplica schema.sql)
 docker compose up -d
 
-# 4. Coleta (exemplo: TCE-SC), normalização e carga
-cd Scrapers && python webscraper_sc.py && cd ..
-python normalize_data.py       # descartes e avisos em logs/normalizacao_*.jsonl
-python load_data.py            # ou: python load_data.py --estado SC
-
-# RS: preencher a matrícula em arquivos coletados antes de o coletor gravá-la
-cd Scrapers && python webscraper_rs.py --enriquecer-matriculas && cd ..
+# 4. Dados: ver "Fluxo de atualização dos dados", abaixo
 
 # 5. API (documentação interativa em http://localhost:8000/docs)
 uvicorn api.main:app --reload --port 8000
+
+# 6. Testes (na raiz do backend; os da API leem o banco local, sem gravar nada)
+python -m pytest
 ```
+
+## Fluxo de atualização dos dados
+
+Coletar → normalizar → carregar → classificar as rubricas novas → validar. Os comandos rodam a partir da raiz do
+backend, salvo os coletores, que rodam dentro de `Scrapers/`.
+
+### 1. Coletar
+
+Todos os coletores aceitam os mesmos argumentos (`base_scraper.BaseScraper.parser_cli`):
+
+| Argumento | Efeito |
+|---|---|
+| `--pasta-saida <pasta>` | Grava os JSON e o `progress.json` nessa pasta, e não em `Dados_<UF>/` (isola uma coleta nova da anterior) |
+| `--competencia MM/AAAA` | Coleta só esse mês (testes e recoletas pontuais) |
+| `--pasta-logs <pasta>` | Pasta do log de validação da coleta (padrão: `logs/`) |
+
+```bash
+cd Scrapers
+# coleta final de nov/2026: cada tribunal em coleta_final/Dados_<UF>
+python webscraper_es.py --pasta-saida coleta_final/Dados_ES --pasta-logs coleta_final/logs
+#   (o mesmo para pr, rj, rs, sc e sp)
+# SC: coleta (os meses já gravados no progress.json são pulados) e, no fim, reconsulta ou preserva a folha 5
+# (13º) da coleta anterior, que a lista do portal não oferece mais
+python webscraper_sc.py --pasta-saida coleta_final/Dados_SC --complementar-folha5 Dados_SC
+# RS: preencher a matrícula em arquivos coletados antes de o coletor gravá-la
+python webscraper_rs.py --enriquecer-matriculas
+# recoleta de um único mês
+python webscraper_pr.py --pasta-saida coleta_final/Dados_PR --competencia 10/2026
+cd ..
+```
+
+**MG** não tem coletor automático: o portal do TCE-MG exporta um mês por vez, e cada competência é baixada pelo
+botão "Exportar: XLSX" e salva como `Scrapers/Dados_MG_exportacoes/tce_mg_AAAA_MM.xlsx` (desde 08/2026, também o
+arquivo `_autoridade.xlsx`). O passo a passo está em `TCC Textos/Notas - download MG TCC2.md`.
+
+### 2. Normalizar
+
+```bash
+# conferência numa pasta separada (não toca em Dados_Normalizados/)
+python normalize_data.py --entrada Scrapers/coleta_final --saida Dados_Normalizados_coleta_final --pasta-logs logs
+# gravação definitiva, onde o load_data.py lê
+python normalize_data.py --entrada Scrapers/coleta_final --saida Dados_Normalizados
+```
+
+| Parâmetro | Padrão | Efeito |
+|---|---|---|
+| `--entrada` | `Scrapers` | Pasta com `Dados_<UF>/`; na coleta final, `Scrapers/coleta_final` |
+| `--saida` | `Dados_Normalizados` | Pasta dos JSON normalizados; **obrigatória** quando `--entrada` não é o padrão, para `Dados_Normalizados/` só ser escrito quando pedido |
+| `--pasta-mg` | `Scrapers/Dados_MG_exportacoes` | Exportações XLSX do TCE-MG (MG não fica em `coleta_final`) |
+| `--pasta-logs` | `logs` | Onde gravar `normalizacao_*.jsonl` (descartes e avisos) |
+| `--estados` | os 7 | Ex.: `--estados ES PR MG`; o `remuneracoes_consolidado.json` só é gravado com os 7 |
+
+Sem parâmetros, lê `Scrapers/` e grava em `Dados_Normalizados/`, como antes, com MG vindo dos XLSX. Cada execução
+grava, na pasta de saída, `rubricas_fora_do_dicionario.csv`: as rubricas que o dicionário não conhece e que caíram
+na regra de reserva por palavras-chave. Com os 7 estados, a execução leva cerca de 1,5 min.
+
+Situação funcional normalizada: `Ativo`, `Inativo/Aposentado`, `Pensionista`, `Exonerado` (TCE-ES: situação atual
+do vínculo, não a da competência), `Estagiario` e `Desconhecido` (RJ e parte de MG não publicam a situação). No
+TCE-PR, as naturezas Efetivos, Cargos Comissionados, Membros e Assessoria Militar viram `Ativo`; a natureza
+continua no fim do identificador da folha (`ORDINARIA | Membros`).
+
+### 3. Carregar
+
+```bash
+python load_data.py            # ou: python load_data.py --estado SC
+```
+
+### 4. Classificar as rubricas novas
+
+Só é preciso quando `rubricas_fora_do_dicionario.csv` não está vazio.
+
+```bash
+# 4.1 planilha de rotulação com a coleta nova (preserva os rótulos; teste antes numa cópia com --saida <pasta>)
+python levantar_rubricas.py --entrada Scrapers/coleta_final
+# 4.2 três execuções do LLM; só as rubricas ainda sem previsão vão ao modelo
+python classificar_rubricas_llm.py gemini-3.5-flash-lite --escopo universo --execucao 1 --novas Dados_Normalizados/rubricas_fora_do_dicionario.csv
+#     (repetir com --execucao 2 e --execucao 3)
+# 4.3 dicionário: gabarito humano > linhas TRU/CNJ (preservadas) > voto do LLM
+python montar_dicionario_rubricas.py --novas Dados_Normalizados/rubricas_fora_do_dicionario.csv
+# 4.4 normalizar e carregar de novo, para a divisão base × benefícios usar o dicionário novo
+```
+
+`montar_dicionario_rubricas.py` deixa fora do dicionário, e lista como pendente, a rubrica que não tem rótulo
+humano nem voto do LLM. Assim ela continua caindo na regra de reserva, com aviso, em vez de virar benefício sem
+aviso. `--saida` e `--saida-pipeline` gravam numa pasta de teste.
+
+### 5. Validar
+
+```bash
+python validar_amostra.py --normalizados Dados_Normalizados --entrada Scrapers/coleta_final
+python validar_amostra.py --estados SP,RS --por-tribunal 3 --saida <csv> --saida-resumo <csv>   # rodada curta
+```
+
+A validação consulta de novo cada portal, numa amostra estratificada de 59 folhas por tribunal. No SP, compara o
+líquido publicado com `salario_liquido − valor_tabelas_complementares`, porque as tabelas complementares entram no
+bruto normalizado, mas não no Total Líquido do portal. Em MG, a fonte são os próprios XLSX (`--pasta-mg`).
 
 `load_data.py` sincroniza cada tribunal com o banco por `MERGE`. Folhas novas são inseridas, folhas com valores novos
 são atualizadas e folhas que sumiram da normalização são removidas. Recarregar depois de qualquer mudança na

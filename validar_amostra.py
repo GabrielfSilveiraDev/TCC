@@ -20,9 +20,22 @@ Cada item recebe um status: concorda, diverge, nao_localizado (a fonte não devo
 fonte_indisponivel (o portal não permite a consulta individual); divergências trazem a diferença de
 rubricas entre o JSON bruto da coleta (Scrapers/Dados_<UF>) e a fonte hoje, para explicar a causa.
 
+TCE-SP: desde a coleta final, as tabelas complementares (indenizações, licença compensatória, ATS, PAE, PVTAC,
+GECJAO) entram no bruto normalizado, mas o portal publica o Total Líquido só da tabela principal. Por isso o
+SP é comparado com bruto e líquido normalizados menos valor_tabelas_complementares (rastro gravado por
+normalize_data.py); a coluna ajuste_complementares_sp do CSV mostra quanto foi subtraído.
+
+TCE-MG: a fonte são as exportações XLSX do portal (Scrapers/Dados_MG_exportacoes), lidas pelo mesmo
+normalize_data.LeitorExportacoesMG da normalização (mesma regra do tipo de folha); só as competências
+sorteadas são abertas.
+
 Uso:
     python validar_amostra.py
     python validar_amostra.py --estados SP,RS --por-tribunal 3     # rodada curta de teste
+    python validar_amostra.py --normalizados <pasta dos JSON normalizados> --entrada Scrapers/coleta_final
+        [--pasta-mg Scrapers/Dados_MG_exportacoes] --saida <csv> --saida-resumo <csv>
+--normalizados (padrão Dados_Normalizados) é só lido; --entrada (padrão Scrapers) é onde ficam os JSON brutos
+Dados_<UF>/ usados para explicar divergências, como em normalize_data.py.
 Gera:
     TCC Textos/Validacao amostral TCC2.csv           (um item por linha)
     TCC Textos/Validacao amostral - resumo TCC2.csv  (concordância por tribunal, com IC de Wilson)
@@ -51,6 +64,7 @@ from statsmodels.stats.proportion import proportion_confint, samplesize_confint_
 BASE_DIR = Path(__file__).parent
 NORMALIZADOS = BASE_DIR / "Dados_Normalizados"
 SCRAPERS = BASE_DIR / "Scrapers"
+PASTA_MG = SCRAPERS / "Dados_MG_exportacoes"
 TEXTOS_DIR = BASE_DIR.parent / "TCC Textos"
 SAIDA = TEXTOS_DIR / "Validacao amostral TCC2.csv"
 SAIDA_RESUMO = TEXTOS_DIR / "Validacao amostral - resumo TCC2.csv"
@@ -99,19 +113,30 @@ class PlanoAmostral:
                 f"adotado max(⌈{self.n_global}/{self.n_estratos}⌉, {self.n_zero_falhas}) = {self.n_por_tribunal} por tribunal")
 
 
+@dataclass
+class PastasValidacao:
+    """De onde ler: JSON normalizados (amostra), JSON brutos da coleta (rubricas armazenadas) e XLSX de MG."""
+    normalizados: Path = NORMALIZADOS
+    entrada: Path = SCRAPERS
+    pasta_mg: Path = PASTA_MG
+
+
 class AmostraEstratificada:
     """Sorteio estratificado por ano dentro de cada tribunal, reprodutível pela semente."""
 
+    # valor_tabelas_complementares só existe no SP a partir da coleta final; ausente = 0.
     COLUNAS = ["estado", "matricula", "nome", "situacao", "ano", "mes", "folha", "folha_origem",
-               "salario_bruto", "descontos", "salario_liquido"]
+               "salario_bruto", "descontos", "salario_liquido", "valor_tabelas_complementares"]
 
-    def __init__(self, semente: int = SEMENTE):
+    def __init__(self, semente: int = SEMENTE, normalizados: Path = NORMALIZADOS):
         self.semente = semente
+        self.normalizados = normalizados
         self.populacao: dict[str, int] = {}
 
     def _carregar(self, estado: str) -> pd.DataFrame:
-        with open(NORMALIZADOS / f"remuneracoes_{estado.lower()}.json", encoding="utf-8") as f:
+        with open(self.normalizados / f"remuneracoes_{estado.lower()}.json", encoding="utf-8") as f:
             df = pd.DataFrame(json.load(f), columns=self.COLUNAS)
+        df["valor_tabelas_complementares"] = df["valor_tabelas_complementares"].fillna(0.0)
         # Ordenar pelo conteúdo torna o sorteio independente da ordem em que a normalização gravou o arquivo.
         return df.sort_values(["ano", "mes", "matricula", "folha"], kind="stable").reset_index(drop=True)
 
@@ -181,9 +206,15 @@ class Fonte(ABC):
     pausa_segundos = 0.5
     limitacao = ""   # o que a consulta individual não cobre neste portal
 
-    def __init__(self):
+    def __init__(self, pastas: PastasValidacao | None = None):
+        self.pastas = pastas or PastasValidacao()
         self.session = requests.Session()
         self.session.headers["User-Agent"] = USER_AGENT
+
+    def comparavel(self, item) -> dict:
+        """Valores normalizados na mesma base do total publicado pela fonte (bruto, descontos, líquido)."""
+        return {"bruto": float(item.salario_bruto), "descontos": float(item.descontos),
+                "liquido": float(item.salario_liquido)}
 
     def _requisitar(self, metodo, url, tentativas=4, **kwargs):
         for tentativa in range(1, tentativas + 1):
@@ -219,33 +250,46 @@ class Fonte(ABC):
             return json.load(f)
 
     def _arquivo_bruto(self, item, prefixo):
-        return self._json_bruto(str(SCRAPERS / f"Dados_{self.estado}" / f"{prefixo}_{int(item.mes):02d}_{int(item.ano)}.json"))
+        pasta = self.pastas.entrada / f"Dados_{self.estado}"
+        return self._json_bruto(str(pasta / f"{prefixo}_{int(item.mes):02d}_{int(item.ano)}.json"))
 
 
 class FonteMG(Fonte):
-    """O CSV publicado pelo TCE-MG é a própria fonte; lido com float() (ponto decimal)."""
+    """
+    As exportações XLSX publicadas pelo TCE-MG são a própria fonte: TOTAL VENCIMENTOS, DESCONTOS TOTAIS e
+    RENDIMENTO LIQUIDO de cada linha (no arquivo de autoridades, TotalBruto, Descontos e TotalLiquido). A
+    leitura e o tipo de folha vêm de normalize_data.LeitorExportacoesMG, para casar com a chave "TIPO n".
+    """
 
     estado = "MG"
-    limitacao = "Sem consulta individual on-line: o CSV baixado (Scrapers/Remuneracao_mg.csv) é a fonte."
+    limitacao = ("Sem consulta individual on-line: as exportações XLSX baixadas (Scrapers/Dados_MG_exportacoes) "
+                 "são a fonte. No Contracheque Único (membros, desde 08/2026) o TotalBruto exclui as indenizatórias.")
 
-    def __init__(self):
-        super().__init__()
-        self._linhas = {}
-        with open(SCRAPERS / "Remuneracao_mg.csv", encoding="utf-8", newline="") as f:
-            for numero, linha in enumerate(csv.reader(f, delimiter=";"), start=1):
-                try:
-                    chave = (linha[0].strip(), int(linha[8]), int(linha[9]), f"TIPO {linha[1].strip()}")
-                except (IndexError, ValueError):
-                    continue
-                self._linhas.setdefault(chave, (numero, linha))
+    def __init__(self, pastas: PastasValidacao | None = None):
+        super().__init__(pastas)
+        from normalize_data import LeitorExportacoesMG   # import tardio: só a validação de MG precisa dele
+        self.leitor = LeitorExportacoesMG(self.pastas.pasta_mg)
+        self._planilhas = {(ano, mes): caminho for ano, mes, caminho in self.leitor.competencias()}
+        self._cache: dict[tuple, dict] = {}
+
+    def _linhas(self, ano: int, mes: int) -> dict:
+        if (ano, mes) not in self._cache:
+            caminho = self._planilhas.get((ano, mes))
+            registros = self.leitor.ler_competencia(ano, mes, caminho) if caminho else []
+            self._cache[(ano, mes)] = {(r["matricula"], f"TIPO {r['tipo']}"): r for r in registros}
+        return self._cache[(ano, mes)]
 
     def consultar(self, item):
-        achado = self._linhas.get((str(item.matricula), int(item.ano), int(item.mes), item.folha))
-        if not achado:
-            raise NaoLocalizado("linha não encontrada no CSV")
-        numero, linha = achado
-        return ValoresFonte(float(linha[3]), float(linha[6]), float(linha[7]), f"Remuneracao_mg.csv linha {numero}",
-                            {"col3_bruto": float(linha[3]), "col6_descontos": float(linha[6]), "col7_liquido": float(linha[7])})
+        r = self._linhas(int(item.ano), int(item.mes)).get((str(item.matricula), item.folha))
+        if r is None:
+            raise NaoLocalizado("linha não encontrada na exportação XLSX")
+        if r["formato"] == "TRU":
+            publicados = r["publicados"]
+            rubricas = {codigo: valor for codigo, valor, _ in r["contracheque"].rubricas if valor}
+            return ValoresFonte(publicados["bruto"], publicados["descontos"], publicados["liquido"],
+                                f"{r['arquivo']} (Contracheque Único)", rubricas)
+        rubricas = {nome: valor for nome, valor in r["creditos"] + r["descontos_rubricas"] if valor}
+        return ValoresFonte(r["bruto"], r["descontos"], r["liquido"], r["arquivo"], rubricas)
 
 
 class FontePR(Fonte):
@@ -256,8 +300,8 @@ class FontePR(Fonte):
     RE_VALOR = re.compile(r"^(-)?\s*R\$\s*([\d.]+,\d{2})$")
     EPOCA_EXCEL = datetime(1899, 12, 30)
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, pastas: PastasValidacao | None = None):
+        super().__init__(pastas)
         self.session.headers.update({"Accept": "application/json",
                                      "Referer": "https://www.tce.pr.gov.br/transparencia-do-tce-pr/pessoal/remuneracao.htm"})
         self._cache = {}
@@ -327,12 +371,21 @@ class FonteSP(Fonte):
         sopa = BeautifulSoup(self._requisitar("GET", self.URL).text, "html.parser")
         return {int(o.get_text(strip=True)): o["value"] for o in sopa.find("select", {"name": "vencimentos_ano"}).find_all("option")}
 
+    def comparavel(self, item) -> dict:
+        """
+        O Total Líquido do portal não inclui as tabelas complementares, que a normalização soma ao bruto e ao
+        líquido; subtraí-las põe os dois lados na mesma base (líquido publicado = salario_liquido − complementares).
+        """
+        valores = super().comparavel(item)
+        complementares = float(getattr(item, "valor_tabelas_complementares", 0.0) or 0.0)
+        return {**valores, "bruto": valores["bruto"] - complementares, "liquido": valores["liquido"] - complementares}
+
     def consultar(self, item):
         ano_id = self.mapa_anos.get(int(item.ano))
         if ano_id is None:
             raise FonteIndisponivel(f"ano {item.ano} fora do seletor do portal")
-        # Tenta as duas situações: normalize_data._normalize_situacao grava todo "INATIVO" como "Ativo"
-        # ("ativo" é substring de "inativo"), então a situação normalizada não é confiável.
+        # Tenta as duas situações (ativos e inativos): a busca é por nome, e a situação gravada na amostra pode
+        # ser de outra competência ou de uma coleta anterior (antes de nov/2026, todo INATIVO saía "Ativo").
         for situacao, identificacao in [(s, i) for s in (1, 2) for i in (1, 2, 3)]:
             parametros = {"vencimentos_ano": ano_id, "Mes": int(item.mes), "Situacao": situacao,
                           "Nome": item.nome.upper(), "Identificacao": identificacao, "page": 0}
@@ -365,8 +418,8 @@ class FonteSC(Fonte):
     CATEGORIAS = {"ATIVO": "1,3,6,8,9,11,13,16,17,19", "INATIVO": "2,4,10,15,18", "PENSIONISTA": "51,52", "ESTAGIARIO": "5,12"}
     limitacao = "Desde nov/2026 a lista não oferece mais a folha 5 (13º); folhas 1, 7 (estagiários) e 90 (pensionistas) seguem consultáveis."
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, pastas: PastasValidacao | None = None):
+        super().__init__(pastas)
         self.session.headers["Referer"] = self.URL_LISTA
 
     def _ordem_categorias(self, situacao):
@@ -412,8 +465,8 @@ class FonteES(Fonte):
     estado = "ES"
     URL = "https://acessoidentificado.tcees.tc.br/Rh/Servidores/RecuperarDados"
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, pastas: PastasValidacao | None = None):
+        super().__init__(pastas)
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
         self.session.headers.update({"X-Requested-With": "XMLHttpRequest",
                                      "Referer": "https://acessoidentificado.tcees.tc.br/rh/Servidores/"})
@@ -457,8 +510,8 @@ class FonteRJ(Fonte):
     URL_PORTAL = "https://www.tcerj.tc.br/portlet-portaltransparencia/"
     limitacao = "O portal publica até a competência 12/2023."
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, pastas: PastasValidacao | None = None):
+        super().__init__(pastas)
         self._base = None
 
     def _sessao(self, renovar=False):
@@ -564,11 +617,14 @@ class Comparador:
                 partes.append(f"~{chave} {a:.2f}->{d:.2f}")
         return "; ".join(partes)
 
-    def comparar(self, item, valores: ValoresFonte, armazenado: dict) -> dict:
-        difs = {nome: round(getattr(valores, nome) - float(getattr(item, coluna)), 2) for nome, coluna in self.CAMPOS}
+    def comparar(self, item, valores: ValoresFonte, armazenado: dict, normalizado: dict | None = None) -> dict:
+        """normalizado: valores na base da fonte (Fonte.comparavel); sem ele, os do JSON normalizado."""
+        normalizado = normalizado or {nome: float(getattr(item, coluna)) for nome, coluna in self.CAMPOS}
+        difs = {nome: round(getattr(valores, nome) - normalizado[nome], 2) for nome, _ in self.CAMPOS}
         divergentes = [n for n, d in difs.items() if abs(d) > TOLERANCIA]
         diferenca = self.diferenca_rubricas(armazenado, valores.rubricas) if (divergentes and armazenado) else ""
         return {"status": "diverge" if divergentes else "concorda", "campos_divergentes": ",".join(divergentes),
+                "ajuste_complementares_sp": round(float(item.salario_bruto) - normalizado["bruto"], 2) or "",
                 "dif_bruto": difs["bruto"], "dif_descontos": difs["descontos"], "dif_liquido": difs["liquido"],
                 "bruto_fonte": round(valores.bruto, 2), "descontos_fonte": round(valores.descontos, 2),
                 "liquido_fonte": round(valores.liquido, 2), "referencia": valores.referencia,
@@ -578,8 +634,10 @@ class Comparador:
     def causa(item, divergentes, diferenca, armazenado) -> str:
         if not divergentes:
             return ""
+        if item.estado == "MG" and "Contracheque" in str(item.folha_origem) and "bruto" in divergentes:
+            return "Contracheque Único do TCE-MG: o TotalBruto publicado exclui as indenizatórias (faixa 2NNN)"
         if item.estado == "MG" and divergentes == ["liquido"]:
-            return "normalização recalcula o líquido (bruto − descontos); o CSV publica outro líquido"
+            return "normalização recalcula o líquido (bruto − descontos); a exportação publica outro líquido"
         if diferenca:
             texto = sem_acento(diferenca)
             if "diaria" in texto:
@@ -594,15 +652,16 @@ class ValidacaoAmostral:
     """Executa o plano: sorteia, consulta cada fonte, compara e grava o CSV e o resumo por tribunal."""
 
     COLUNAS_SAIDA = ["estado", "ano", "mes", "matricula", "folha", "status", "campos_divergentes",
-                     "bruto_normalizado", "descontos_normalizado", "liquido_normalizado",
+                     "bruto_normalizado", "descontos_normalizado", "liquido_normalizado", "ajuste_complementares_sp",
                      "bruto_fonte", "descontos_fonte", "liquido_fonte", "dif_bruto", "dif_descontos", "dif_liquido",
                      "causa", "diferenca_rubricas", "referencia", "consultado_em"]
 
-    def __init__(self, estados, por_tribunal=None):
+    def __init__(self, estados, por_tribunal=None, pastas: PastasValidacao | None = None):
         self.plano = PlanoAmostral()
         self.estados = estados
         self.n = por_tribunal or self.plano.n_por_tribunal
-        self.amostra = AmostraEstratificada()
+        self.pastas = pastas or PastasValidacao()
+        self.amostra = AmostraEstratificada(normalizados=self.pastas.normalizados)
         self.comparador = Comparador()
         self.resultados: list[dict] = []
 
@@ -618,13 +677,13 @@ class ValidacaoAmostral:
             return {**base, "status": "nao_localizado", "causa": str(e)}
         except Exception as e:  # erro de rede ou resposta inesperada: registrado, não interrompe a amostra
             return {**base, "status": "erro_consulta", "causa": f"{type(e).__name__}: {e}"[:300]}
-        return {**base, **self.comparador.comparar(item, valores, fonte.armazenado(item))}
+        return {**base, **self.comparador.comparar(item, valores, fonte.armazenado(item), fonte.comparavel(item))}
 
     def executar(self):
         print(self.plano.justificativa())
         for estado in self.estados:
             amostra = self.amostra.sortear(estado, self.n)
-            fonte = FONTES[estado]()
+            fonte = FONTES[estado](self.pastas)
             print(f"\n-- {estado}: {len(amostra)} itens de {self.amostra.populacao[estado]:,} folhas --")
             for numero, item in enumerate(amostra.itertuples(index=False), start=1):
                 resultado = self._validar_item(fonte, item)
@@ -686,10 +745,17 @@ def main():
     parser = argparse.ArgumentParser(description="Validação amostral contra as fontes originais (objetivo h).")
     parser.add_argument("--estados", default=",".join(ESTADOS), help="Ex.: SP,RS (padrão: todos).")
     parser.add_argument("--por-tribunal", type=int, help="Sobrepõe o n calculado (só para rodadas de teste).")
+    parser.add_argument("--normalizados", type=Path, default=NORMALIZADOS,
+                        help="pasta com remuneracoes_<uf>.json (só lida; padrão: Dados_Normalizados)")
+    parser.add_argument("--entrada", type=Path, default=SCRAPERS,
+                        help="pasta com Dados_<UF>/ brutos, para explicar divergências (padrão: Scrapers; "
+                             "coleta final: Scrapers/coleta_final)")
+    parser.add_argument("--pasta-mg", type=Path, default=PASTA_MG, help="exportações XLSX do TCE-MG")
     parser.add_argument("--saida", type=Path, default=SAIDA)
     parser.add_argument("--saida-resumo", type=Path, default=SAIDA_RESUMO)
     args = parser.parse_args()
-    validacao = ValidacaoAmostral([e.strip().upper() for e in args.estados.split(",")], args.por_tribunal)
+    validacao = ValidacaoAmostral([e.strip().upper() for e in args.estados.split(",")], args.por_tribunal,
+                                  PastasValidacao(args.normalizados, args.entrada, args.pasta_mg))
     validacao.executar()
     validacao.gravar(args.saida, args.saida_resumo)
 

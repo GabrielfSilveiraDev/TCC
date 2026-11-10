@@ -4,8 +4,8 @@ test_normalize_data.py — Testes dos formatos da coleta final em normalize_data
 Cada teste monta um registro mínimo no formato gravado pelo coletor (conferido nos arquivos de
 Scrapers/coleta_final em 10/11/2026) e verifica a regra comum: bruto = base + benefícios = soma dos créditos.
 
-Uso:
-    python -m unittest test_normalize_data -v
+Uso (na raiz do backend; o pytest.ini põe a raiz no sys.path):
+    python -m pytest tests/test_normalize_data.py -v
 """
 
 import unittest
@@ -91,7 +91,7 @@ class TesteRS(_Base):
                              "rubricas_tru": [{"codigo": "TRU-1301", "valor": "R$10.496,86"},
                                               {"codigo": "TRU-9002", "valor": "R$1.000,00"},
                                               {"codigo": "TRU-9003", "valor": "R$1.756,62"}]}], self.registro)[0]
-        self.assertEqual((rec["matricula"], rec["folha"], rec["situacao"]), ("PENS-30210-1", "UNICA", "Inativo/Aposentado"))
+        self.assertEqual((rec["matricula"], rec["folha"], rec["situacao"]), ("PENS-30210-1", "UNICA", "Pensionista"))
         self.assertEqual(rec["cargo"], "Pensionista (Conselheiro)")
         self.assertEqual(rec["salario_base"], 10496.86)
         self.assertIdentidades(rec)
@@ -128,7 +128,9 @@ class TesteOutrosTribunais(_Base):
                             "Descontos Obrigatórios [11]": -30.0}}
         rec = nd._parse_pr([r], self.registro)[0]
         # No dicionário: Vantagens Fixas [1] — Efetivos = base; Vantagens Pessoais [2] — Efetivos = benefício.
-        self.assertEqual((rec["salario_base"], rec["beneficios"], rec["situacao"]), (100.0, 50.0, "Efetivos"))
+        # A natureza vira situação Ativo e continua no identificador da folha.
+        self.assertEqual((rec["salario_base"], rec["beneficios"], rec["situacao"]), (100.0, 50.0, "Ativo"))
+        self.assertEqual(rec["folha"], "ORDINARIA | Efetivo")
         self.assertFalse(self.avisos("rubrica_fora_do_dicionario"))
 
     def test_es_rotulo_tru_sem_codigo_e_diarias(self):
@@ -139,6 +141,39 @@ class TesteOutrosTribunais(_Base):
         rec = nd._parse_es([r], self.registro)[0]
         self.assertEqual((rec["salario_base"], rec["beneficios"], rec["descontos"]), (41000.0, 1000.0, 200.0))
         self.assertIdentidades(rec)
+
+
+class TesteSituacaoFuncional(unittest.TestCase):
+    CASOS = {
+        # publicado na fonte -> categoria normalizada
+        None: "Desconhecido", "": "Desconhecido",
+        "Ativo": "Ativo", "ATIVO": "Ativo", "Ativos": "Ativo",
+        "Inativo": "Inativo/Aposentado", "INATIVO": "Inativo/Aposentado", "Inativos": "Inativo/Aposentado",
+        "Pensionista": "Pensionista", "PENSIONISTA": "Pensionista", "Pensionistas": "Pensionista",
+        "Exonerado": "Exonerado",                                   # TCE-ES
+        "ESTAGIARIO": "Estagiario",                                 # TCE-SC: segue em Title Case
+        # TCE-PR: naturezas funcionais (rótulos de _NATUREZAS_PR) -> Ativo; Aposentados -> Inativo
+        "Efetivos": "Ativo", "Cargos Comissionados": "Ativo", "Membros": "Ativo", "Assessoria Militar": "Ativo",
+        "Aposentados": "Inativo/Aposentado",
+    }
+
+    def test_vocabulario_comum(self):
+        for publicado, esperado in self.CASOS.items():
+            with self.subTest(publicado=publicado):
+                self.assertEqual(nd._normalize_situacao(publicado), esperado)
+
+    def test_inativo_nao_vira_ativo(self):
+        self.assertEqual(nd._normalize_situacao("Inativo"), "Inativo/Aposentado")
+
+    def test_mg_lotacao_aposentado_pensionista_continua_inativo(self):
+        self.assertEqual(nd._situacao_mg("Aposentado", "Aposentado/Pensionista"), "Inativo/Aposentado")
+        self.assertEqual(nd._situacao_mg("Pensionista", None), "Pensionista")
+        self.assertEqual(nd._situacao_mg("Analista", "Diretoria"), "Desconhecido")
+
+    def test_todas_as_naturezas_do_pr_sao_mapeadas(self):
+        for rotulo in nd._NATUREZAS_PR.values():
+            with self.subTest(rotulo=rotulo):
+                self.assertIn(nd._normalize_situacao(rotulo), ("Ativo", "Inativo/Aposentado"))
 
 
 class TesteConfiguracao(unittest.TestCase):

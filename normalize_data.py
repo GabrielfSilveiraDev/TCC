@@ -86,16 +86,47 @@ def _parse_brl(value) -> float:
         return 0.0
 
 
+class SituacaoFuncional:
+    """
+    Vocabulário comum da situação funcional: Ativo, Inativo/Aposentado, Pensionista, Exonerado, Estagiario e
+    Desconhecido (fonte que não publica a situação). Valor publicado fora dessas regras segue em Title Case,
+    para que um valor novo apareça na contagem em vez de ser escondido numa categoria errada.
+
+    Pensionista é categoria própria: o pensionista não é o servidor que se aposentou, e sim o beneficiário da
+    pensão deixada por ele (RS: matrículas PENS-…). Exonerado (TCE-ES) é a situação ATUAL do vínculo publicada
+    pelo portal, não a da competência: o servidor recebia como ativo nos meses anteriores à exoneração.
+
+    TCE-PR: a fonte não publica situação, e sim a natureza funcional da folha. Efetivos, Cargos Comissionados,
+    Membros e Assessoria Militar são vínculos em atividade, logo Ativo; Aposentados é Inativo/Aposentado.
+    A natureza continua no identificador da folha ("ORDINARIA | Membros"), de onde levantar_cargos.py a lê.
+    """
+
+    # A ordem importa: "inativo" contém "ativo", e "Aposentado/Pensionista" deve ser lido antes de "pensionista".
+    REGRAS = (
+        (("aposentado/pensionista",), "Inativo/Aposentado"),
+        (("pensionista",), "Pensionista"),
+        (("inativo", "reformado", "aposentado"), "Inativo/Aposentado"),
+        (("exonerad",), "Exonerado"),
+        (("ativo", "active"), "Ativo"),
+    )
+    NATUREZAS_ATIVAS_PR = {"efetivos", "efetivo", "cargos comissionados", "cargo comissao", "membros",
+                           "assessoria militar"}
+
+    @classmethod
+    def normalizar(cls, publicado) -> str:
+        if not publicado or not str(publicado).strip():
+            return "Desconhecido"
+        texto = str(publicado).strip().lower()
+        if texto in cls.NATUREZAS_ATIVAS_PR:
+            return "Ativo"
+        for chaves, categoria in cls.REGRAS:
+            if any(k in texto for k in chaves):
+                return categoria
+        return str(publicado).strip().title()
+
+
 def _normalize_situacao(raw: str) -> str:
-    if not raw:
-        return "Desconhecido"
-    raw_lower = raw.strip().lower()
-    # "inativo" contém "ativo": a checagem de inativo tem de vir primeiro.
-    if any(k in raw_lower for k in ("inativo", "reformado", "aposentado", "pensionista")):
-        return "Inativo/Aposentado"
-    if any(k in raw_lower for k in ("ativo", "active")):
-        return "Ativo"
-    return raw.strip().title()
+    return SituacaoFuncional.normalizar(raw)
 
 
 def _mes_ano_to_int(mes_ano: str):
@@ -435,25 +466,36 @@ class LeitorExportacoesMG:
             })
         return registros
 
+    def competencias(self) -> list[tuple[int, int, Path]]:
+        """(ano, mês, planilha principal) de cada exportação dentro do recorte temporal."""
+        # Fora do recorte nem abre a planilha (as de 2017–2019 são ~25% do tempo de leitura).
+        return [(ano, mes, caminho) for ano, mes, caminho in self.consolidador.competencias() if ano >= ANO_INICIAL]
+
+    def ler_competencia(self, ano: int, mes: int, caminho: Path) -> list[dict]:
+        """Servidores e, se houver, autoridades de uma competência, já com o tipo de folha atribuído."""
+        registros = self._ler_principal(caminho, ano, mes)
+        autoridades = caminho.with_name(caminho.stem + "_autoridade.xlsx")
+        if autoridades.exists():
+            registros += self._ler_autoridades(autoridades, ano, mes)
+        ConsolidadorMG._atribuir_tipos(registros)
+        return registros
+
     def __call__(self, pasta: Path, pattern: str = ""):
-        competencias = self.consolidador.competencias()
+        competencias = self.competencias()
         if not competencias:
             raise FileNotFoundError(f"nenhuma exportação tce_mg_AAAA_MM.xlsx em {pasta}")
         for ano, mes, caminho in competencias:
-            if ano < ANO_INICIAL:
-                continue  # fora do recorte: nem abre a planilha (as de 2017–2019 são ~25% do tempo de leitura)
-            registros = self._ler_principal(caminho, ano, mes)
-            autoridades = caminho.with_name(caminho.stem + "_autoridade.xlsx")
-            if autoridades.exists():
-                registros += self._ler_autoridades(autoridades, ano, mes)
-            ConsolidadorMG._atribuir_tipos(registros)
-            yield caminho.name, registros
+            yield caminho.name, self.ler_competencia(ano, mes, caminho)
 
 
 def _situacao_mg(cargo: str, lotacao: str) -> str:
     # O portal não tem campo de situação, mas aposentados e pensionistas vêm com lotação "Aposentado/Pensionista"
     # ou "Aposentado" (ou cargo "Aposentado"). Nos demais, a situação na competência não é publicada.
+    # "Aposentado/Pensionista" não separa um do outro: fica Inativo/Aposentado, como antes. Só o cargo ou a
+    # lotação que digam apenas "Pensionista" vão para a categoria própria.
     texto = f"{cargo or ''} {lotacao or ''}".lower()
+    if "pensionist" in texto and "aposentad" not in texto:
+        return "Pensionista"
     return "Inativo/Aposentado" if ("aposentad" in texto or "pensionist" in texto) else "Desconhecido"
 
 

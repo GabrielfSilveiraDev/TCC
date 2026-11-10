@@ -137,6 +137,11 @@ class DicionarioRubricas:
     def conferir_desconto(self, estado: str, rubrica: str, registro=None, **kwargs) -> None:
         self.conferir(estado, rubrica, "desconto", registro, **kwargs)
 
+    @staticmethod
+    def ler_csv(caminho: Path) -> list[dict]:
+        with open(caminho, encoding="utf-8-sig", newline="") as f:
+            return list(csv.DictReader(f, delimiter=";"))
+
     def gravar_novas(self, caminho: Path) -> int:
         """Grava as rubricas novas (mais frequentes primeiro) no formato da planilha de rotulação."""
         linhas = []
@@ -158,3 +163,30 @@ class DicionarioRubricas:
             escritor.writeheader()
             escritor.writerows(linhas)
         return len(linhas)
+
+
+class UniversoRubricas:
+    """
+    Rubricas a classificar: as da planilha de rotulação ("Rubricas para rotulacao TCC2.csv") mais as listas de
+    rubricas novas gravadas pela normalização (rubricas_fora_do_dicionario.csv, mesmas colunas). Usado por
+    classificar_rubricas_llm.py (o que mandar ao LLM) e por montar_dicionario_rubricas.py (o que pôr no
+    dicionário), para os dois verem o mesmo conjunto.
+
+    Chave estado + rubrica (DicionarioRubricas.chave). Se a rubrica está nas duas fontes, vale a linha da planilha,
+    que pode ter rótulo humano; entre listas de novas, vale a primeira.
+    """
+
+    def __init__(self, planilha: Path, novas=()):
+        self.planilha = Path(planilha)
+        self.novas = [Path(n) for n in novas]
+
+    def linhas(self) -> list[dict]:
+        vistas, saida = set(), []
+        for origem in (self.planilha, *self.novas):
+            for linha in DicionarioRubricas.ler_csv(origem):
+                chave = DicionarioRubricas.chave(linha["estado"], linha["rubrica"])
+                if chave in vistas:
+                    continue
+                vistas.add(chave)
+                saida.append({**linha, "rubrica": chave[1]})
+        return saida

@@ -25,6 +25,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from normalize_data import _NATUREZAS_PR
+
 DADOS_DIR = Path(__file__).parent / "Dados_Normalizados"
 ESTADOS = ("ES", "MG", "PR", "RJ", "RS", "SC", "SP")
 
@@ -100,9 +102,23 @@ class Cargo:
         self.ocorrencias += 1
         self.matriculas.add(registro.get("matricula"))
         self.competencias.add(f"{registro['ano']}-{registro['mes']:02d}")
-        self.situacoes[registro.get("situacao") or ""] += 1
+        self.situacoes[self.situacao_na_fonte(registro)] += 1
         self.bases.append(registro.get("salario_base") or 0)
         self.brutos.append(registro.get("salario_bruto") or 0)
+
+    @staticmethod
+    def situacao_na_fonte(registro):
+        """
+        No TCE-PR a evidência é a natureza funcional da folha (Membros, Efetivo...), não a situação: desde
+        nov/2026 a normalização grava essas naturezas como "Ativo" e a natureza fica no fim do identificador
+        da folha ("ORDINARIA | Membros"). Aposentados continuam "Inativo/Aposentado"; nos demais tribunais, a
+        situação normalizada. Assim a evidência é a mesma de antes da mudança.
+        """
+        if (registro.get("estado") == "PR" and registro.get("situacao") == "Ativo"
+                and " | " in (registro.get("folha") or "")):
+            codigo = registro["folha"].rsplit(" | ", 1)[1]
+            return _NATUREZAS_PR.get(codigo, codigo)   # mesmo rótulo de antes: "Efetivos", "Membros"...
+        return registro.get("situacao") or ""
 
     @property
     def partes(self):

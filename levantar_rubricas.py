@@ -6,18 +6,36 @@ valores, período e a classe que o pipeline atual atribui a ela. As colunas de r
 natureza da verba e observação) ficam para preenchimento humano: são o gabarito da avaliação.
 
 Ao ser executado de novo (por exemplo, depois de uma nova coleta), preserva os rótulos já feitos na
-planilha existente e marca como novas as rubricas que ainda não estavam nela.
+planilha existente (chave estado + rubrica) e marca como novas as rubricas que ainda não estavam nela.
+Rubricas da planilha anterior que não aparecem na coleta lida continuam na planilha, com os valores e
+rótulos de antes e nova = "ausente na coleta": o gabarito da avaliação (objetivo b) não perde itens quando
+a coleta muda de formato (ex.: as 4 colunas do CSV antigo de MG).
+
+Formatos lidos (os mesmos de normalize_data.py, coleta final de nov/2026):
+    MG   exportações XLSX (Scrapers/Dados_MG_exportacoes), lidas por normalize_data.LeitorExportacoesMG: cada
+         coluna de crédito, de desconto e de total é uma rubrica de MG.
+    TRU  Contracheque Único (Res. CNJ nº 681/2026): códigos TRU-NNNN de MG (arquivo de autoridades) e do RS
+         (rubricas_tru), registrados uma vez com estado = "TRU", como no dicionário.
+    SP   tabelas complementares (verbas_tabelas_complementares) como créditos do SP.
+    RS   vantagens_retroativas e liquido_sem_detalhamento (folhas que só publicam o líquido).
+    PR   natureza funcional pelo código (normalize_data._natureza_pr), igual nas coletas antiga e final.
 
 Uso:
-    python levantar_rubricas.py
-Gera, em ../TCC Textos:
+    python levantar_rubricas.py                                      # Scrapers/ → ../TCC Textos
+    python levantar_rubricas.py --entrada Scrapers/coleta_final [--pasta-mg Scrapers/Dados_MG_exportacoes]
+        [--saida <pasta>]
+Os rótulos preservados são lidos da planilha .xlsx que já está em --saida. Para testar sem tocar na planilha
+de trabalho, copie "Rubricas para rotulacao TCC2.xlsx" para uma pasta temporária e use --saida nela.
+Gera, em --saida (padrão ../TCC Textos):
     Rubricas para rotulacao TCC2.csv   — exportação bruta
     Rubricas para rotulacao TCC2.xlsx  — planilha para rotular (Excel ou Google Planilhas)
 """
 
+import argparse
 import csv
 import json
 import re
+import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,7 +45,9 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from normalize_data import _classify_credito, _parse_brl
+from dicionario_rubricas import ESTADO_TRU
+from normalize_data import (_CREDITOS_RS, _RS_SO_LIQUIDO, PASTA_MG, ContrachequeTRU, LeitorExportacoesMG,
+                            _classify_credito, _natureza_pr, _parse_brl)
 
 BASE_DIR = Path(__file__).parent / "Scrapers"
 RE_INDICE_PR = re.compile(r"\s*[\[(]([\d.]+)[\])]$")   # "Total Bruto [9]", "Abono de Permanência (7)"
@@ -45,6 +65,7 @@ class Rubrica:
     nome: str            # como aparece na planilha
     campo: str = ""      # nome original do campo na fonte
     grupo: str = ""      # natureza funcional no TCE-PR (o mesmo campo muda de conteúdo entre naturezas)
+    legenda: str = ""    # rótulo publicado junto do código (TRU: "Subsídio / Provento", no portal do TCE-RS)
     ocorrencias: int = 0
     soma: float = 0.0
     maximo: float = 0.0
@@ -88,42 +109,57 @@ class RegraAtual:
         if estado == "RS":
             return "salario_base" if nome == "remuneracao_bruta" else "beneficios"
         if estado == "MG":
-            return "beneficios"  # coluna 4; o salário base é derivado do bruto menos ela
+            if nome.startswith("coluna "):
+                return "beneficios"  # CSV antigo: coluna 4; o salário base era o bruto menos ela
+            return _classify_credito(nome)  # XLSX: reserva de normalize_data (VENCIMENTO EFETIVO CARGO = base)
+        if estado == ESTADO_TRU:
+            return _classify_credito(rubrica.legenda or nome)  # reserva de ContrachequeTRU: palavras do rótulo
         return ""
 
 
 class LevantamentoRubricas:
     """Lê os dados brutos de cada tribunal e agrega as rubricas."""
 
-    CAMPOS_RS = {
-        "remuneracao_bruta": CREDITO, "parcelas_indenizatorias": CREDITO, "abono_permanencia": CREDITO,
-        "terco_ferias": CREDITO, "gratificacao_natalina": CREDITO, "descontos_legais": DESCONTO,
-    }
-    CAMPOS_MG = {  # posição no CSV -> (nome, tipo)
-        3: ("coluna 3 (total bruto)", TOTAL),
-        4: ("coluna 4 (benefícios, hipótese)", CREDITO),
-        6: ("coluna 6 (descontos)", DESCONTO),
-        7: ("coluna 7 (líquido)", TOTAL),
-    }
+    # Mesmos campos de crédito de normalize_data._parse_rs (inclui vantagens_retroativas).
+    CAMPOS_RS = {**{campo: CREDITO for campo in _CREDITOS_RS}, "descontos_legais": DESCONTO}
+    # Totais publicados nas exportações de MG (os componentes vêm de LeitorExportacoesMG).
+    TOTAIS_MG = {"bruto": "TOTAL VENCIMENTOS", "descontos": "DESCONTOS TOTAIS", "liquido": "RENDIMENTO LIQUIDO"}
 
-    def __init__(self):
+    def __init__(self, entrada=BASE_DIR, pasta_mg=PASTA_MG):
+        self.entrada = Path(entrada)
+        self.pasta_mg = Path(pasta_mg)
         self.rubricas = {}
+        self.ilegiveis = []   # JSON que não abriu (ex.: coletor ainda gravando o arquivo)
         # ordem dos campos publicada pelo TCE-PR, por natureza funcional -> competência mais recente
         self.leiautes_pr = defaultdict(dict)
 
-    def _registrar(self, estado, tipo, nome, valor, competencia, campo="", grupo=""):
+    def _registrar(self, estado, tipo, nome, valor, competencia, campo="", grupo="", legenda=""):
         nome = " ".join(str(nome).split())
         if not nome:
             return
         chave = (estado, tipo, nome)
         if chave not in self.rubricas:
             self.rubricas[chave] = Rubrica(estado, tipo, nome, campo=campo, grupo=grupo)
-        self.rubricas[chave].registrar(valor, competencia)
+        rubrica = self.rubricas[chave]
+        if legenda and not rubrica.legenda:
+            rubrica.legenda = " ".join(str(legenda).split())
+        rubrica.registrar(valor, competencia)
 
-    @staticmethod
-    def _registros(pasta, padrao):
-        for arquivo in sorted((BASE_DIR / pasta).glob(padrao)):
-            yield from json.loads(arquivo.read_text(encoding="utf-8"))
+    def _registrar_tru(self, codigo, valor, competencia, rotulo=""):
+        """Rubrica do Contracheque Único: nacional, uma linha por código com estado = "TRU"."""
+        tipo = DESCONTO if ContrachequeTRU.eh_desconto(codigo) else CREDITO
+        self._registrar(ESTADO_TRU, tipo, codigo, abs(valor), competencia, legenda=rotulo)
+
+    def _registros(self, pasta, padrao):
+        for arquivo in sorted((self.entrada / pasta).glob(padrao)):
+            try:
+                registros = json.loads(arquivo.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as erro:
+                # Com coletores em andamento, o arquivo do mês corrente pode estar pela metade: é pulado e
+                # listado no fim, em vez de interromper o levantamento inteiro.
+                self.ilegiveis.append(f"{arquivo}: {erro}")
+                continue
+            yield from (registros if isinstance(registros, list) else [registros])
 
     @staticmethod
     def _competencia(texto):
@@ -161,6 +197,11 @@ class LevantamentoRubricas:
                 for item in alvo or []:
                     self._registrar(estado, tipo, item.get("descricao", ""),
                                     abs(_parse_brl(item.get("valor", 0))), competencia)
+            if estado == "SP":
+                # Tabelas complementares: créditos que a normalização soma ao bruto, com o mesmo nome.
+                for verba in r.get("verbas_tabelas_complementares") or []:
+                    self._registrar("SP", CREDITO, verba.get("descricao") or verba.get("tabela") or "",
+                                    abs(_parse_brl(verba.get("valor"))), competencia)
 
     def ler_por_posicao(self, estado, pasta, padrao, chave_valores, chave_competencia):
         for r in self._registros(pasta, padrao):
@@ -170,8 +211,10 @@ class LevantamentoRubricas:
             if estado == "PR":
                 # No PR o mesmo campo tem conteúdo diferente por natureza (ex.: "Vantagens Fixas [1]" é
                 # vencimento para efetivos e subsídio para membros), então a natureza integra a rubrica.
+                # Rótulo pelo código, como em normalize_data: a coleta final grava natureza_descricao "Efetivo",
+                # a anterior "Efetivos"; o dicionário e os rótulos já feitos usam "Efetivos".
                 grupo = r.get("natureza") or ""
-                sufixo = f" — {r.get('natureza_descricao') or grupo}"
+                sufixo = f" — {_natureza_pr(r)}"
                 leiaute = tuple(valores)
                 self.leiautes_pr[grupo][leiaute] = max(self.leiautes_pr[grupo].get(leiaute, ""), competencia or "")
             for campo, tipo in self._tipos_por_posicao(valores).items():
@@ -184,18 +227,36 @@ class LevantamentoRubricas:
     def ler_rs(self):
         for r in self._registros("Dados_RS", "tce_rs_*.json"):
             competencia = self._competencia(r.get("mes_ano"))
+            if r.get("formato_contracheque") == "TRU" and r.get("rubricas_tru"):
+                # Mesmo critério de normalize_data._parse_rs: com rubricas TRU, os campos antigos não são lidos.
+                for codigo, valor, rotulo in ContrachequeTRU.de_rubricas_rs(r["rubricas_tru"]).rubricas:
+                    self._registrar_tru(codigo, valor, competencia, rotulo)
+                continue
             for campo, tipo in self.CAMPOS_RS.items():
                 if campo in r:
                     self._registrar("RS", tipo, campo, abs(_parse_brl(r[campo])), competencia)
+            sem_componentes = (not any(_parse_brl(r.get(c)) for c in _CREDITOS_RS)
+                               and not _parse_brl(r.get("descontos_legais")))
+            if sem_componentes and _parse_brl(r.get("liquido")):
+                # Folha que só publica o líquido (RPM, MENSAL COMPL PODERES): crédito não detalhado na normalização.
+                self._registrar("RS", CREDITO, _RS_SO_LIQUIDO, abs(_parse_brl(r.get("liquido"))), competencia)
 
     def ler_mg(self):
-        with open(BASE_DIR / "Remuneracao_mg.csv", encoding="utf-8", newline="") as f:
-            for linha in csv.reader(f, delimiter=";"):
-                if len(linha) < 10 or not (linha[8].isdigit() and linha[9].isdigit()):
+        """Exportações XLSX pelo leitor da normalização: os mesmos nomes de rubrica que ela consulta no dicionário."""
+        leitor = LeitorExportacoesMG(self.pasta_mg)
+        for _, registros in leitor(self.pasta_mg):
+            for r in registros:
+                competencia = f"{r['ano']}-{r['mes']:02d}"
+                if r["formato"] == "TRU":
+                    for codigo, valor, rotulo in r["contracheque"].rubricas:
+                        self._registrar_tru(codigo, valor, competencia, rotulo)
                     continue
-                competencia = f"{linha[8]}-{int(linha[9]):02d}"
-                for posicao, (nome, tipo) in self.CAMPOS_MG.items():
-                    self._registrar("MG", tipo, nome, abs(float(linha[posicao])), competencia)  # ponto decimal, como em normalize_data._parse_mg
+                for nome, valor in r["creditos"]:
+                    self._registrar("MG", CREDITO, nome, abs(valor), competencia)
+                for nome, valor in r["descontos_rubricas"]:
+                    self._registrar("MG", DESCONTO, nome, abs(valor), competencia)
+                for campo, nome in self.TOTAIS_MG.items():
+                    self._registrar("MG", TOTAL, nome, abs(r[campo]), competencia)
 
     def indices_pr(self):
         """
@@ -229,9 +290,9 @@ class LevantamentoRubricas:
         return list(self.rubricas.values())
 
 
-def legendas_pr():
+def legendas_pr(entrada=BASE_DIR):
     """Notas explicativas do TCE-PR: {natureza: {"[n]": texto}}, cada natureza com a sua numeração."""
-    arquivo = BASE_DIR / "Dados_PR" / "legendas.json"
+    arquivo = Path(entrada) / "Dados_PR" / "legendas.json"
     if not arquivo.exists():
         return {}
     notas = {}
@@ -274,10 +335,14 @@ class PlanilhaRotulacao:
         ("ultima_competencia", 12), ("nova", 8), ("classe_regra_atual", 24),
     ]
 
-    def __init__(self, pasta, indices_pr=None):
+    AUSENTE = "ausente na coleta"
+
+    def __init__(self, pasta, indices_pr=None, entrada=BASE_DIR):
+        pasta = Path(pasta)
         self.csv = pasta / f"{NOME_SAIDA}.csv"
         self.xlsx = pasta / f"{NOME_SAIDA}.xlsx"
         self.indices_pr = indices_pr or {}
+        self.entrada = entrada
 
     @staticmethod
     def chave_rotulo(estado, rubrica):
@@ -285,30 +350,56 @@ class PlanilhaRotulacao:
         # não pode descartar o rótulo já feito para a mesma rubrica.
         return (str(estado), " ".join(str(rubrica).split()))
 
-    def rotulos_existentes(self):
-        """Lê da planilha atual, se houver, os rótulos e o conjunto de rubricas, pela chave estado + rubrica."""
+    def linhas_existentes(self):
+        """Linhas completas da planilha atual, se houver, pela chave estado + rubrica (a primeira, se repetir)."""
         if not self.xlsx.exists():
-            return {}, set()
-        ws = load_workbook(self.xlsx, read_only=True)["Rotular"]
-        linhas = ws.iter_rows(values_only=True)
-        cabecalho = list(next(linhas))
-        idx = {c: cabecalho.index(c) for c in cabecalho if c}
-        rotulos, chaves = {}, set()
-        for linha in linhas:
-            if not linha or linha[idx["rubrica"]] is None:
-                continue
-            chave = self.chave_rotulo(linha[idx["estado"]], linha[idx["rubrica"]])
-            chaves.add(chave)
-            valores = {c: (linha[idx[c]] or "") for c in self.ROTULOS if c in idx}
+            return {}
+        wb = load_workbook(self.xlsx, read_only=True)
+        try:
+            linhas = wb["Rotular"].iter_rows(values_only=True)
+            cabecalho = list(next(linhas))
+            existentes = {}
+            for linha in linhas:
+                registro = {c: v for c, v in zip(cabecalho, linha) if c}
+                if not registro.get("rubrica"):
+                    continue
+                chave = self.chave_rotulo(registro.get("estado"), registro["rubrica"])
+                existentes.setdefault(chave, registro)
+            return existentes
+        finally:
+            wb.close()
+
+    def rotulos_existentes(self):
+        """Rótulos já feitos e o conjunto de rubricas da planilha atual, pela chave estado + rubrica."""
+        existentes = self.linhas_existentes()
+        rotulos = {}
+        for chave, registro in existentes.items():
+            valores = {c: (registro.get(c) or "") for c in self.ROTULOS if c in registro}
             if any(valores.values()):
                 rotulos[chave] = valores
-        return rotulos, chaves
+        return rotulos, set(existentes)
+
+    def linhas_ausentes(self, existentes, atuais):
+        """
+        Linhas da planilha anterior cuja rubrica não aparece na coleta lida: mantidas como estavam (valores,
+        rótulos e classe da regra atual), com nova = "ausente na coleta". Remover uma delas da planilha é decisão
+        de quem rotula, não efeito colateral de trocar a pasta de entrada.
+        """
+        saida = []
+        for chave, registro in existentes.items():
+            if chave in atuais:
+                continue
+            linha = {c: ("" if registro.get(c) is None else registro.get(c)) for c, _ in self.COLUNAS
+                     if c != "prioridade"}
+            linha["nova"] = self.AUSENTE
+            saida.append(linha)
+        return sorted(saida, key=lambda l: -int(l.get("ocorrencias") or 0))
 
     def linhas(self, rubricas, rotulos, chaves_anteriores):
-        notas = legendas_pr()
+        notas = legendas_pr(self.entrada)
         saida = []
         for r in sorted(rubricas, key=lambda x: -x.ocorrencias):
-            legenda = ""
+            legenda = r.legenda
             if r.estado == "PR":
                 titulo = RE_INDICE_PR.sub("", r.campo).strip().casefold()
                 notas_grupo = notas.get(r.grupo, {})
@@ -415,32 +506,51 @@ class PlanilhaRotulacao:
         wb.save(self.xlsx)
 
     def gerar(self, rubricas):
+        existentes = self.linhas_existentes()
         rotulos, chaves_anteriores = self.rotulos_existentes()
         linhas = self.linhas(rubricas, rotulos, chaves_anteriores)
-        # Rótulos cuja rubrica não existe mais (ex.: as do PR antes da separação por natureza) não
-        # cabem na planilha nova; são listados para serem refeitos, e não descartados em silêncio.
         atuais = {self.chave_rotulo(l["estado"], l["rubrica"]) for l in linhas}
-        orfaos = {chave: valores for chave, valores in rotulos.items() if chave not in atuais}
+        # Rubricas que sumiram da coleta lida continuam na planilha (com os rótulos), no fim da lista.
+        ausentes = self.linhas_ausentes(existentes, atuais)
+        linhas += ausentes
         self.gravar_csv(linhas)
         self.gravar_xlsx(linhas)
-        return linhas, len(rotulos) - len(orfaos), orfaos
+        preservados = sum(1 for chave in rotulos if chave in atuais)
+        return linhas, preservados, ausentes
 
 
-def main():
-    levantamento = LevantamentoRubricas()
+def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Levanta as rubricas dos dados brutos e grava a planilha de rotulação.")
+    parser.add_argument("--entrada", type=Path, default=BASE_DIR,
+                        help="pasta com Dados_<UF>/ (padrão: Scrapers; coleta final: Scrapers/coleta_final)")
+    parser.add_argument("--pasta-mg", type=Path, default=PASTA_MG, help="exportações XLSX do TCE-MG")
+    parser.add_argument("--saida", type=Path, default=SAIDA_DIR,
+                        help="pasta da planilha; os rótulos preservados vêm do .xlsx que já está nela")
+    args = parser.parse_args(argv)
+    args.saida.mkdir(parents=True, exist_ok=True)
+
+    levantamento = LevantamentoRubricas(args.entrada, args.pasta_mg)
     rubricas = levantamento.executar()
-    linhas, preservados, orfaos = PlanilhaRotulacao(SAIDA_DIR, levantamento.indices_pr()).gerar(rubricas)
+    planilha = PlanilhaRotulacao(args.saida, levantamento.indices_pr(), args.entrada)
+    linhas, preservados, ausentes = planilha.gerar(rubricas)
     por_estado = defaultdict(int)
     por_tipo = defaultdict(int)
     for linha in linhas:
         por_estado[linha["estado"]] += 1
         por_tipo[linha["tipo"]] += 1
-    print(f"{len(linhas)} rubricas distintas | rótulos preservados: {preservados} | "
-          f"novas: {sum(1 for l in linhas if l['nova'])}")
+    novas = sum(1 for l in linhas if l["nova"] == "sim")
+    rotulados_ausentes = sum(1 for l in ausentes if l.get("categoria"))
+    print(f"{len(linhas)} rubricas | rótulos preservados: {preservados + rotulados_ausentes} "
+          f"({rotulados_ausentes} em rubricas ausentes da coleta) | novas: {novas} | ausentes na coleta: {len(ausentes)}")
     print("por tribunal:", dict(sorted(por_estado.items())))
     print("por tipo:", dict(por_tipo))
-    for (estado, rubrica), valores in orfaos.items():
-        print(f"rótulo não aproveitado (rubrica não existe mais): {estado} | {rubrica} | {valores}")
+    for linha in ausentes:
+        print(f"  ausente na coleta (mantida): {linha['estado']} | {linha['rubrica']} | {linha.get('categoria') or '-'}")
+    for erro in levantamento.ilegiveis:
+        print(f"  [AVISO] arquivo ilegível, pulado: {erro}")
+    print(f"-> {planilha.xlsx}")
 
 
 if __name__ == "__main__":
