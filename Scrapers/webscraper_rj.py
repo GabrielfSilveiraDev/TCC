@@ -1,4 +1,5 @@
 from base_scraper import RequestsScraper
+from validacao_coleta import ValidadorColeta
 from bs4 import BeautifulSoup
 import requests
 import re
@@ -6,11 +7,32 @@ import time
 
 
 class ScraperRJ(RequestsScraper):
-    def __init__(self):
-        super().__init__("TCE-RJ", "Dados_RJ")
+    """
+    Coletor do TCE-RJ (portal de transparência ASP.NET com token de sessão na URL).
+
+    Validações estruturais (objetivo g do TCC 2), gravadas em logs/coleta_rj_*.jsonl:
+      - layout: cabeçalhos da lista completa (SemPaginacao), lidos pela posição;
+      - contagem: linhas da lista x servidores com matrícula; com --competencia igual ao mês mais recente,
+        servidores com "Remuneração Líquida" na lista x servidores com remuneração obtida;
+      - competência: o mês pedido consta do seletor de meses do portal;
+      - campos obrigatórios: Total Bruto, Total Descontos e Total Liquido;
+      - totais: soma das parcelas antes do Total Bruto = Total Bruto; Bruto − Descontos = Líquido; e, no mês
+        mais recente, o líquido exibido na lista = Total Liquido do detalhe.
+
+    Em nov/2026 o portal ainda publica até a competência 12/2023 (o mês mais recente no seletor).
+    """
+
+    COLUNAS = ["Nome", "Carreira", "Comissão", "Localização", "Núcleo", "Data de Admissão",
+               "Data de Exoneração/Inativação", "Remuneração Líquida", "Carga Horária Semanal"]
+    TOTAIS = ("Total Bruto", "Total Descontos", "Total Liquido")
+
+    def __init__(self, pasta_saida=None, competencia=None, pasta_logs=None):
+        super().__init__("TCE-RJ", pasta_saida or "Dados_RJ")
         self.url_portal = "https://www.tcerj.tc.br/portlet-portaltransparencia/"
         self.ano_limite = 2020
         self.tamanho_lote = 50
+        self.competencia = competencia
+        self.validador = ValidadorColeta("RJ", pasta_logs)
         self.session_base = None  # Ex: "https://www.tcerj.tc.br/portlet-portaltransparencia/(S(abc123))/"
         self.sem_pag_html = None
         self._estabelecer_sessao()
@@ -123,6 +145,8 @@ class ScraperRJ(RequestsScraper):
         self.log("Parseando lista de servidores...")
         servidores = []
         soup = BeautifulSoup(self.sem_pag_html, 'html.parser')
+        self.validador.layout("lista SemPaginacao", self.COLUNAS,
+                              [th.get_text(" ", strip=True) for th in soup.select('table thead th')], ordem=True)
         linhas = soup.select('table tbody tr')
 
         if not linhas:
@@ -156,6 +180,8 @@ class ScraperRJ(RequestsScraper):
             })
 
         self.log(f"Lista completa: {len(servidores)} servidores encontrados.")
+        self.validador.contagem("lista: linhas x servidores com matrícula", len(linhas),
+                                sum(1 for s in servidores if s['matricula']))
         return servidores
 
     # ------------------------------------------------------------------
@@ -298,14 +324,92 @@ class ScraperRJ(RequestsScraper):
         return None
 
     # ------------------------------------------------------------------
+    # Validação
+    # ------------------------------------------------------------------
+
+    def _validar_remuneracao(self, servidor, mes_ano, dados):
+        """Campos obrigatórios e aritmética dos totais publicados; False se faltar algum total."""
+        contexto = f"{servidor['matricula']} {mes_ano}"
+        if not self.validador.campos(contexto, dados, self.TOTAIS):
+            return False
+        valores = {k: self.limpar_numero_br(v) for k, v in dados.items()}
+        rubricas = list(valores)
+        parcelas = sum(valores[k] for k in rubricas[:rubricas.index("Total Bruto")])
+        self.validador.total(contexto, "total_bruto", parcelas, valores["Total Bruto"])
+        self.validador.total(contexto, "total_liquido",
+                             valores["Total Bruto"] - valores["Total Descontos"], valores["Total Liquido"])
+        return True
+
+    @staticmethod
+    def _rotulo_mes(competencia):
+        mes, ano = competencia
+        return f"{mes:02d} - {ano}"
+
+    def _mes_mais_recente(self, servidores):
+        """Mês mais recente do seletor, lido no modal de um servidor sem data de exoneração."""
+        for servidor in servidores:
+            if servidor['matricula'] and not servidor['data_exoneracao']:
+                meses = self._obter_meses_disponiveis(servidor)
+                if meses:
+                    return meses[0], meses
+        return None, []
+
+    def _scrape_competencia(self, servidores):
+        """Coleta um único mês: uma consulta por servidor, sem abrir o modal de cada um."""
+        rotulo = self._rotulo_mes(self.competencia)
+        mais_recente, meses = self._mes_mais_recente(servidores)
+        self.log(f"Mês mais recente publicado: {mais_recente}")
+        if not self.validador.competencia(f"seletor de meses (mais recente {mais_recente})",
+                                          self.competencia,
+                                          self.competencia if rotulo in meses else None):
+            return
+        conferir_lista = rotulo == mais_recente
+
+        registros, sem_remuneracao, informados = [], 0, 0
+        for i, servidor in enumerate(servidores):
+            if not servidor['matricula']:
+                continue
+            informados += bool(servidor['remuneracao_liquida_atual'])
+            dados = self._obter_remuneracao(servidor['matricula'], rotulo)
+            if dados is None:
+                self.validador.ocorrencia("detalhe_indisponivel", {"matricula": servidor['matricula'], "mes_ano": rotulo},
+                                          descarte=True)
+                continue
+            if not dados:
+                sem_remuneracao += 1
+                continue
+            if not self._validar_remuneracao(servidor, rotulo, dados):
+                continue
+            if conferir_lista and servidor['remuneracao_liquida_atual']:
+                self.validador.total(f"{servidor['matricula']} {rotulo}", "liquido_lista_x_detalhe",
+                                     self.limpar_numero_br(dados["Total Liquido"]),
+                                     self.limpar_numero_br(servidor['remuneracao_liquida_atual']))
+            registro = {k: v for k, v in servidor.items() if k != 'modal_path'}
+            registro.update({'mes_ano': rotulo, 'remuneracao': dados})
+            registros.append(registro)
+            if (i + 1) % 250 == 0:
+                self.log(f"  {i + 1}/{len(servidores)} consultados, {len(registros)} com remuneração")
+            time.sleep(0.1)
+
+        if sem_remuneracao:
+            self.validador.ocorrencia("sem_remuneracao_na_competencia", {"mes_ano": rotulo, "servidores": sem_remuneracao})
+        if conferir_lista:
+            self.validador.contagem(f"{rotulo}: líquido na lista x remuneração obtida", informados, len(registros))
+        mes, ano = self.competencia
+        self.save_data(registros, f"tce_rj_{mes:02d}_{ano}.json")
+
+    # ------------------------------------------------------------------
     # Scrape principal
     # ------------------------------------------------------------------
 
     def scrape(self):
+        todos_servidores = self._obter_lista_servidores()
+        if self.competencia:
+            self._scrape_competencia(todos_servidores)
+            return
+
         progress = self._load_progress()
         processed_matriculas = set(progress.get('processed_matriculas', []))
-
-        todos_servidores = self._obter_lista_servidores()
 
         buffer_por_mes = {}
         lote = 0
@@ -339,6 +443,8 @@ class ScraperRJ(RequestsScraper):
                     )
                     erro_rede = True
                     break
+                if remuneracao:
+                    self._validar_remuneracao(servidor, mes_ano, remuneracao)
 
                 try:
                     partes = mes_ano.split(' - ')
@@ -379,5 +485,5 @@ class ScraperRJ(RequestsScraper):
 
 
 if __name__ == "__main__":
-    scraper = ScraperRJ()
-    scraper.run()
+    args = ScraperRJ.parser_cli("Coletor do TCE-RJ").parse_args()
+    ScraperRJ(args.pasta_saida, args.competencia, args.pasta_logs).run()

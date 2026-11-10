@@ -1,5 +1,6 @@
 import os
 import json
+import argparse
 from abc import ABC, abstractmethod
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -17,6 +18,7 @@ class BaseScraper(ABC):
         self.name = name
         self.output_folder = output_folder
         self.progress_file = os.path.join(self.output_folder, 'progress.json')
+        self.validador = None  # ValidadorColeta, quando o coletor faz validações estruturais
         self.log(f"Iniciando o scraper {self.name}.")
         if not os.path.exists(self.output_folder):
             os.makedirs(self.output_folder)
@@ -113,11 +115,37 @@ class BaseScraper(ABC):
             end_time = time.time()
             duration = time.strftime("%H:%M:%S", time.gmtime(end_time - start_time))
             self.log(f"Execução finalizada. Duração: {duration}.")
+            if self.validador is not None:
+                self.validador.finalizar()
             self.shutdown()
 
     def shutdown(self):
         """Método para limpeza de recursos."""
         pass
+
+    @staticmethod
+    def parser_cli(descricao):
+        """
+        Argumentos comuns aos coletores. --pasta-saida isola a execução (dados e progress.json) da pasta
+        Dados_<UF>; --competencia restringe a coleta a um único mês, para testes e recoletas pontuais.
+        """
+        parser = argparse.ArgumentParser(description=descricao)
+        parser.add_argument("--pasta-saida", help="Pasta onde gravar os JSON e o progress.json (padrão: Dados_<UF>).")
+        parser.add_argument("--competencia", type=BaseScraper.competencia_cli,
+                            help="Coleta só esta competência, no formato MM/AAAA.")
+        parser.add_argument("--pasta-logs", help="Pasta do log de validação (padrão: logs/ do projeto).")
+        return parser
+
+    @staticmethod
+    def competencia_cli(texto):
+        """'09/2026' → (9, 2026)."""
+        try:
+            mes, ano = (int(p) for p in texto.split("/"))
+        except ValueError:
+            raise argparse.ArgumentTypeError("use MM/AAAA") from None
+        if not 1 <= mes <= 12:
+            raise argparse.ArgumentTypeError("mês fora de 1..12")
+        return mes, ano
 
 
 class SeleniumScraper(BaseScraper):

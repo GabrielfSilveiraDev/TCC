@@ -1,10 +1,7 @@
-from base_scraper import SeleniumScraper
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait, Select
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
+from base_scraper import RequestsScraper
+from validacao_coleta import ValidadorColeta, LayoutAlteradoError
+from bs4 import BeautifulSoup
 from urllib.parse import urlparse, parse_qs, unquote
-import argparse
 import collections
 import glob
 import json
@@ -12,242 +9,285 @@ import time
 import re
 import os
 
-MESES_PT = {
-    'janeiro': '01', 'fevereiro': '02', 'março': '03', 'marco': '03',
-    'abril': '04', 'maio': '05', 'junho': '06',
-    'julho': '07', 'agosto': '08', 'setembro': '09',
-    'outubro': '10', 'novembro': '11', 'dezembro': '12'
+BASE_APEX = "https://portal.tce.rs.gov.br/aplicprod/"
+
+# Página da lista (Oracle APEX, app 10202) → descrição. Terceirizados (8) e estagiários (9) não têm remuneração.
+CATEGORIAS = {1: "Conselheiros", 4: "Conselheiros-Substitutos", 5: "Ministério Público de Contas",
+              3: "Servidores Efetivos", 6: "Cargos em Comissão", 7: "Adidos/Cedidos"}
+
+# Rótulo publicado no detalhe → campo gravado (o mesmo nome usado desde o app antigo, lido pela normalização).
+CAMPOS_VALOR = {
+    "Remuneração Total Bruta": "remuneracao_bruta",
+    "Parcelas Indenizatórias": "parcelas_indenizatorias",
+    "Abono de Permanência": "abono_permanencia",
+    "Terço Constitucional de Férias": "terco_ferias",
+    "Gratificação Natalina": "gratificacao_natalina",
+    "Descontos Legais": "descontos_legais",
+    "Total Líquido Após Descontos Legais": "liquido",
 }
+# Situações coletadas. Pensionistas ("CP") ficam de fora, como no coletor antigo: o link deles identifica a
+# pensão (P19_NUMFUNC, P19_NUMPENS), não uma matrícula. A contagem informada é registrada mesmo assim.
+SITUACOES_COLETADAS = {"CA", "CI", "CE", "A", "C"}
 
-SITUACOES = [("CA", "Ativos"), ("CI", "Inativos"), ("CE", "Exonerados")]
+CAMPOS_TEXTO = {"Nome": "nome", "Cargo": "cargo", "Classe": "classe", "Nível": "nivel",
+                "Função Gratificada": "funcao_gratificada", "Função": "funcao_gratificada",
+                "Data de Ingresso no TCE-RS": "data_ingresso", "Tempo de Serviço Público": "tempo_servico"}
 
 
-class ScraperRS(SeleniumScraper):
-    def __init__(self):
-        super().__init__("TCE-RS", "Dados_RS")
-        self.url_base = "https://portal.tce.rs.gov.br/aplicprod/f?p=10200:1:::NO:::"
+class ScraperRS(RequestsScraper):
+    """
+    Coletor do TCE-RS (Informações Funcionais, Oracle APEX).
+
+    Em 2026 o app 10200, lido com Selenium, foi desativado (ERR-7620) e substituído pelo app 10202, com uma
+    lista por categoria e uma página de detalhe por categoria. O detalhe aceita matrícula e período na URL,
+    o que dispensa o navegador: a lista é paginada pela mesma chamada AJAX do relatório interativo e o
+    detalhe é lido por requests.
+
+    Validações estruturais (objetivo g do TCC 2), gravadas em logs/coleta_rs_*.jsonl:
+      - contagem: "Total de Linhas" informado pelo relatório interativo x matrículas lidas, por categoria
+        e situação;
+      - competência: o período devolvido no detalhe (P<n>_PERIODO_TXT) é o período pedido;
+      - campos obrigatórios: os sete valores publicados;
+      - total: bruta + indenizatórias + abono + 1/3 férias + natalina + descontos (negativos) = líquido;
+      - layout: membros passaram a publicar, a partir de 08/2026, o Contracheque Único Nacional (rubricas
+        TRU), que o coletor ainda não interpreta — esses casos são registrados, não gravados.
+    """
+
+    RE_TOTAL_LINHAS = re.compile(r"Total de Linhas\s*=\s*(\d+)")
+
+    # O portal responde 403 depois de ~100 consultas seguidas com 0,2 s de intervalo (teste de nov/2026).
+    PAUSA_SEGUNDOS = 1.0
+    ESPERA_BLOQUEIO_SEGUNDOS = 120
+    TENTATIVAS = 5
+
+    def __init__(self, pasta_saida=None, competencia=None, pasta_logs=None):
+        super().__init__("TCE-RS", pasta_saida or "Dados_RS")
         self.ano_limite = 2020
+        self.competencia = competencia
+        self.pausa_segundos = self.PAUSA_SEGUNDOS
+        self.validador = ValidadorColeta("RS", pasta_logs)
 
     @staticmethod
     def matricula_da_url(url):
         """
-        Extrai a matrícula do link do servidor. O Oracle APEX codifica os itens da página no
-        parâmetro p: '10200:7:::NO:7:P7_MATRICULA,P10_...:17001560,Servidor,1'.
+        Extrai a matrícula do link do servidor. O Oracle APEX codifica os itens da página no parâmetro p:
+        '10202:14:::NO:RP,14:P14_MATRICULA:17000890' (app novo) ou '10200:7:::NO:7:P7_MATRICULA,...' (antigo).
         """
+        itens = ScraperRS._itens_da_url(url)
+        return next((v for k, v in itens.items() if k.endswith("_MATRICULA")), None)
+
+    @staticmethod
+    def _itens_da_url(url):
         p = parse_qs(urlparse(unquote(url)).query).get("p", [""])[0].split(":")
         if len(p) < 8:
-            return None
-        itens = dict(zip(p[6].split(","), p[7].split(",")))
-        return itens.get("P7_MATRICULA") or None
+            return {}
+        return dict(zip(p[6].split(","), p[7].split(",")))
 
-    def _esperar_loading_apex(self):
-        try:
-            espera = WebDriverWait(self.driver, 2)
-            espera.until(EC.visibility_of_element_located((By.CLASS_NAME, "u-Processing")))
-            espera_longa = WebDriverWait(self.driver, 30)
-            espera_longa.until(EC.invisibility_of_element_located((By.CLASS_NAME, "u-Processing")))
-        except:
-            pass
-        time.sleep(0.3)
+    def _requisitar(self, metodo, url, **kwargs):
+        """GET/POST com pausa entre consultas e espera progressiva quando o portal bloqueia (403/429)."""
+        url = url if url.startswith("http") else BASE_APEX + url
+        for tentativa in range(1, self.TENTATIVAS + 1):
+            resposta = self.session.request(metodo, url, timeout=90, **kwargs)
+            time.sleep(self.pausa_segundos)
+            if resposta.status_code not in (403, 429) or tentativa == self.TENTATIVAS:
+                resposta.raise_for_status()
+                return resposta
+            espera = self.ESPERA_BLOQUEIO_SEGUNDOS * tentativa
+            self.log(f"Portal respondeu {resposta.status_code}. Aguardando {espera}s (tentativa {tentativa})...")
+            time.sleep(espera)
 
-    def _extrair_ano_seguro(self, texto):
-        resultado = re.search(r'/.*?(\d{4})', texto)
-        return int(resultado.group(1)) if resultado else None
+    def _get(self, url, **kwargs):
+        return self._requisitar("GET", url, **kwargs)
 
-    def _mes_ano_para_filename(self, mes_ano_texto):
-        """Converte 'Março/2025' ou '03/2025' para 'tce_rs_03_2025.json'."""
-        partes = mes_ano_texto.strip().split('/')
-        if len(partes) != 2:
-            return f"tce_rs_{mes_ano_texto.replace('/', '_')}.json"
-        parte_mes, parte_ano = partes[0].strip(), partes[1].strip()
-        if parte_mes.isdigit():
-            mm = parte_mes.zfill(2)
-        else:
-            mm = MESES_PT.get(parte_mes.lower(), '00')
-        return f"tce_rs_{mm}_{parte_ano}.json"
+    # ------------------------------------------------------------------
+    # Listas
+    # ------------------------------------------------------------------
 
-    def _extrair_dados_da_tela(self, texto_mes_ano, nome_servidor, matricula):
-        dados = {"mes_ano": texto_mes_ano.strip(), "nome_servidor": nome_servidor, "matricula": matricula}
-        try:
-            mapa_ids = {
-                "P7_NOME": "nome", "P7_CARGO": "cargo", "P7_CLASSE": "classe", "P7_NIVEL": "nivel",
-                "P7_FG": "funcao_gratificada", "P7_DT_INGRESSO_TCE": "data_ingresso",
-                "P7_TEMPO_SERVICO_PUBLICO": "tempo_servico", "P7_VL_BRUTO_APOS_TETO": "remuneracao_bruta",
-                "P7_VL_INDENIZATORIAS": "parcelas_indenizatorias", "P7_VL_ABONO_PERMANENCIA": "abono_permanencia",
-                "P7_VL_TERCO_FERIAS": "terco_ferias", "P7_VL_GRATIFICACAO_NATALINA": "gratificacao_natalina",
-                "P7_VL_DESCONTOS_LEGAIS": "descontos_legais", "P7_VL_LIQUIDO_APOS_DESCONTOS": "liquido"
-            }
-            for elemento in self.driver.find_elements(By.CSS_SELECTOR, "span.display_only"):
-                id_elemento = elemento.get_attribute("id")
-                if id_elemento in mapa_ids:
-                    dados[mapa_ids[id_elemento]] = elemento.text.strip()
-        except:
-            pass
-        return dados
+    def _linhas(self, sopa):
+        tabela = sopa.find("table", class_="a-IRR-table")
+        total = self.RE_TOTAL_LINHAS.search(tabela.get("summary", "")) if tabela else None
+        links = [(a.get_text(strip=True), a["href"]) for a in sopa.find_all("a", href=re.compile(r"P\d+_MATRICULA"))]
+        if total:
+            return links, int(total.group(1))
+        # Relatório vazio: o APEX troca a tabela pela mensagem "sem dados", o que equivale a zero linhas.
+        return links, 0 if sopa.find(class_="a-IRR-noDataMsg") else None
 
-    def _processar_servidor(self, url_servidor, nome_servidor):
-        self.log(f"[{nome_servidor}] Lendo historico...")
-        matricula = self.matricula_da_url(url_servidor)
-        registros_servidor = []
-        try:
-            try:
-                self.driver.get(url_servidor)
-            except TimeoutException:
-                self.driver.execute_script("window.stop();")
-            self._esperar_loading_apex()
-            espera = WebDriverWait(self.driver, 10)
-            caixa_selecao = Select(espera.until(EC.presence_of_element_located((By.ID, "P7_PERIODO"))))
-            todas_opcoes = [opcao.text for opcao in caixa_selecao.options]
-            datas_validas = []
-            ano_alvo = os.environ.get("TARGET_YEAR")
-            for texto in todas_opcoes:
-                ano = self._extrair_ano_seguro(texto)
-                if ano:
-                    if ano_alvo:
-                        if ano == int(ano_alvo):
-                            datas_validas.append(texto)
-                    elif ano >= self.ano_limite:
-                        datas_validas.append(texto)
-            self.log(f"[{nome_servidor}] Extraindo {len(datas_validas)} meses...")
-            for texto_data in datas_validas:
-                try:
-                    caixa_selecao = Select(self.driver.find_element(By.ID, "P7_PERIODO"))
-                    caixa_selecao.select_by_visible_text(texto_data)
-                    self._esperar_loading_apex()
-                    registros_servidor.append(self._extrair_dados_da_tela(texto_data, nome_servidor, matricula))
-                except:
-                    continue
-        except Exception as e:
-            self.log(f"Erro no perfil: {type(e).__name__}")
-        return registros_servidor
+    def _pagina_seguinte(self, sopa, html, pagina, situacao, inicio):
+        """Próxima página do relatório interativo, pela mesma chamada AJAX que o botão 'Próximo' faz."""
+        valor = lambda id_: sopa.find(id=id_).get("value")
+        regiao = re.search(r'"regionId":"(R\d+)"', html).group(1)
+        ajax = re.search(r'interactiveReport\(\{.*?"ajaxIdentifier":"([^"]+)"', html).group(1)
+        dados = {
+            "p_flow_id": "10202", "p_flow_step_id": str(pagina), "p_instance": valor("pInstance"), "p_debug": "",
+            "p_request": "PLUGIN=" + ajax, "p_widget_name": "worksheet", "p_widget_mod": "ACTION",
+            "p_widget_action": "PAGE", "p_widget_action_mod": f"pgR_min_row={inicio}max_rows=15rows_fetched=15",
+            "x01": valor(f"{regiao}_worksheet_id"), "x02": valor(f"{regiao}_report_id"),
+            "p_json": json.dumps({"pageItems": {"itemsToSubmit": [{"n": f"P{pagina}_SITUACAO", "v": situacao}],
+                                                "protected": valor("pPageItemsProtected"), "rowVersion": ""},
+                                  "salt": valor("pSalt")}),
+        }
+        resposta = self._requisitar("POST", "wwv_flow.ajax", data=dados)
+        return BeautifulSoup(resposta.text, "html.parser")
 
     def _iterar_links_servidores(self):
-        """Percorre as listas de ativos, inativos e exonerados, gerando (situação, nome, url) por servidor."""
-        self.log("Acessando lista de servidores...")
-        try:
-            self.driver.get(self.url_base)
-        except TimeoutException:
-            self.log("Timeout inicial. Forcando parada do carregamento...")
-            self.driver.execute_script("window.stop();")
-        self._esperar_loading_apex()
+        """Gera (categoria, situação, nome, url do detalhe) e confere cada lista contra o 'Total de Linhas'."""
+        for pagina, categoria in CATEGORIAS.items():
+            inicial = BeautifulSoup(self._get(f"f?p=10202:{pagina}:::NO:{pagina}::").text, "html.parser")
+            select = inicial.find("select", id=f"P{pagina}_SITUACAO")
+            if not select:
+                self.validador.layout(f"lista {categoria}", [f"P{pagina}_SITUACAO"], [])
+            for opcao in select.find_all("option"):
+                situacao = opcao["value"]
+                resposta = self._get(f"f?p=10202:{pagina}:::NO:RP,{pagina}:P{pagina}_SITUACAO:{situacao}")
+                sopa = BeautifulSoup(resposta.text, "html.parser")
+                links, total = self._linhas(sopa)
+                if situacao not in SITUACOES_COLETADAS:
+                    self.validador.ocorrencia("situacao_fora_do_escopo",
+                                              {"contexto": f"{categoria} / {opcao.get_text(strip=True)}", "informada": total})
+                    continue
+                vistos = list(links)
+                while total is not None and len(vistos) < total and links:
+                    links, _ = self._linhas(self._pagina_seguinte(sopa, resposta.text, pagina, situacao, len(vistos) + 1))
+                    vistos.extend(links)
+                contexto = f"{categoria} / {opcao.get_text(strip=True)}"
+                self.validador.contagem(contexto, total, len({u for _, u in vistos}))
+                self.log(f"{contexto}: {len(vistos)} de {total} informados")
+                for nome, url in vistos:
+                    yield categoria, opcao.get_text(strip=True), nome, url
 
-        for cod_sit, nome_sit in SITUACOES:
-            self.log(f"Processando situacao: {nome_sit}")
-            try:
-                Select(self.driver.find_element(By.ID, "P1_SITUACAO")).select_by_value(cod_sit)
-                self._esperar_loading_apex()
-            except Exception as e:
-                self.log(f"Erro ao selecionar situacao {nome_sit}: {e}")
-                continue
+    # ------------------------------------------------------------------
+    # Detalhe
+    # ------------------------------------------------------------------
 
-            pagina = 1
-            while True:
-                links_servidores = []
-                try:
-                    WebDriverWait(self.driver, 10).until(
-                        EC.presence_of_element_located((By.CSS_SELECTOR, "table.a-IRR-table tbody tr"))
-                    )
-                    for linha in self.driver.find_elements(By.CSS_SELECTOR, "table.a-IRR-table tbody tr"):
-                        colunas = linha.find_elements(By.TAG_NAME, "td")
-                        if colunas:
-                            link = colunas[0].find_element(By.TAG_NAME, "a")
-                            links_servidores.append((link.text.strip(), link.get_attribute("href")))
-                except Exception as e:
-                    self.log(f"Erro ao extrair links da pagina {pagina}: {e}")
+    def _url_detalhe(self, url, periodo=None):
+        """Acrescenta P<n>_PERIODO=AAAAMM aos itens do link do detalhe."""
+        pagina = re.search(r"f\?p=10202:(\d+)", url).group(1)
+        itens = self._itens_da_url(url)
+        if periodo:
+            itens[f"P{pagina}_PERIODO"] = periodo
+        return pagina, f"f?p=10202:{pagina}:::NO:RP,{pagina}:{','.join(itens)}:{','.join(itens.values())}"
 
-                self.log(f"[{nome_sit}] Pagina {pagina}: {len(links_servidores)} servidores encontrados.")
-                # Os links são lidos antes de abrir abas, pois abrir o detalhe invalida os elementos da lista.
-                for nome, url in links_servidores:
-                    yield nome_sit, nome, url
+    @staticmethod
+    def _pares(sopa):
+        pares = {}
+        for dt in sopa.select("dl dt"):
+            dd = dt.find_next_sibling("dd")
+            pares[dt.get_text(" ", strip=True)] = " ".join(dd.get_text(" ", strip=True).split()) if dd else ""
+        return pares
 
-                try:
-                    espera = WebDriverWait(self.driver, 5)
-                    botao_proximo = espera.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "button.a-IRR-button--pagination[title='Próximo']")))
-                    if not botao_proximo.is_displayed() or "is-disabled" in botao_proximo.get_attribute("class"):
-                        break
-                    self.driver.execute_script("arguments[0].click();", botao_proximo)
-                    self._esperar_loading_apex()
-                    pagina += 1
-                except:
-                    break
+    def _periodos(self, sopa, pagina):
+        select = sopa.find("select", id=f"P{pagina}_PERIODO")
+        return [o["value"] for o in select.find_all("option")] if select else []
 
-            self.log(f"Situacao {nome_sit} concluida.")
+    def _ler_detalhe(self, url, periodo, categoria, situacao, nome_lista):
+        """Lê um período do detalhe; devolve o registro ou None (com a falha registrada)."""
+        pagina, url_periodo = self._url_detalhe(url, periodo)
+        sopa = BeautifulSoup(self._get(url_periodo).text, "html.parser")
+        matricula = self.matricula_da_url(url)
+        contexto = f"{categoria} {matricula} {periodo}"
+
+        eco = sopa.find(id=f"P{pagina}_PERIODO_TXT")
+        mes_ano = eco.get("value") if eco else None
+        esperado = (int(periodo[4:]), int(periodo[:4]))
+        encontrado = tuple(int(x) for x in mes_ano.split("/")) if mes_ano and "/" in mes_ano else None
+        if not self.validador.competencia(contexto, esperado, encontrado):
+            return None
+
+        pares = self._pares(sopa)
+        if "Código TRU" in sopa.get_text(" ") and "Remuneração Total Bruta" not in pares:
+            self.validador.ocorrencia("formato_contracheque_unico_nao_suportado", {"contexto": contexto}, descarte=True)
+            return None
+        registro = {"mes_ano": mes_ano, "nome_servidor": nome_lista, "matricula": matricula,
+                    "categoria": categoria, "situacao": situacao}
+        for rotulo, campo in CAMPOS_TEXTO.items():
+            if rotulo in pares and campo not in registro:
+                registro[campo] = "" if pares[rotulo] == "-" else pares[rotulo]
+        for rotulo, campo in CAMPOS_VALOR.items():
+            registro[campo] = pares.get(rotulo)
+        folha = sopa.find(id=f"P{pagina}_FOLHA")
+        folhas = [o.get_text(strip=True) for o in folha.find_all("option")] if folha else []
+        registro["folha"] = folhas[0] if folhas else None
+        if len(folhas) > 1:
+            self.validador.ocorrencia("folhas_adicionais_nao_coletadas", {"contexto": contexto, "folhas": folhas})
+
+        if not self.validador.campos(contexto, registro, list(CAMPOS_VALOR.values()) + ["nome"]):
+            return None
+        v = {c: self.limpar_numero_br(registro[c]) for c in CAMPOS_VALOR.values()}  # "R$ -5.449,86" → -5449.86
+        self.validador.total(contexto, "liquido",
+                             v["remuneracao_bruta"] + v["parcelas_indenizatorias"] + v["abono_permanencia"]
+                             + v["terco_ferias"] + v["gratificacao_natalina"] + v["descontos_legais"], v["liquido"])
+        return registro
+
+    def _processar_servidor(self, categoria, situacao, nome, url):
+        if self.competencia:
+            periodos = [f"{self.competencia[1]}{self.competencia[0]:02d}"]
+        else:
+            pagina, url_detalhe = self._url_detalhe(url)
+            sopa = BeautifulSoup(self._get(url_detalhe).text, "html.parser")
+            periodos = [p for p in self._periodos(sopa, pagina) if int(p[:4]) >= self.ano_limite]
+        registros = []
+        for periodo in periodos:
+            registro = self._ler_detalhe(url, periodo, categoria, situacao, nome)
+            if registro:
+                registros.append(registro)
+        return registros
+
+    # ------------------------------------------------------------------
+    # Coleta
+    # ------------------------------------------------------------------
+
+    def _mes_ano_para_filename(self, mes_ano_texto):
+        """Converte '03/2025' para 'tce_rs_03_2025.json'."""
+        mes, ano = mes_ano_texto.strip().split("/")
+        return f"tce_rs_{mes.zfill(2)}_{ano}.json"
 
     def _salvar_buffer(self, buffer_por_mes):
         for mes_ano, lote_dados in buffer_por_mes.items():
-            nome_arquivo = self._mes_ano_para_filename(mes_ano)
-            self.save_data_merge(lote_dados, nome_arquivo, ['matricula', 'nome_servidor', 'mes_ano'])
+            self.save_data_merge(lote_dados, self._mes_ano_para_filename(mes_ano), ['matricula', 'mes_ano', 'categoria'])
         buffer_por_mes.clear()
 
     def scrape(self):
         progress = self._load_progress()
         urls_processadas = set(progress.get('processed_urls', []))
-
         buffer_por_mes = collections.defaultdict(list)
-        servidores_processados_lote = 0
-        tamanho_lote = 20
+        lote, tamanho_lote, com_dados = 0, 20, 0
 
-        for _, nome, url in self._iterar_links_servidores():
+        for categoria, situacao, nome, url in self._iterar_links_servidores():
             if url in urls_processadas:
-                self.log(f"URL {url} já processada. Pulando.")
                 continue
-
-            self.driver.execute_script("window.open('');")
-            self.driver.switch_to.window(self.driver.window_handles[1])
-            for registro in self._processar_servidor(url, nome):
-                if registro.get("mes_ano"):
-                    buffer_por_mes[registro["mes_ano"]].append(registro)
-            self.driver.close()
-            self.driver.switch_to.window(self.driver.window_handles[0])
-
+            try:
+                registros = self._processar_servidor(categoria, situacao, nome, url)
+            except LayoutAlteradoError:
+                raise
+            except Exception as erro:
+                self.log(f"[{nome}] erro: {type(erro).__name__}: {erro}. Não marcado como processado.")
+                continue
+            com_dados += bool(registros)
+            for registro in registros:
+                buffer_por_mes[registro["mes_ano"]].append(registro)
             urls_processadas.add(url)
-            servidores_processados_lote += 1
-            if servidores_processados_lote >= tamanho_lote:
-                self.log("Lote atingido. Salvando dados e progresso...")
+            lote += 1
+            if lote >= tamanho_lote:
+                self.log(f"Lote atingido ({len(urls_processadas)} servidores). Salvando dados e progresso...")
                 self._salvar_buffer(buffer_por_mes)
-                servidores_processados_lote = 0
+                lote = 0
                 self._save_progress({'processed_urls': list(urls_processadas)})
 
-        if buffer_por_mes:
-            self.log("Salvando dados restantes do buffer final...")
-            self._salvar_buffer(buffer_por_mes)
-            self._save_progress({'processed_urls': list(urls_processadas)})
-
-    def _completar_mapa_pelo_progresso(self, mapa):
-        """
-        Servidores coletados no passado podem ter saído das listas atuais ou mudado de grafia. As URLs
-        guardadas no progresso preservam a matrícula; para as que não constam do mapa, lê-se o nome
-        na própria página de detalhe.
-        """
-        conhecidas = {m for matriculas in mapa.values() for m in matriculas}
-        urls = self._load_progress().get("processed_urls", [])
-        faltantes = [u for u in urls if self.matricula_da_url(u) not in conhecidas]
-        self.log(f"URLs do progresso fora das listas atuais: {len(faltantes)}")
-        for url in faltantes:
-            try:
-                self.driver.get(url)
-                self._esperar_loading_apex()
-                nome = WebDriverWait(self.driver, 15).until(
-                    EC.presence_of_element_located((By.ID, "P7_NOME"))
-                ).text.strip().upper()
-                if nome:
-                    mapa[nome].add(self.matricula_da_url(url))
-                    self.log(f"  {nome} → {self.matricula_da_url(url)}")
-            except Exception as erro:
-                self.log(f"  Não foi possível ler o nome em {url}: {type(erro).__name__}")
+        self._salvar_buffer(buffer_por_mes)
+        self._save_progress({'processed_urls': list(urls_processadas)})
+        self.log(f"Concluído: {len(urls_processadas)} servidores lidos, {com_dados} com dados gravados.")
 
     def enriquecer_matriculas(self):
         """
-        Preenche a matrícula nos arquivos já coletados, que só guardavam o nome. O mapa nome → matrícula
-        vem das listas do portal; nomes associados a mais de uma matrícula (homônimos) ficam sem
-        preenchimento e são relatados, para não atribuir a remuneração à pessoa errada.
+        Preenche a matrícula nos arquivos coletados pelo app antigo, que só guardavam o nome. O mapa
+        nome → matrícula vem das listas atuais; nomes associados a mais de uma matrícula (homônimos) ficam
+        sem preenchimento e são relatados, para não atribuir a remuneração à pessoa errada.
         """
         mapa = collections.defaultdict(set)
-        for _, nome, url in self._iterar_links_servidores():
+        for _, _, nome, url in self._iterar_links_servidores():
             matricula = self.matricula_da_url(url)
             if matricula:
                 mapa[nome.strip().upper()].add(matricula)
-        self._completar_mapa_pelo_progresso(mapa)
         homonimos = {n for n, m in mapa.items() if len(m) > 1}
         self.log(f"Mapa nome → matrícula: {len(mapa)} nomes, {len(homonimos)} homônimos.")
 
@@ -292,8 +332,8 @@ class ScraperRS(SeleniumScraper):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Coletor do TCE-RS")
+    parser = ScraperRS.parser_cli("Coletor do TCE-RS")
     parser.add_argument("--enriquecer-matriculas", action="store_true",
                         help="Preenche a matrícula nos arquivos já coletados, sem recoletar os meses.")
     args = parser.parse_args()
-    ScraperRS().run(enriquecer=args.enriquecer_matriculas)
+    ScraperRS(args.pasta_saida, args.competencia, args.pasta_logs).run(enriquecer=args.enriquecer_matriculas)

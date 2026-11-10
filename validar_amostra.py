@@ -1,0 +1,698 @@
+"""
+validar_amostra.py — Validação amostral dos dados normalizados contra as fontes originais (objetivo h do TCC 2).
+
+Sorteia, com semente fixa, uma amostra estratificada por tribunal e ano a partir de
+Dados_Normalizados/remuneracoes_<uf>.json (somente leitura) e, para cada item, consulta de novo a fonte
+original (portal ou API do tribunal; em MG, o próprio CSV publicado) e compara bruto, descontos e líquido
+com tolerância de R$ 1,00. Quando a fonte publica um total, ele é preferido à soma das rubricas, de modo que
+a comparação mede o pipeline inteiro (coleta + normalização) contra o número que o tribunal divulga.
+
+Tamanho da amostra (statsmodels), calculado em PlanoAmostral:
+  1. Estimativa global de uma proporção com IC 95% e margem de ±5 p.p., no pior caso p = 0,5:
+     n = 385 (samplesize_confint_proportion).
+  2. Por tribunal, critério de zero falhas: o menor n tal que, sem nenhuma divergência, o limite superior
+     unilateral de 95% (Clopper-Pearson) da taxa de divergência fique abaixo de 5%: n = 59.
+  O plano usa max(⌈385 / 7⌉, 59) = 59 por tribunal (413 no total), atendendo aos dois critérios.
+  Dentro de cada tribunal, a amostra é repartida entre os anos proporcionalmente ao número de folhas
+  (maiores restos, ao menos uma por ano).
+
+Cada item recebe um status: concorda, diverge, nao_localizado (a fonte não devolve aquela folha) ou
+fonte_indisponivel (o portal não permite a consulta individual); divergências trazem a diferença de
+rubricas entre o JSON bruto da coleta (Scrapers/Dados_<UF>) e a fonte hoje, para explicar a causa.
+
+Uso:
+    python validar_amostra.py
+    python validar_amostra.py --estados SP,RS --por-tribunal 3     # rodada curta de teste
+Gera:
+    TCC Textos/Validacao amostral TCC2.csv           (um item por linha)
+    TCC Textos/Validacao amostral - resumo TCC2.csv  (concordância por tribunal, com IC de Wilson)
+"""
+
+import argparse
+import csv
+import json
+import math
+import re
+import sys
+import time
+import unicodedata
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+
+import pandas as pd
+import requests
+import urllib3
+from bs4 import BeautifulSoup
+from statsmodels.stats.proportion import proportion_confint, samplesize_confint_proportion
+
+BASE_DIR = Path(__file__).parent
+NORMALIZADOS = BASE_DIR / "Dados_Normalizados"
+SCRAPERS = BASE_DIR / "Scrapers"
+TEXTOS_DIR = BASE_DIR.parent / "TCC Textos"
+SAIDA = TEXTOS_DIR / "Validacao amostral TCC2.csv"
+SAIDA_RESUMO = TEXTOS_DIR / "Validacao amostral - resumo TCC2.csv"
+
+ESTADOS = ("ES", "MG", "PR", "RJ", "RS", "SC", "SP")
+SEMENTE = 20261109
+TOLERANCIA = 1.00
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+
+
+# ----------------------------------------------------------------------
+# Plano amostral
+# ----------------------------------------------------------------------
+
+class PlanoAmostral:
+    """Tamanho da amostra justificado estatisticamente (ver docstring do módulo)."""
+
+    def __init__(self, n_estratos: int = len(ESTADOS), margem: float = 0.05, confianca: float = 0.95,
+                 taxa_maxima: float = 0.05):
+        self.n_estratos = n_estratos
+        self.margem = margem
+        self.confianca = confianca
+        self.taxa_maxima = taxa_maxima
+
+    @property
+    def n_global(self) -> int:
+        """IC bilateral de 95% com meia-largura `margem` para p = 0,5 (pior caso)."""
+        return math.ceil(samplesize_confint_proportion(0.5, self.margem, alpha=1 - self.confianca))
+
+    @property
+    def n_zero_falhas(self) -> int:
+        """Menor n cujo limite superior unilateral (Clopper-Pearson) com 0 falhas fica ≤ taxa_maxima."""
+        alpha_bilateral = 2 * (1 - self.confianca)   # IC bilateral 90% = limite unilateral de 95%
+        n = 1
+        while proportion_confint(0, n, alpha=alpha_bilateral, method="beta")[1] > self.taxa_maxima:
+            n += 1
+        return n
+
+    @property
+    def n_por_tribunal(self) -> int:
+        return max(math.ceil(self.n_global / self.n_estratos), self.n_zero_falhas)
+
+    def justificativa(self) -> str:
+        return (f"n global (IC {self.confianca:.0%}, ±{self.margem:.0%}, p=0,5) = {self.n_global}; "
+                f"n por tribunal com zero falhas para limite superior ≤ {self.taxa_maxima:.0%} = {self.n_zero_falhas}; "
+                f"adotado max(⌈{self.n_global}/{self.n_estratos}⌉, {self.n_zero_falhas}) = {self.n_por_tribunal} por tribunal")
+
+
+class AmostraEstratificada:
+    """Sorteio estratificado por ano dentro de cada tribunal, reprodutível pela semente."""
+
+    COLUNAS = ["estado", "matricula", "nome", "situacao", "ano", "mes", "folha", "folha_origem",
+               "salario_bruto", "descontos", "salario_liquido"]
+
+    def __init__(self, semente: int = SEMENTE):
+        self.semente = semente
+        self.populacao: dict[str, int] = {}
+
+    def _carregar(self, estado: str) -> pd.DataFrame:
+        with open(NORMALIZADOS / f"remuneracoes_{estado.lower()}.json", encoding="utf-8") as f:
+            df = pd.DataFrame(json.load(f), columns=self.COLUNAS)
+        # Ordenar pelo conteúdo torna o sorteio independente da ordem em que a normalização gravou o arquivo.
+        return df.sort_values(["ano", "mes", "matricula", "folha"], kind="stable").reset_index(drop=True)
+
+    @staticmethod
+    def _alocar(contagem: pd.Series, n: int) -> dict:
+        """Partilha proporcional por maiores restos, com ao menos um item por ano quando n permitir."""
+        minimo = 1 if n >= len(contagem) else 0
+        cotas = contagem / contagem.sum() * (n - minimo * len(contagem))
+        alocacao = {ano: minimo + int(c) for ano, c in cotas.items()}
+        sobra = n - sum(alocacao.values())
+        for ano in (cotas - cotas.astype(int)).sort_values(ascending=False).index[:sobra]:
+            alocacao[ano] += 1
+        return {ano: min(k, int(contagem[ano])) for ano, k in alocacao.items()}
+
+    def sortear(self, estado: str, n: int) -> pd.DataFrame:
+        df = self._carregar(estado)
+        self.populacao[estado] = len(df)
+        alocacao = self._alocar(df["ano"].value_counts().sort_index(), n)
+        partes = [df[df["ano"] == ano].sample(n=k, random_state=self.semente) for ano, k in alocacao.items() if k]
+        return pd.concat(partes).sort_values(["ano", "mes", "matricula"]).reset_index(drop=True)
+
+
+# ----------------------------------------------------------------------
+# Fontes
+# ----------------------------------------------------------------------
+
+class FonteIndisponivel(Exception):
+    """O portal não permite consultar este item individualmente (limitação documentada)."""
+
+
+class NaoLocalizado(Exception):
+    """A fonte respondeu, mas não devolve esta folha para esta matrícula e competência."""
+
+
+@dataclass
+class ValoresFonte:
+    bruto: float
+    descontos: float
+    liquido: float
+    referencia: str
+    rubricas: dict = field(default_factory=dict)   # rubricas como publicadas hoje, para comparar com a coleta
+
+
+def valor_br(texto) -> float:
+    """'R$ 1.234,56', '-1.234,56', 'R$ -5.449,86' ou número → float."""
+    if texto is None:
+        return 0.0
+    if isinstance(texto, (int, float)):
+        return float(texto)
+    t = re.sub(r"[R$\s\xa0]", "", str(texto))
+    negativo = t.startswith("-")
+    t = t.lstrip("-").replace(".", "").replace(",", ".")
+    try:
+        return -float(t) if negativo else float(t)
+    except ValueError:
+        return 0.0
+
+
+def sem_acento(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
+
+
+class Fonte(ABC):
+    """Consulta individual a uma fonte original. Subclasses implementam `consultar` e `armazenado`."""
+
+    estado: str
+    pausa_segundos = 0.5
+    limitacao = ""   # o que a consulta individual não cobre neste portal
+
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = USER_AGENT
+
+    def _requisitar(self, metodo, url, tentativas=4, **kwargs):
+        for tentativa in range(1, tentativas + 1):
+            try:
+                resposta = self.session.request(metodo, url, timeout=120, **kwargs)
+            except requests.exceptions.RequestException:
+                if tentativa == tentativas:
+                    raise
+                time.sleep(15 * tentativa)
+                continue
+            time.sleep(self.pausa_segundos)
+            if resposta.status_code in (403, 429, 502, 503, 504) and tentativa < tentativas:
+                time.sleep(60 * tentativa)
+                continue
+            resposta.raise_for_status()
+            return resposta
+
+    @abstractmethod
+    def consultar(self, item) -> ValoresFonte:
+        ...
+
+    def armazenado(self, item) -> dict:
+        """Rubricas do JSON bruto gravado na coleta (Scrapers/Dados_<UF>), para explicar divergências."""
+        return {}
+
+    @staticmethod
+    @lru_cache(maxsize=256)
+    def _json_bruto(caminho: str):
+        p = Path(caminho)
+        if not p.exists():
+            return []
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+
+    def _arquivo_bruto(self, item, prefixo):
+        return self._json_bruto(str(SCRAPERS / f"Dados_{self.estado}" / f"{prefixo}_{int(item.mes):02d}_{int(item.ano)}.json"))
+
+
+class FonteMG(Fonte):
+    """O CSV publicado pelo TCE-MG é a própria fonte; lido com float() (ponto decimal)."""
+
+    estado = "MG"
+    limitacao = "Sem consulta individual on-line: o CSV baixado (Scrapers/Remuneracao_mg.csv) é a fonte."
+
+    def __init__(self):
+        super().__init__()
+        self._linhas = {}
+        with open(SCRAPERS / "Remuneracao_mg.csv", encoding="utf-8", newline="") as f:
+            for numero, linha in enumerate(csv.reader(f, delimiter=";"), start=1):
+                try:
+                    chave = (linha[0].strip(), int(linha[8]), int(linha[9]), f"TIPO {linha[1].strip()}")
+                except (IndexError, ValueError):
+                    continue
+                self._linhas.setdefault(chave, (numero, linha))
+
+    def consultar(self, item):
+        achado = self._linhas.get((str(item.matricula), int(item.ano), int(item.mes), item.folha))
+        if not achado:
+            raise NaoLocalizado("linha não encontrada no CSV")
+        numero, linha = achado
+        return ValoresFonte(float(linha[3]), float(linha[6]), float(linha[7]), f"Remuneracao_mg.csv linha {numero}",
+                            {"col3_bruto": float(linha[3]), "col6_descontos": float(linha[6]), "col7_liquido": float(linha[7])})
+
+
+class FontePR(Fonte):
+    """API JSON pública do TCE-PR; Total Bruto, Descontos Obrigatórios + Redutor e Valor Líquido publicados."""
+
+    estado = "PR"
+    URL_API = "https://www.tce.pr.gov.br/proxy/remuneracoes/api/remuneracoes"
+    RE_VALOR = re.compile(r"^(-)?\s*R\$\s*([\d.]+,\d{2})$")
+    EPOCA_EXCEL = datetime(1899, 12, 30)
+
+    def __init__(self):
+        super().__init__()
+        self.session.headers.update({"Accept": "application/json",
+                                     "Referer": "https://www.tce.pr.gov.br/transparencia-do-tce-pr/pessoal/remuneracao.htm"})
+        self._cache = {}
+
+    def _valor(self, texto):
+        texto = str(texto or "").strip()
+        m = self.RE_VALOR.match(texto)
+        if m:
+            numero = float(m.group(2).replace(".", "").replace(",", "."))
+            return -numero if m.group(1) else numero
+        if re.match(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}$", texto):   # valor serializado como data do Excel
+            dias = (datetime.strptime(texto, "%d/%m/%Y %H:%M:%S") - self.EPOCA_EXCEL).total_seconds() / 86400
+            return 0.0 if texto == "31/12/1899 00:00:00" else round(dias, 2)
+        return 0.0
+
+    def _itens(self, periodo, natureza):
+        if (periodo, natureza) not in self._cache:
+            itens, pagina = [], 1
+            while True:
+                corpo = self._requisitar("GET", self.URL_API, params={"limit": 500, "page": pagina, "ordered": "true",
+                                                                      "mesAno": periodo, "natureza": natureza}).json()
+                lote = corpo.get("data") or []
+                itens.extend(lote)
+                if not lote or len(itens) >= corpo.get("dataCount", 0):
+                    break
+                pagina += 1
+            self._cache[(periodo, natureza)] = itens
+        return self._cache[(periodo, natureza)]
+
+    def consultar(self, item):
+        natureza = item.folha.split(" | ")[-1]
+        candidatos = [i for i in self._itens(item.folha_origem, natureza) if str(i.get("matricula")).strip() == str(item.matricula)]
+        if not candidatos:
+            raise NaoLocalizado(f"matrícula ausente em {item.folha_origem} / {natureza}")
+        fin = {c["titulo"].strip(): self._valor(c.get("valor")) for c in candidatos[0].get("detalhesGrid") or []}
+        pega = lambda trecho: next((v for k, v in fin.items() if trecho in k.lower()), None)
+        # Até 2025 o líquido saía como "Valor Bruto (-Desc Obrig)"; a partir de 2026, "Valor Líquido".
+        bruto = pega("total bruto")
+        liquido = pega("valor líquido")
+        liquido = pega("valor bruto (-desc") if liquido is None else liquido
+        if bruto is None or liquido is None:
+            raise NaoLocalizado("Total Bruto ou Valor Líquido ausente no grid")
+        descontos = sum(abs(v) for k, v in fin.items() if "descontos obrig" in k.lower() or "redutor constitucional" in k.lower())
+        return ValoresFonte(bruto, descontos, liquido, f"API mesAno={item.folha_origem} natureza={natureza}", fin)
+
+    def armazenado(self, item):
+        natureza = item.folha.split(" | ")[-1]
+        for r in self._arquivo_bruto(item, "tce_pr"):
+            if r.get("periodo_folha") == item.folha_origem and r.get("natureza") == natureza and str(r.get("matricula")) == str(item.matricula):
+                return {k: (v or 0.0) for k, v in r["financeiro"].items()}
+        return {}
+
+
+class FonteSP(Fonte):
+    """Tabela do TCE-SP filtrada por nome, mês, ano, situação e identificação."""
+
+    estado = "SP"
+    URL = "https://www.tce.sp.gov.br/transparencia-tcesp/gestao-pessoas/remuneracao/tabela"
+    limitacao = "O seletor de anos do portal só oferece 2021 em diante."
+    PROVENTOS = {5: "Vencimentos", 6: "Vantagens Pessoais", 7: "Outras Verbas", 11: "Eventuais", 12: "Abono Permanencia",
+                 13: "Auxilios", 14: "1/3 Ferias", 16: "13 Salario", 17: "13 Abono"}
+    DESCONTOS = {8: "Redutor", 10: "Descontos Legais", 15: "Desconto Ferias", 18: "Desconto 13"}
+
+    @property
+    @lru_cache(maxsize=1)
+    def mapa_anos(self):
+        sopa = BeautifulSoup(self._requisitar("GET", self.URL).text, "html.parser")
+        return {int(o.get_text(strip=True)): o["value"] for o in sopa.find("select", {"name": "vencimentos_ano"}).find_all("option")}
+
+    def consultar(self, item):
+        ano_id = self.mapa_anos.get(int(item.ano))
+        if ano_id is None:
+            raise FonteIndisponivel(f"ano {item.ano} fora do seletor do portal")
+        # Tenta as duas situações: normalize_data._normalize_situacao grava todo "INATIVO" como "Ativo"
+        # ("ativo" é substring de "inativo"), então a situação normalizada não é confiável.
+        for situacao, identificacao in [(s, i) for s in (1, 2) for i in (1, 2, 3)]:
+            parametros = {"vencimentos_ano": ano_id, "Mes": int(item.mes), "Situacao": situacao,
+                          "Nome": item.nome.upper(), "Identificacao": identificacao, "page": 0}
+            resposta = self._requisitar("GET", self.URL, params=parametros)
+            for tr in BeautifulSoup(resposta.text, "html.parser").select("div.table-responsive table tbody tr"):
+                td = [c.get_text(strip=True) for c in tr.find_all("td")]
+                if len(td) >= 22 and td[2] == str(item.matricula):
+                    rubricas = {n: valor_br(td[i]) for i, n in {**self.PROVENTOS, **self.DESCONTOS}.items() if valor_br(td[i])}
+                    liquido = valor_br(td[19])
+                    descontos = abs(sum(valor_br(td[i]) for i in self.DESCONTOS))
+                    rubricas["salario_liquido"] = liquido
+                    return ValoresFonte(liquido + descontos, descontos, liquido, resposta.url, rubricas)
+        raise NaoLocalizado("matrícula não encontrada pela busca por nome")
+
+    def armazenado(self, item):
+        for r in self._arquivo_bruto(item, "tce_sp"):
+            if r.get("matricula") == str(item.matricula):
+                rubricas = {p["descricao"]: valor_br(p["valor"]) for p in r["proventos"] + r["descontos"]}
+                rubricas["salario_liquido"] = valor_br(r["salario_liquido"])
+                return rubricas
+        return {}
+
+
+class FonteSC(Fonte):
+    """Contracheque externo do TCE-SC: lista filtrada por nome + detalhe JSON da folha."""
+
+    estado = "SC"
+    URL_LISTA = "https://servicos.tcesc.tc.br/contracheque_externo/index.php"
+    URL_DETALHE = "https://servicos.tcesc.tc.br/contracheque_externo/folha-individual.php"
+    CATEGORIAS = {"ATIVO": "1,3,6,8,9,11,13,16,17,19", "INATIVO": "2,4,10,15,18", "PENSIONISTA": "51,52", "ESTAGIARIO": "5,12"}
+    limitacao = "Desde nov/2026 a lista não oferece mais a folha 5 (13º); folhas 1, 7 (estagiários) e 90 (pensionistas) seguem consultáveis."
+
+    def __init__(self):
+        super().__init__()
+        self.session.headers["Referer"] = self.URL_LISTA
+
+    def _ordem_categorias(self, situacao):
+        primeiro = {"Ativo": "ATIVO", "Estagiario": "ESTAGIARIO"}.get(situacao, "INATIVO")
+        return [primeiro] + [c for c in self.CATEGORIAS if c != primeiro]
+
+    def consultar(self, item):
+        numero_folha = item.folha.replace("FOLHA ", "")
+        alvo = f"{item.matricula}##{int(item.mes)}##{int(item.ano)}##{numero_folha}"
+        ids_da_matricula = []
+        for categoria in self._ordem_categorias(item.situacao):
+            carga = {"mes": f"{int(item.mes):02d}", "ano": str(int(item.ano)), "categorias_string": self.CATEGORIAS[categoria],
+                     "nome": item.nome}
+            corpo = BeautifulSoup(self._requisitar("POST", self.URL_LISTA, data=carga).text, "html.parser").find("tbody", id="tabelaFolhasBody")
+            ids = [tr.get("data-id-servidor") for tr in corpo.find_all("tr")] if corpo else []
+            ids_da_matricula += [i for i in ids if i.startswith(f"{item.matricula}##")]
+            if alvo in ids:
+                break
+        else:
+            raise NaoLocalizado(f"folha {numero_folha} não listada" + (f" (portal lista {ids_da_matricula})" if ids_da_matricula else ""))
+        d = self._requisitar("POST", self.URL_DETALHE, json={"servidorId": alvo}).json()
+        item_ = lambda i: (i["descricao"], i["valor"]) if isinstance(i, dict) else (i[0], i[1])
+        rubricas = {f"P:{k}": valor_br(v) for k, v in map(item_, d.get("proventos", []))}
+        rubricas.update({f"D:{k}": valor_br(v) for k, v in map(item_, d.get("descontos", []))})
+        return ValoresFonte(valor_br(d["totalProventos"]), valor_br(d["totalDescontos"]), valor_br(d["salarioLiquido"]),
+                            f"servidorId={alvo}", rubricas)
+
+    def armazenado(self, item):
+        numero_folha = item.folha.replace("FOLHA ", "")
+        alvo = f"{item.matricula}##{int(item.mes)}##{int(item.ano)}##{numero_folha}"
+        for r in self._arquivo_bruto(item, "tce_sc"):
+            if r.get("ID_Servidor_Completo") == alvo and r.get("Detalhes_Remuneracao"):
+                d = r["Detalhes_Remuneracao"]
+                rubricas = {f"P:{p['descricao']}": valor_br(p["valor"]) for p in d.get("proventos", [])}
+                rubricas.update({f"D:{p['descricao']}": valor_br(p["valor"]) for p in d.get("descontos", [])})
+                return rubricas
+        return {}
+
+
+class FonteES(Fonte):
+    """Detalhe do servidor no módulo RH do Acesso Identificado do TCE-ES (todo o histórico em JSON)."""
+
+    estado = "ES"
+    URL = "https://acessoidentificado.tcees.tc.br/Rh/Servidores/RecuperarDados"
+
+    def __init__(self):
+        super().__init__()
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        self.session.headers.update({"X-Requested-With": "XMLHttpRequest",
+                                     "Referer": "https://acessoidentificado.tcees.tc.br/rh/Servidores/"})
+
+    def consultar(self, item):
+        params = {"matricula": item.matricula, "mes": int(item.mes), "ano": int(item.ano)}
+        sopa = BeautifulSoup(self._requisitar("GET", self.URL, params=params, verify=False).text, "html.parser")
+        rubricas, creditos, descontos, achou = {}, 0.0, 0.0, False
+        for campo in sopa.find_all("input", id=re.compile(r"^conteudo-table-")):
+            desconto = campo["id"].endswith("Desconto")
+            for ev in json.loads(campo.get("value") or "[]"):
+                if (ev.get("MesReferencia"), ev.get("AnoReferencia")) != (int(item.mes), int(item.ano)):
+                    continue
+                achou = True
+                chave = f"{'D' if desconto else 'C'}:{ev['DescricaoEvento']}"
+                rubricas[chave] = round(rubricas.get(chave, 0.0) + ev["ValorEvento"], 2)
+                if desconto:
+                    descontos += abs(ev["ValorEvento"])
+                else:
+                    creditos += ev["ValorEvento"]
+        if not achou:
+            raise NaoLocalizado("sem lançamentos na competência")
+        return ValoresFonte(creditos, descontos, creditos - descontos, f"RecuperarDados?matricula={item.matricula}", rubricas)
+
+    def armazenado(self, item):
+        for r in self._arquivo_bruto(item, "tce_es"):
+            if str(r.get("matricula")) == str(item.matricula):
+                rubricas = {}
+                for tipo, prefixo in (("creditos", "C"), ("descontos", "D")):
+                    for ev in r["financeiro"][tipo]:
+                        chave = f"{prefixo}:{ev['descricao']}"
+                        rubricas[chave] = round(rubricas.get(chave, 0.0) + valor_br(ev["valor"]), 2)
+                return rubricas
+        return {}
+
+
+class FonteRJ(Fonte):
+    """Portal ASP.NET do TCE-RJ: abre o modal do servidor e pesquisa o mês (Total Bruto/Descontos/Liquido)."""
+
+    estado = "RJ"
+    URL_PORTAL = "https://www.tcerj.tc.br/portlet-portaltransparencia/"
+    limitacao = "O portal publica até a competência 12/2023."
+
+    def __init__(self):
+        super().__init__()
+        self._base = None
+
+    def _sessao(self, renovar=False):
+        if self._base is None or renovar:
+            r = self._requisitar("GET", self.URL_PORTAL)
+            m = re.match(r"(https?://[^/]*/portlet-portaltransparencia/\(S\([^)]+\)\)/)", r.url)
+            if not m:
+                raise FonteIndisponivel("token de sessão não encontrado")
+            self._base = m.group(1)
+        return self._base
+
+    def consultar(self, item):
+        rotulo = f"{int(item.mes):02d} - {int(item.ano)}"
+        for renovar in (False, True):
+            base = self._sessao(renovar)
+            modal = self.session.get(base + f"Home/Visualizar?matricula={item.matricula}", timeout=60)
+            if modal.status_code == 404:
+                continue
+            select = BeautifulSoup(modal.text, "html.parser").find("select", {"id": "myselect"})
+            meses = [o.get_text(strip=True) for o in select.find_all("option")] if select else []
+            if rotulo not in meses:
+                raise NaoLocalizado(f"competência ausente do seletor ({len(meses)} meses disponíveis)")
+            r = self._requisitar("POST", base + "Home/Pesquisar?Length=4", data={"Funcionario.Matricula": item.matricula, "Ano": rotulo},
+                                 headers={"X-Requested-With": "XMLHttpRequest"})
+            spans = [s.get_text(strip=True) for s in BeautifulSoup(r.text, "html.parser").find_all("span")]
+            dados = {spans[i]: valor_br(spans[i + 1]) for i in range(len(spans) - 1) if spans[i + 1].startswith("R$") and spans[i]}
+            if "Total Bruto" not in dados:
+                raise NaoLocalizado("pesquisa sem Total Bruto")
+            return ValoresFonte(dados["Total Bruto"], abs(dados.get("Total Descontos", 0.0)), dados.get("Total Liquido", 0.0),
+                                f"Visualizar?matricula={item.matricula} / {rotulo}", dados)
+        raise FonteIndisponivel("sessão expirada duas vezes")
+
+    def armazenado(self, item):
+        rotulo = f"{int(item.mes):02d} - {int(item.ano)}"
+        for r in self._arquivo_bruto(item, "tce_rj"):
+            if r.get("matricula") == str(item.matricula) and r.get("mes_ano") == rotulo:
+                return {k: valor_br(v) for k, v in (r.get("remuneracao") or {}).items()}
+        return {}
+
+
+class FonteRS(Fonte):
+    """Informações Funcionais do TCE-RS (APEX 10202): detalhe com matrícula e período na URL."""
+
+    estado = "RS"
+    pausa_segundos = 1.0
+    BASE = "https://portal.tce.rs.gov.br/aplicprod/"
+    PAGINAS_DETALHE = (14, 15, 16, 10, 12, 13)   # efetivos, CCs, adidos, conselheiros, substitutos, MPC
+    CAMPOS = {"Remuneração Total Bruta": "remuneracao_bruta", "Parcelas Indenizatórias": "parcelas_indenizatorias",
+              "Abono de Permanência": "abono_permanencia", "Terço Constitucional de Férias": "terco_ferias",
+              "Gratificação Natalina": "gratificacao_natalina", "Descontos Legais": "descontos_legais",
+              "Total Líquido Após Descontos Legais": "liquido"}
+    limitacao = ("O app 10200 usado na coleta foi desativado; a consulta usa o app 10202. Membros, desde 08/2026, "
+                 "publicam o Contracheque Único Nacional, fora do recorte desta amostra.")
+
+    def consultar(self, item):
+        periodo = f"{int(item.ano)}{int(item.mes):02d}"
+        for pagina in self.PAGINAS_DETALHE:
+            url = f"{self.BASE}f?p=10202:{pagina}:::NO:RP,{pagina}:P{pagina}_MATRICULA,P{pagina}_PERIODO:{item.matricula},{periodo}"
+            sopa = BeautifulSoup(self._requisitar("GET", url).text, "html.parser")
+            pares = {dt.get_text(" ", strip=True): (dt.find_next_sibling("dd").get_text(" ", strip=True) if dt.find_next_sibling("dd") else "")
+                     for dt in sopa.select("dl dt")}
+            if "Remuneração Total Bruta" not in pares:
+                continue
+            eco = sopa.find(id=f"P{pagina}_PERIODO_TXT")
+            if not eco or eco.get("value") != f"{int(item.mes):02d}/{int(item.ano)}":
+                raise NaoLocalizado(f"portal devolveu o período {eco.get('value') if eco else None}")
+            v = {campo: valor_br(pares.get(rotulo)) for rotulo, campo in self.CAMPOS.items()}
+            bruto = sum(v[c] for c in ("remuneracao_bruta", "parcelas_indenizatorias", "abono_permanencia",
+                                       "terco_ferias", "gratificacao_natalina"))
+            return ValoresFonte(bruto, abs(v["descontos_legais"]), v["liquido"], url.replace(self.BASE, ""), v)
+        raise NaoLocalizado("matrícula sem detalhe financeiro em nenhuma categoria")
+
+    def armazenado(self, item):
+        mes_ano = f"{int(item.mes):02d}/{int(item.ano)}"
+        for r in self._arquivo_bruto(item, "tce_rs"):
+            if str(r.get("matricula")) == str(item.matricula) and r.get("mes_ano") == mes_ano:
+                return {c: valor_br(r.get(c)) for c in self.CAMPOS.values()}
+        return {}
+
+
+FONTES = {f.estado: f for f in (FonteES, FonteMG, FontePR, FonteRJ, FonteRS, FonteSC, FonteSP)}
+
+
+# ----------------------------------------------------------------------
+# Comparação e execução
+# ----------------------------------------------------------------------
+
+class Comparador:
+    """Compara normalizado x fonte e explica divergências pela diferença de rubricas."""
+
+    CAMPOS = (("bruto", "salario_bruto"), ("descontos", "descontos"), ("liquido", "salario_liquido"))
+
+    @staticmethod
+    def diferenca_rubricas(antes: dict, depois: dict) -> str:
+        partes = []
+        for chave in sorted(set(antes) | set(depois)):
+            a, d = antes.get(chave), depois.get(chave)
+            if a is None and d:
+                partes.append(f"+{chave} {d:.2f}")
+            elif d is None and a:
+                partes.append(f"-{chave} {a:.2f}")
+            elif a is not None and d is not None and abs(a - d) > 0.005:
+                partes.append(f"~{chave} {a:.2f}->{d:.2f}")
+        return "; ".join(partes)
+
+    def comparar(self, item, valores: ValoresFonte, armazenado: dict) -> dict:
+        difs = {nome: round(getattr(valores, nome) - float(getattr(item, coluna)), 2) for nome, coluna in self.CAMPOS}
+        divergentes = [n for n, d in difs.items() if abs(d) > TOLERANCIA]
+        diferenca = self.diferenca_rubricas(armazenado, valores.rubricas) if (divergentes and armazenado) else ""
+        return {"status": "diverge" if divergentes else "concorda", "campos_divergentes": ",".join(divergentes),
+                "dif_bruto": difs["bruto"], "dif_descontos": difs["descontos"], "dif_liquido": difs["liquido"],
+                "bruto_fonte": round(valores.bruto, 2), "descontos_fonte": round(valores.descontos, 2),
+                "liquido_fonte": round(valores.liquido, 2), "referencia": valores.referencia,
+                "diferenca_rubricas": diferenca, "causa": self.causa(item, divergentes, diferenca, armazenado)}
+
+    @staticmethod
+    def causa(item, divergentes, diferenca, armazenado) -> str:
+        if not divergentes:
+            return ""
+        if item.estado == "MG" and divergentes == ["liquido"]:
+            return "normalização recalcula o líquido (bruto − descontos); o CSV publica outro líquido"
+        if diferenca:
+            texto = sem_acento(diferenca)
+            if "diaria" in texto:
+                return "fonte republicada: passou a incluir diárias como crédito indenizatório"
+            return "fonte republicada com rubricas diferentes das coletadas"
+        if armazenado:
+            return "rubricas iguais às coletadas: regra de derivação da normalização difere do total publicado"
+        return "sem JSON bruto para comparar rubricas"
+
+
+class ValidacaoAmostral:
+    """Executa o plano: sorteia, consulta cada fonte, compara e grava o CSV e o resumo por tribunal."""
+
+    COLUNAS_SAIDA = ["estado", "ano", "mes", "matricula", "folha", "status", "campos_divergentes",
+                     "bruto_normalizado", "descontos_normalizado", "liquido_normalizado",
+                     "bruto_fonte", "descontos_fonte", "liquido_fonte", "dif_bruto", "dif_descontos", "dif_liquido",
+                     "causa", "diferenca_rubricas", "referencia", "consultado_em"]
+
+    def __init__(self, estados, por_tribunal=None):
+        self.plano = PlanoAmostral()
+        self.estados = estados
+        self.n = por_tribunal or self.plano.n_por_tribunal
+        self.amostra = AmostraEstratificada()
+        self.comparador = Comparador()
+        self.resultados: list[dict] = []
+
+    def _validar_item(self, fonte: Fonte, item) -> dict:
+        base = {"estado": item.estado, "ano": int(item.ano), "mes": int(item.mes), "matricula": item.matricula,
+                "folha": item.folha, "bruto_normalizado": item.salario_bruto, "descontos_normalizado": item.descontos,
+                "liquido_normalizado": item.salario_liquido, "consultado_em": datetime.now().isoformat(timespec="seconds")}
+        try:
+            valores = fonte.consultar(item)
+        except FonteIndisponivel as e:
+            return {**base, "status": "fonte_indisponivel", "causa": str(e)}
+        except NaoLocalizado as e:
+            return {**base, "status": "nao_localizado", "causa": str(e)}
+        except Exception as e:  # erro de rede ou resposta inesperada: registrado, não interrompe a amostra
+            return {**base, "status": "erro_consulta", "causa": f"{type(e).__name__}: {e}"[:300]}
+        return {**base, **self.comparador.comparar(item, valores, fonte.armazenado(item))}
+
+    def executar(self):
+        print(self.plano.justificativa())
+        for estado in self.estados:
+            amostra = self.amostra.sortear(estado, self.n)
+            fonte = FONTES[estado]()
+            print(f"\n-- {estado}: {len(amostra)} itens de {self.amostra.populacao[estado]:,} folhas --")
+            for numero, item in enumerate(amostra.itertuples(index=False), start=1):
+                resultado = self._validar_item(fonte, item)
+                self.resultados.append(resultado)
+                print(f"  [{numero:>2}/{len(amostra)}] {item.ano}-{int(item.mes):02d} {item.matricula:<10} "
+                      f"{resultado['status']:<18} {resultado.get('campos_divergentes', '') or ''} {resultado.get('causa', '')[:90]}")
+
+    def resumo(self) -> list[dict]:
+        linhas, df = [], pd.DataFrame(self.resultados)
+        pesos = {e: self.amostra.populacao[e] for e in self.estados}
+        for estado in self.estados:
+            r = df[df["estado"] == estado]
+            verificaveis = r[r["status"].isin(["concorda", "diverge", "nao_localizado"])]
+            concordam = int((verificaveis["status"] == "concorda").sum())
+            n = len(verificaveis)
+            li, ls = proportion_confint(concordam, n, alpha=0.05, method="wilson") if n else (float("nan"),) * 2
+            linhas.append({
+                "estado": estado, "populacao_folhas": pesos[estado], "amostra": len(r), "verificaveis": n,
+                "concorda": concordam, "diverge": int((r["status"] == "diverge").sum()),
+                "nao_localizado": int((r["status"] == "nao_localizado").sum()),
+                "fonte_indisponivel": int((r["status"] == "fonte_indisponivel").sum()),
+                "erro_consulta": int((r["status"] == "erro_consulta").sum()),
+                "concordancia": round(concordam / n, 4) if n else None,
+                "ic95_inferior": round(li, 4) if n else None, "ic95_superior": round(ls, 4) if n else None,
+                "causas": " | ".join(f"{c} ({q})" for c, q in r.loc[r["status"] != "concorda", "causa"].value_counts().items()),
+                "limitacao_do_portal": FONTES[estado].limitacao,
+            })
+        validos = [l for l in linhas if l["verificaveis"]]
+        if validos:
+            total = sum(pesos[l["estado"]] for l in validos)
+            ponderada = sum(l["concordancia"] * pesos[l["estado"]] for l in validos) / total
+            linhas.append({"estado": "TOTAL (ponderado pela população)", "populacao_folhas": total,
+                           "amostra": sum(l["amostra"] for l in linhas), "verificaveis": sum(l["verificaveis"] for l in validos),
+                           "concorda": sum(l["concorda"] for l in validos), "concordancia": round(ponderada, 4),
+                           "causas": self.plano.justificativa()})
+        return linhas
+
+    def gravar(self, saida: Path, saida_resumo: Path):
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        with open(saida, "w", encoding="utf-8-sig", newline="") as f:
+            escritor = csv.DictWriter(f, fieldnames=self.COLUNAS_SAIDA, delimiter=";", extrasaction="ignore")
+            escritor.writeheader()
+            escritor.writerows(self.resultados)
+        resumo = self.resumo()
+        with open(saida_resumo, "w", encoding="utf-8-sig", newline="") as f:
+            escritor = csv.DictWriter(f, fieldnames=list(resumo[0]), delimiter=";")
+            escritor.writeheader()
+            escritor.writerows(resumo)
+        print(f"\nResultados: {saida}\nResumo:     {saida_resumo}")
+        for linha in resumo:
+            print(f"  {linha['estado']:<34} concordância {linha.get('concordancia')}  "
+                  f"(IC95% {linha.get('ic95_inferior')}–{linha.get('ic95_superior')})  "
+                  f"verificáveis {linha.get('verificaveis')}/{linha.get('amostra')}")
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
+    parser = argparse.ArgumentParser(description="Validação amostral contra as fontes originais (objetivo h).")
+    parser.add_argument("--estados", default=",".join(ESTADOS), help="Ex.: SP,RS (padrão: todos).")
+    parser.add_argument("--por-tribunal", type=int, help="Sobrepõe o n calculado (só para rodadas de teste).")
+    parser.add_argument("--saida", type=Path, default=SAIDA)
+    parser.add_argument("--saida-resumo", type=Path, default=SAIDA_RESUMO)
+    args = parser.parse_args()
+    validacao = ValidacaoAmostral([e.strip().upper() for e in args.estados.split(",")], args.por_tribunal)
+    validacao.executar()
+    validacao.gravar(args.saida, args.saida_resumo)
+
+
+if __name__ == "__main__":
+    main()
