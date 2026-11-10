@@ -5,6 +5,7 @@ from urllib.parse import urlparse, parse_qs
 import requests
 import urllib3
 import json
+import os
 import re
 
 
@@ -21,8 +22,19 @@ class ScraperES(RequestsScraper):
       - layout: cabeçalhos da lista e os três campos ocultos (JSON) do detalhe;
       - contagem: servidores na lista x servidores com lançamentos na competência;
       - competência: a coluna "Competência" da lista e a referência dos lançamentos batem com o mês pedido;
-      - campos obrigatórios: matrícula e nome;
-      - total: "Remuneração" exibida na lista = créditos − descontos do detalhe.
+      - campos obrigatórios: só a matrícula (nome ausente vira aviso; lançamento sem mês/ano de referência
+        também vira aviso, pois não há competência onde gravá-lo);
+      - total: "Remuneração" exibida na lista = créditos − descontos do detalhe;
+      - contagem por competência na coleta completa: registros gravados x servidores da lista filtrada
+        pelo mês (situação "Todos") cuja coluna "Competência" é o próprio mês.
+
+    Detalhe sem nenhum dos três campos ocultos não derruba mais a coleta: se a ficha do servidor está lá
+    (texto "Matrícula:"), é servidor sem lançamentos (ex.: posse e vacância no mesmo mês) e vira aviso;
+    só a ausência da ficha caracteriza mudança de layout.
+
+    Desde a migração o portal publica DIÁRIAS como crédito indenizatório. O coletor guarda a natureza de
+    cada lançamento ("CreditoRemuneratorio", "CreditoIndenizatorio", "Desconto") para que a normalização
+    possa separá-las; aqui nada é excluído.
     """
 
     URL_RAIZ = "https://acessoidentificado.tcees.tc.br"
@@ -39,6 +51,7 @@ class ScraperES(RequestsScraper):
         super().__init__("TCE-ES", pasta_saida or "Dados_ES")
         self.ano_limite = 2020
         self.competencia = competencia
+        # As três situações somam a opção "Todos" do portal (528 + 275 + 819 = 1.622 em nov/2026).
         self.situacoes = [("Ativo", "0"), ("Inativo", "1"), ("Exonerado", "2")]
         self.session.headers.update({"Origin": self.URL_RAIZ, "Referer": self.URL_LISTA + "/"})
         self.validador = ValidadorColeta("ES", pasta_logs)
@@ -68,11 +81,12 @@ class ScraperES(RequestsScraper):
             raise LayoutAlteradoError("Formulário do TCE-ES sem __RequestVerificationToken")
         return campo["value"]
 
-    def _listar(self, nome_situacao, id_situacao):
+    def _listar(self, nome_situacao, id_situacao, competencia=None):
+        competencia = competencia or self.competencia
         carga = {"NomeFiltro": "", "MatriculaFiltro": "", "IdSetorFiltro": "", "IdCargoOuFuncaoFiltro": "",
                  "IdcSituacaoEnum": id_situacao, "__RequestVerificationToken": self._token()}
-        if self.competencia:
-            carga.update({"MesFiltro": str(self.competencia[0]), "AnoFiltro": str(self.competencia[1])})
+        if competencia:
+            carga.update({"MesFiltro": str(competencia[0]), "AnoFiltro": str(competencia[1])})
         resposta = self.session.post(self.URL_LISTA, data=carga, verify=False, timeout=120)
         resposta.raise_for_status()
         sopa = BeautifulSoup(resposta.text, "html.parser")
@@ -96,13 +110,35 @@ class ScraperES(RequestsScraper):
                 "liquido_lista": self.limpar_numero_br(colunas[7].get_text(" ", strip=True)),
                 "situacao": nome_situacao,
             }
-            if self.validador.campos(f"{contexto} {servidor['nome']}", servidor, ("matricula", "nome")):
-                servidores.append(servidor)
+            if not self.validador.campos(f"{contexto} {servidor['nome']}", servidor, ("matricula",)):
+                continue
+            if not servidor["nome"]:
+                self.validador.ocorrencia("campo_descritivo_ausente",
+                                          {"contexto": f"{contexto} {servidor['matricula']}", "campos": ["nome"]})
+            servidores.append(servidor)
         return servidores
 
     # ------------------------------------------------------------------
     # Detalhe
     # ------------------------------------------------------------------
+
+    # A "situacao" vem da lista e é a ATUAL (o filtro de situação do portal não é histórico): quem era ativo em
+    # 2021 e se aposentou depois aparece como "Inativo" em todos os meses. As datas da ficha permitem à
+    # normalização derivar a situação na competência (vacância posterior ao mês = ainda ativo naquele mês).
+    _RE_FICHA = {
+        "vinculo":            re.compile(r"Vínculo:\s*(.+?)\s+Situação:"),
+        "situacao_ficha":     re.compile(r"Situação:\s*(\S+)"),
+        "entrada_exercicio":  re.compile(r"Entrada em exercício:\s*(\d{2}/\d{2}/\d{4})"),
+        "vacancia":           re.compile(r"Vacância:\s*(\d{2}/\d{2}/\d{4})"),
+    }
+
+    def _ficha(self, texto):
+        """Atributos do cabeçalho do detalhe: vínculo, situação atual e datas de exercício e vacância."""
+        ficha = {}
+        for campo, regex in self._RE_FICHA.items():
+            m = regex.search(texto)
+            ficha[campo] = m.group(1) if m else None
+        return ficha
 
     def _historico(self, url_relativa):
         """Lançamentos do servidor (todo o histórico), separados em créditos e descontos."""
@@ -111,10 +147,17 @@ class ScraperES(RequestsScraper):
         resposta.raise_for_status()
         sopa = BeautifulSoup(resposta.text, "html.parser")
         campos = {c.get("id"): c.get("value") for c in sopa.find_all("input") if c.get("id") in self.CAMPOS_DETALHE}
-        # Cada campo só aparece se o servidor tem lançamentos daquela natureza; nenhum deles = layout mudou.
+        texto = " ".join(sopa.get_text(" ").split())
+        lancamentos = {"creditos": [], "descontos": [], "ficha": self._ficha(texto)}
+        # Cada campo só aparece se o servidor tem lançamentos daquela natureza.
         if not campos:
-            self.validador.layout(f"detalhe {url_relativa}", list(self.CAMPOS_DETALHE), [])
-        lancamentos = {"creditos": [], "descontos": []}
+            if "Matrícula:" in texto:
+                self.validador.ocorrencia("servidor_sem_lancamentos", {"contexto": url_relativa})
+            elif "não encontrado" in texto:
+                self.validador.ocorrencia("servidor_nao_encontrado_no_detalhe", {"contexto": url_relativa})
+            else:
+                self.validador.layout(f"detalhe {url_relativa}", list(self.CAMPOS_DETALHE), [])
+            return lancamentos
         for campo, valor in campos.items():
             natureza = campo.rsplit("-", 1)[-1]
             for item in json.loads(valor or "[]"):
@@ -124,11 +167,16 @@ class ScraperES(RequestsScraper):
     def _registros_mensais(self, lancamentos, servidor):
         """Agrupa os lançamentos por competência no formato já consumido pela normalização."""
         info_base = {k: servidor[k] for k in ("matricula", "nome", "cargo", "lotacao", "situacao")}
+        info_base.update(lancamentos.get("ficha") or {})
         mapa = {}
-        for tipo, itens in lancamentos.items():
-            for item in itens:
+        for tipo in ("creditos", "descontos"):
+            for item in lancamentos[tipo]:
                 ano, mes = item.get("AnoReferencia"), item.get("MesReferencia")
-                if not ano or int(ano) < self.ano_limite:
+                if not ano or not mes:
+                    self.validador.ocorrencia("lancamento_sem_competencia",
+                                              {"matricula": servidor["matricula"], "item": item})
+                    continue
+                if int(ano) < self.ano_limite:
                     continue
                 if self.competencia and (int(mes), int(ano)) != tuple(self.competencia):
                     continue
@@ -225,6 +273,32 @@ class ScraperES(RequestsScraper):
         self.log("Salvando buffer final e atualizando progresso...")
         self._salvar_buffer(buffer_por_mes)
         self._save_progress({'processed_matriculas': list(processed_matriculas)})
+        if not self.competencia:
+            self._conferir_contagens_mensais()
+
+    def _conferir_contagens_mensais(self):
+        """
+        Na coleta completa a lista não é filtrada por mês, então a contagem é conferida no fim: para cada
+        arquivo gravado, a lista do portal filtrada pelo mês (situação "Todos") dá quantos servidores têm
+        aquela competência na coluna "Competência"; o número de registros gravados no mês deve bater.
+        """
+        for nome in sorted(os.listdir(self.output_folder)):
+            m = re.fullmatch(r"tce_es_(\d{2})_(\d{4})\.json", nome)
+            if not m:
+                continue
+            mes, ano = int(m.group(1)), int(m.group(2))
+            with open(os.path.join(self.output_folder, nome), encoding="utf-8") as f:
+                gravados = len(json.load(f))
+            try:
+                lista = self._listar("Todos", "", (mes, ano))
+            except LayoutAlteradoError:
+                raise
+            except Exception as e:
+                self.validador.ocorrencia("lista_indisponivel", {"contexto": f"contagem {mes:02d}/{ano}", "erro": str(e)})
+                continue
+            informada = sum(1 for s in lista if s["competencia_lista"] == (mes, ano))
+            ok = self.validador.contagem(f"{mes:02d}/{ano} Todos", informada, gravados)
+            self.log(f"Contagem {mes:02d}/{ano}: portal {informada}, gravados {gravados}{'' if ok else '  <-- DIVERGE'}")
 
 
 if __name__ == "__main__":

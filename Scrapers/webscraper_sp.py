@@ -3,6 +3,8 @@ from validacao_coleta import ValidadorColeta, LayoutAlteradoError
 from bs4 import BeautifulSoup
 from datetime import datetime
 from urllib.parse import urlparse, parse_qs
+import csv
+import io
 import requests
 import time
 
@@ -16,9 +18,17 @@ class ScraperSP(RequestsScraper):
       - contagem: páginas informadas pelo link "Última" x páginas lidas, e registros esperados
         (tamanho da página × páginas cheias + linhas da última) x registros gravados;
       - competência: as colunas Ano e Mês de cada linha batem com o mês pedido;
-      - campos obrigatórios: matrícula, nome e total líquido;
+      - contagem informada: linhas do CSV oficial do portal ("Download CSV", mesma consulta) x registros
+        gravados — fonte independente da paginação, que antes só permitia uma estimativa;
+      - campos obrigatórios: matrícula e total líquido (nome, cargo e lotação ausentes viram aviso);
       - totais: Total de Rendimentos = base + vantagens + outras verbas + redutor; e
         Total Líquido = rendimentos + descontos + verbas fora dos rendimentos (eventuais, abono, auxílios, férias, 13º).
+
+    Tabelas complementares: o portal publica, em abas separadas da mesma consulta, Indenizações (e PAI),
+    Licença Compensatória, ATS, PAE, PVTAC e GECJAO. Esses valores NÃO estão no Total Líquido da tabela
+    principal (ex.: 09/2026, servidor com R$ 24.059,81 de indenizações e líquido 0,00; membros com PVTAC,
+    GECJAO e licença compensatória à parte). Cada registro recebe "verbas_tabelas_complementares" com as
+    parcelas não nulas, lidas dos CSVs dessas abas; a decisão de somá-las ao bruto fica na normalização.
 
     A paginação do portal começa em page=0. Até nov/2026 o coletor começava em page=1 e perdia a primeira
     página (15 servidores) de cada combinação situação × identificação — a conferência de contagem foi o
@@ -33,7 +43,15 @@ class ScraperSP(RequestsScraper):
         "1/3 sobre Férias - Descontos", "13º Salário", "13º Salário - Abono de Permanência",
         "13º Salário - Descontos", "Total Líquido", "Cargo", "Lotação",
     ]
-    OBRIGATORIOS = ("matricula", "nome", "salario_liquido")
+    OBRIGATORIOS = ("matricula", "salario_liquido")
+    DESCRITIVOS = ("nome", "cargo", "lotacao")
+    MIN_COLUNAS = 20   # até "Total Líquido" (índice 19); Cargo e Lotação podem faltar sem perder valores
+    URL_CSV = URL_BASE + "/{tipo}/csv"
+    # nome do CSV de cada aba; "remuneracao" é a tabela principal
+    TABELAS_COMPLEMENTARES = ("indenizacao", "licenca_compensatoria", "ats", "pae", "pvtac", "gecjao")
+    # caminho da aba HTML de cada CSV (só "indenizacao" difere), usado quando o CSV vem vazio
+    ABAS_HTML = {"indenizacao": "indenizacoes"}
+    COLUNAS_ID_CSV = {"Ano", "Mes", "Matricula", "Nome", "Situacao", "Identificacao"}
 
     def __init__(self, pasta_saida=None, competencia=None, pasta_logs=None):
         super().__init__("TCE-SP", pasta_saida or "Dados_SP")
@@ -99,7 +117,7 @@ class ScraperSP(RequestsScraper):
         return {
             "matricula": td[2].text.strip(),
             "nome": td[3].text.strip(),
-            "cargo": td[20].text.strip(),
+            "cargo": td[20].text.strip() if len(td) > 20 else "",
             "lotacao": td[21].text.strip() if len(td) > 21 else "",
             "mes_ano": f"{mes:02d}/{ano_rotulo}",
             "tipo": nome_situacao,
@@ -112,10 +130,102 @@ class ScraperSP(RequestsScraper):
             "url_origem": url,
         }
 
+    @staticmethod
+    def _valor_br(texto):
+        """'24059.81' (CSV) → '24.059,81', o mesmo formato textual da tabela HTML."""
+        return f"{float(texto):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    def _csv(self, tipo, ano_id, mes, cod_situacao, cod_id):
+        """Linhas do CSV oficial de uma aba para a consulta; None se o download falhar três vezes."""
+        parametros = {"vencimentos_ano": ano_id, "Mes": mes, "Situacao": cod_situacao, "Nome": "",
+                      "Identificacao": cod_id, "page": "", "_format": "csv"}
+        for tentativa in range(3):
+            try:
+                resposta = self.session.get(self.URL_CSV.format(tipo=tipo), params=parametros, timeout=120)
+                resposta.raise_for_status()
+                time.sleep(0.2)
+                texto = resposta.content.decode("utf-8-sig")
+                return list(csv.DictReader(io.StringIO(texto), delimiter=";")) if texto.strip() else []
+            except Exception as e:
+                self.log(f"  CSV {tipo} indisponível (tentativa {tentativa + 1}): {e}")
+                time.sleep(30)
+        return None
+
+    def _linhas_html(self, tipo, ano_id, mes, cod_situacao, cod_id):
+        """
+        Mesma consulta lida da aba HTML, no formato das linhas do CSV (valores com ponto decimal). Usado porque
+        o "Download CSV" do portal vem vazio para Residentes-Bolsistas (09/2026: 3 linhas no HTML, 0 no CSV).
+        """
+        url = f"{self.url_base}/{self.ABAS_HTML.get(tipo, tipo)}"
+        linhas, pagina = [], 0
+        while True:
+            parametros = {"vencimentos_ano": ano_id, "Mes": mes, "Situacao": cod_situacao,
+                          "Nome": "", "Identificacao": cod_id, "page": pagina}
+            resposta = self.session.get(url, params=parametros, timeout=60)
+            resposta.raise_for_status()
+            sopa = BeautifulSoup(resposta.text, "html.parser")
+            tabela = sopa.find("table")
+            corpo = tabela.find("tbody") if tabela else None
+            trs = corpo.find_all("tr") if corpo else []
+            if not trs:
+                break
+            cabecalho = [th.get_text(" ", strip=True) for th in tabela.select("thead th")]
+            for tr in trs:
+                celulas = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                linha = {"Matricula": celulas[2] if len(celulas) > 2 else ""}
+                for coluna, valor in zip(cabecalho[5:], celulas[5:]):
+                    linha[coluna] = str(self.limpar_numero_br(valor))
+                linhas.append(linha)
+            if not sopa.find("a", {"rel": "next"}):
+                break
+            pagina += 1
+            time.sleep(0.1)
+        return linhas
+
+    def _anexar_complementares(self, contexto, registros, ano_id, mes, cod_situacao, cod_id, via_html=False):
+        """Acrescenta a cada registro as parcelas não nulas das abas complementares (ver docstring da classe)."""
+        por_matricula = {}
+        for r in registros:
+            por_matricula.setdefault(r["matricula"], r)
+        for tipo in self.TABELAS_COMPLEMENTARES:
+            linhas = None if via_html else self._csv(tipo, ano_id, mes, cod_situacao, cod_id)
+            if via_html or (linhas == [] and registros):
+                try:
+                    linhas = self._linhas_html(tipo, ano_id, mes, cod_situacao, cod_id)
+                except Exception as e:
+                    self.log(f"  Aba {tipo} (HTML) indisponível: {e}")
+                    linhas = None
+            if linhas is None:
+                self.validador.ocorrencia("tabela_complementar_indisponivel", {"contexto": contexto, "tabela": tipo},
+                                          descarte=True)
+                continue
+            for linha in linhas:
+                verbas = []
+                for coluna, valor in linha.items():
+                    if coluna is None or coluna in self.COLUNAS_ID_CSV:
+                        continue
+                    try:
+                        numero = float(valor or 0)
+                    except (TypeError, ValueError):
+                        self.validador.ocorrencia("valor_complementar_nao_interpretado",
+                                                  {"contexto": contexto, "tabela": tipo, "coluna": coluna, "valor": valor})
+                        continue
+                    if numero:
+                        verbas.append({"tabela": tipo, "descricao": coluna, "valor": self._valor_br(valor)})
+                if not verbas:
+                    continue
+                destino = por_matricula.get((linha.get("Matricula") or "").strip())
+                if destino is None:
+                    # Sem linha correspondente na tabela principal: o valor fica preservado no log.
+                    self.validador.ocorrencia("matricula_so_em_tabela_complementar",
+                                              {"contexto": contexto, "tabela": tipo, "linha": linha})
+                    continue
+                destino.setdefault("verbas_tabelas_complementares", []).extend(verbas)
+
     def _buscar_grupo(self, ano_rotulo, ano_id, mes, cod_situacao, nome_situacao, cod_id, nome_id):
         """Lê todas as páginas de uma combinação situação × identificação e confere a contagem."""
         contexto = f"{mes:02d}/{ano_rotulo} {nome_situacao}/{nome_id}"
-        registros, pagina, ultima, tamanho_pagina, linhas_esperadas, paginas_lidas = [], 0, None, None, 0, 0
+        registros, pagina, ultima, paginas_lidas = [], 0, None, 0
         while True:
             parametros = {"vencimentos_ano": ano_id, "Mes": mes, "Situacao": cod_situacao,
                           "Nome": "", "Identificacao": cod_id, "page": pagina}
@@ -138,13 +248,11 @@ class ScraperSP(RequestsScraper):
             if pagina == 0:
                 self.validador.layout(contexto, self.COLUNAS, [th.get_text(" ", strip=True) for th in tabela.select("thead th")], ordem=True)
                 ultima = self._ultima_pagina(sopa)
-                tamanho_pagina = len(linhas)
             paginas_lidas += 1
-            linhas_esperadas += len(linhas)
             for numero, tr in enumerate(linhas):
                 td = tr.find_all("td")
                 ctx_linha = f"{contexto} p{pagina} l{numero}"
-                if len(td) < len(self.COLUNAS):
+                if len(td) < self.MIN_COLUNAS:
                     self.validador.ocorrencia("linha_incompleta", {"contexto": ctx_linha, "colunas": len(td)}, descarte=True)
                     continue
                 encontrada = (int(td[1].text.strip() or 0), int(td[0].text.strip() or 0))
@@ -153,6 +261,10 @@ class ScraperSP(RequestsScraper):
                 registro = self._registro(td, ano_rotulo, mes, nome_situacao, nome_id, resposta.url)
                 if not self.validador.campos(ctx_linha, registro, self.OBRIGATORIOS):
                     continue
+                faltantes = [c for c in self.DESCRITIVOS if not registro.get(c)]
+                if faltantes:
+                    self.validador.ocorrencia("campo_descritivo_ausente",
+                                              {"contexto": f"{ctx_linha} mat {registro['matricula']}", "campos": faltantes})
                 self._conferir_totais(f"{ctx_linha} mat {registro['matricula']}", td)
                 registros.append(registro)
             if not sopa.find("a", {"rel": "next"}):
@@ -164,15 +276,24 @@ class ScraperSP(RequestsScraper):
             # Esperado pelo portal: páginas 0..ultima, todas cheias exceto a última.
             paginas_informadas = (ultima + 1) if ultima is not None else 1
             self.validador.contagem(f"{contexto} páginas", paginas_informadas, paginas_lidas)
-            if paginas_informadas == paginas_lidas:
-                esperado = tamanho_pagina * (paginas_informadas - 1) + (linhas_esperadas - tamanho_pagina * (paginas_lidas - 1))
-            else:
-                esperado = None
-            self.validador.contagem(f"{contexto} registros", esperado, len(registros))
             duplicadas = len(registros) - len({r["matricula"] for r in registros})
             if duplicadas:
                 self.validador.ocorrencia("matricula_repetida_no_grupo", {"contexto": contexto, "repeticoes": duplicadas})
-        self.log(f"  {contexto}: {len(registros)} registros em {paginas_lidas} página(s)")
+        # Contagem informada: o CSV oficial da mesma consulta. Também acusa grupo que a paginação HTML não
+        # devolveu (tabela vazia com CSV com linhas).
+        linhas_csv = self._csv("remuneracao", ano_id, mes, cod_situacao, cod_id)
+        csv_vazio = linhas_csv == [] and bool(registros)
+        if csv_vazio:
+            # Defeito do export do portal, não perda do coletor: a contagem fica "não informada".
+            self.validador.ocorrencia("csv_oficial_vazio", {"contexto": contexto, "linhas_html": len(registros)})
+        if linhas_csv is None or csv_vazio:
+            self.validador.contagem(f"{contexto} registros", None, len(registros))
+        elif linhas_csv or registros:
+            self.validador.contagem(f"{contexto} registros", len(linhas_csv), len(registros))
+        if registros or linhas_csv:
+            self._anexar_complementares(contexto, registros, ano_id, mes, cod_situacao, cod_id, via_html=csv_vazio)
+        n_csv = "?" if linhas_csv is None else len(linhas_csv)
+        self.log(f"  {contexto}: {len(registros)} registros em {paginas_lidas} página(s); CSV informa {n_csv}")
         return registros
 
     def _buscar_dados_mes(self, ano_rotulo, ano_id, mes):
