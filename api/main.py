@@ -70,6 +70,8 @@ def _to_servidor_out(row: dict) -> dict:
         "nome":               row.get("nome"),
         "cpf":                CPF_MASCARA,
         "cargo":              row.get("cargo"),
+        "cargo_padronizado":  row.get("cargo_padronizado"),
+        "grupo_cargo":        row.get("grupo_cargo"),
         "orgao":              row.get("lotacao"),
         "estado":             row.get("estado"),
         "salario_base":       row.get("salario_base"),
@@ -92,6 +94,8 @@ SORT_COLUMN_MAP = {
     "renda_total":         "rendimento_bruto",
     "nome":                "nome",
     "cargo":               "cargo",
+    "cargo_padronizado":   "cargo_padronizado",
+    "grupo_cargo":         "grupo_cargo",
     "estado":              "estado",
     "descontos":           "descontos",
     "beneficios":          "beneficios",
@@ -105,6 +109,8 @@ def listar_servidores(
     page_size:   Annotated[int, Query(ge=1, le=200)]                                                  = 25,
     nome:        Annotated[Optional[str], Query(description="Busca parcial no nome")]                 = None,
     cargo:       Annotated[Optional[str], Query(description="Busca parcial no cargo")]                = None,
+    cargo_padronizado: Annotated[Optional[str], Query(description="Cargo padronizado (nome exato)")] = None,
+    grupo_cargo: Annotated[Optional[str], Query(description="Grupo do cargo padronizado")]           = None,
     estado:      Annotated[Optional[str], Query(description="Sigla UF")]                              = None,
     competencia: Annotated[Optional[str], Query(description="Formato YYYY-MM")]                       = None,
     sort_by:     Annotated[Optional[str], Query(description="Campo de ordenaÃ§Ã£o")]                    = None,
@@ -122,6 +128,12 @@ def listar_servidores(
     if cargo:
         filters.append("cargo LIKE ?")
         params.append(f"%{cargo}%")
+    if cargo_padronizado:
+        filters.append("cargo_padronizado = ?")
+        params.append(cargo_padronizado)
+    if grupo_cargo:
+        filters.append("grupo_cargo = ?")
+        params.append(_validar_grupo(grupo_cargo))
     if competencia:
         ano, mes = _parse_competencia(competencia)
         filters.append("ano = ? AND mes = ?")
@@ -140,8 +152,8 @@ def listar_servidores(
 
     cur.execute(
         f"""
-        SELECT id, estado, matricula, nome, cargo, lotacao, situacao,
-               mes, ano, mes_ano,
+        SELECT id, estado, matricula, nome, cargo, cargo_padronizado, grupo_cargo,
+               lotacao, situacao, mes, ano, mes_ano,
                salario_base, beneficios, descontos,
                rendimento_bruto, salario_liquido
         FROM dbo.vw_remuneracao_mensal
@@ -184,7 +196,8 @@ def detalhe_servidor(servidor_id: str):
         raise HTTPException(status_code=404, detail="Servidor não encontrado")
     cur.execute(
         """
-        SELECT m.id, m.estado, m.matricula, m.nome, m.cargo, m.lotacao, m.situacao,
+        SELECT m.id, m.estado, m.matricula, m.nome, m.cargo, m.cargo_padronizado, m.grupo_cargo,
+               m.lotacao, m.situacao,
                m.mes, m.ano, m.mes_ano,
                m.salario_base, m.beneficios, m.descontos,
                m.rendimento_bruto, m.salario_liquido
@@ -396,6 +409,183 @@ def listar_cargos():
     return _rows_to_list(cur)
 
 
+# --- Cargos padronizados (objetivo f) ---------------------------------------
+# O texto do cargo muda de sentido entre tribunais ("Auditor" é conselheiro substituto no SC e em SP e
+# servidor técnico nos demais), por isso a equivalência é por tribunal + cargo (ref_cargo_padronizado).
+# As views já trazem cargo_padronizado e grupo_cargo; aqui só se agrega.
+# Estas rotas ficam antes de /cargos/{cargo}/resumo: o FastAPI casa as rotas na ordem de declaração.
+
+GRUPOS_CARGO = (
+    "membro", "controle_externo", "comissionado", "apoio", "cedido",
+    "inativo", "pensionista", "estagiario", "nao_informado",
+)
+
+# Sufixo do campo na resposta -> coluna da view. Usado para gerar media_<x> e mediana_<x>.
+METRICAS_CARGO = {
+    "bruta":        "rendimento_bruto",
+    "salario_base": "salario_base",
+    "beneficios":   "beneficios",
+    "liquida":      "salario_liquido",
+}
+
+
+def _validar_grupo(grupo: str) -> str:
+    grupo = grupo.strip().lower()
+    if grupo not in GRUPOS_CARGO:
+        raise HTTPException(status_code=400, detail=f"Grupo '{grupo}' inválido. Use: {', '.join(GRUPOS_CARGO)}")
+    return grupo
+
+
+def _float(valor) -> Optional[float]:
+    return None if valor is None else float(valor)
+
+
+class EstatisticasCargo:
+    """Média e mediana das métricas salariais de vw_remuneracao_mensal agrupadas por algumas colunas.
+
+    Médias e contagens saem de um GROUP BY; medianas, de PERCENTILE_CONT (que no SQL Server só existe
+    como função de janela). As duas consultas rodam separadas e se juntam em Python: juntá-las numa
+    CTE com JOIN faz o SQL Server calcular a view duas vezes (31 s contra ~4 s medidos no banco local).
+    """
+
+    def __init__(self, cur: pyodbc.Cursor, chaves: list[str], where: str, params: list):
+        self._cur = cur
+        self._chaves = chaves
+        self._where = where
+        self._params = params
+
+    def _medias(self) -> list[dict]:
+        chaves = ", ".join(self._chaves)
+        medias = ",\n".join(f"AVG({col}) AS media_{nome}" for nome, col in METRICAS_CARGO.items())
+        self._cur.execute(
+            f"""
+            SELECT {chaves},
+                   COUNT(*)                  AS total_registros,
+                   COUNT(DISTINCT matricula) AS total_servidores,
+                   {medias}
+            FROM dbo.vw_remuneracao_mensal
+            {self._where}
+            GROUP BY {chaves}
+            """,
+            *self._params,
+        )
+        return _rows_to_list(self._cur)
+
+    def _medianas(self) -> dict[tuple, dict]:
+        chaves = ", ".join(self._chaves)
+        medianas = ",\n".join(
+            f"PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY {col}) OVER (PARTITION BY {chaves}) AS mediana_{nome}"
+            for nome, col in METRICAS_CARGO.items()
+        )
+        self._cur.execute(
+            f"""
+            SELECT DISTINCT {chaves},
+                   {medianas}
+            FROM dbo.vw_remuneracao_mensal
+            {self._where}
+            """,
+            *self._params,
+        )
+        return {tuple(r[c] for c in self._chaves): r for r in _rows_to_list(self._cur)}
+
+    def calcular(self) -> list[dict]:
+        medianas = self._medianas()
+        linhas = []
+        for linha in self._medias():
+            mediana = medianas.get(tuple(linha[c] for c in self._chaves), {})
+            for nome in METRICAS_CARGO:
+                linha[f"media_{nome}"] = _float(linha[f"media_{nome}"])
+                linha[f"mediana_{nome}"] = _float(mediana.get(f"mediana_{nome}"))
+            linhas.append(linha)
+        return linhas
+
+
+@app.get("/cargos/padronizados", summary="Lista os cargos padronizados e seus grupos")
+def listar_cargos_padronizados():
+    conn = get_conn()
+    cur  = conn.cursor()
+    cur.execute("SELECT nome AS cargo_padronizado, grupo AS grupo_cargo FROM dbo.dim_cargo_padronizado")
+    linhas = _rows_to_list(cur)
+    ordem = {g: i for i, g in enumerate(GRUPOS_CARGO)}
+    return sorted(linhas, key=lambda r: (ordem.get(r["grupo_cargo"], len(ordem)), r["cargo_padronizado"]))
+
+
+@app.get("/cargos/padronizados/resumo", summary="Resumo salarial por cargo padronizado")
+def resumo_cargos_padronizados(
+    estado:      Annotated[Optional[str], Query(description="Sigla UF")]                 = None,
+    grupo_cargo: Annotated[Optional[str], Query(description="Grupo do cargo padronizado")] = None,
+    ano:         Annotated[Optional[int], Query(ge=2000, le=2100)]                       = None,
+):
+    filters: list[str] = []
+    params:  list      = []
+    if estado:
+        filters.append("m.estado = ?")
+        params.append(estado.upper())
+    if grupo_cargo:
+        filters.append("cp.grupo = ?")
+        params.append(_validar_grupo(grupo_cargo))
+    if ano:
+        filters.append("m.ano = ?")
+        params.append(ano)
+    where = ("WHERE " + " AND ".join(filters)) if filters else ""
+
+    conn = get_conn()
+    cur  = conn.cursor()
+    # O grupo vem da dimensão (um por cargo padronizado), não da view: lá nome e grupo são MAX()
+    # independentes e, para quem tem folhas de cargos diferentes no mês, podem vir de linhas distintas.
+    cur.execute(
+        f"""
+        SELECT
+            m.cargo_padronizado                                    AS cargo_padronizado,
+            cp.grupo                                               AS grupo_cargo,
+            COUNT(DISTINCT m.estado)                               AS total_tribunais,
+            COUNT(DISTINCT CONCAT(m.estado, '|', m.matricula))     AS total_servidores,
+            COUNT(*)                                               AS total_registros,
+            AVG(m.rendimento_bruto)                                AS media_bruta,
+            AVG(m.salario_base)                                    AS media_salario_base,
+            AVG(m.salario_liquido)                                 AS media_liquida,
+            AVG(m.descontos)                                       AS media_descontos,
+            AVG(m.beneficios)                                      AS media_beneficios
+        FROM dbo.vw_remuneracao_mensal m
+        JOIN dbo.dim_cargo_padronizado cp ON cp.nome = m.cargo_padronizado
+        {where}
+        GROUP BY m.cargo_padronizado, cp.grupo
+        ORDER BY AVG(m.rendimento_bruto) DESC
+        """,
+        *params,
+    )
+    return _rows_to_list(cur)
+
+
+@app.get(
+    "/cargos/padronizados/{cargo_padronizado}/estados/resumo",
+    summary="Compara um cargo padronizado entre tribunais, por ano (média e mediana)",
+)
+def comparar_cargo_padronizado(
+    cargo_padronizado: str = Path(...),
+    ano:    Annotated[Optional[int], Query(ge=2000, le=2100)] = None,
+    estado: Annotated[Optional[str], Query(description="Sigla UF")] = None,
+):
+    nome = unquote(cargo_padronizado)
+    conn = get_conn()
+    cur  = conn.cursor()
+    cur.execute("SELECT grupo FROM dbo.dim_cargo_padronizado WHERE nome = ?", nome)
+    if not cur.fetchone():
+        raise HTTPException(status_code=404, detail=f"Cargo padronizado '{nome}' não encontrado.")
+
+    filters = ["cargo_padronizado = ?"]
+    params: list = [nome]
+    if ano:
+        filters.append("ano = ?")
+        params.append(ano)
+    if estado:
+        filters.append("estado = ?")
+        params.append(estado.upper())
+
+    linhas = EstatisticasCargo(cur, ["estado", "ano"], "WHERE " + " AND ".join(filters), params).calcular()
+    return sorted(linhas, key=lambda r: (r["ano"], r["estado"]))
+
+
 @app.get("/cargos/resumo", summary="Resumo salarial por cargo")
 def resumo_cargos():
     conn = get_conn()
@@ -549,7 +739,7 @@ def ranking(
     cur   = conn.cursor()
     cur.execute(
         f"""
-        SELECT TOP (?) nome, cargo, estado, mes_ano,
+        SELECT TOP (?) nome, cargo, cargo_padronizado, grupo_cargo, estado, mes_ano,
                salario_base, beneficios, descontos,
                rendimento_bruto, salario_liquido
         FROM dbo.vw_remuneracao_mensal
