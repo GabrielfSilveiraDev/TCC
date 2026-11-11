@@ -1,0 +1,12 @@
+evento;tribunal;cargo_antigo;cargo_novo;norma;dispositivo;vigencia;referencia_bib;situacao
+MG-1;MG;Analista De Controle Externo;Auditor De Controle Externo;Lei 25.557/2025;arts. 1º e 2º;2025-10-23;minasgerais2025lei25557;confirmada
+RS-1;RS;Auditor Público Externo;Auditor De Controle Externo;Lei 15.938/2023;art. 1º, I e II, e art. 26-A;2023-01-01;riograndedosul2023lei15938;confirmada
+PR-1;PR;Analista De Controle;Auditor De Controle Externo;Lei 20.769/2021;arts. 1º a 10;2021-11-05;parana2021lei20769;confirmada
+PR-2;PR;Auditor;Conselheiro Substituto;LC 264/2024;art. 2º;2024-04-09;parana2024lc264;confirmada
+SP-1;SP;Agente De Fiscalizacao;Auditor De Controle Externo;LC 1.408/2024;art. 8º e Anexo II;2024-09-05;saopaulo2024lc1408;confirmada
+SP-1;SP;Agente Fiscalizacao Administ.;Auditor Contr Externo - Admin;LC 1.408/2024;art. 8º e Anexo II;2024-09-05;saopaulo2024lc1408;confirmada
+SP-1;SP;Agente De Fiscalizacao - Ti;Auditor Controle Externo - Ti;LC 1.408/2024;art. 8º e Anexo II;2024-09-05;saopaulo2024lc1408;confirmada
+SP-2;SP;Auditor Do Tribunal De Contas;Conselheiro Substituto Auditor;LC 1.408/2024;art. 9º;2024-09-05;saopaulo2024lc1408;confirmada
+SP-3;SP;Auxiliar Tecnico Fiscalizacao;Tecnico De Controle Externo;LC 1.422/2025;art. 1º e Anexo I;2025-05-28;saopaulo2025lc1422;confirmada
+SP-3;SP;Aux. Tecnico Fiscalizacao - Ti;Tecnico Controle Externo-Ti;LC 1.422/2025;art. 1º e Anexo I;2025-05-28;saopaulo2025lc1422;confirmada
+SC-1;SC;Auditor;Conselheiro-Substituto;;;;;não localizada

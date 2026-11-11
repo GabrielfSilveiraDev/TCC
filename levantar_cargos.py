@@ -152,20 +152,36 @@ class LevantamentoCargos:
     def ler_estado(self, estado):
         registros = json.loads((self.pasta / f"remuneracoes_{estado.lower()}.json").read_text(encoding="utf-8"))
         cargos, historico = {}, defaultdict(list)
+        ordem_folha = self.ordem_das_folhas(registros)
         for r in registros:
             original = r.get("cargo") or ""
             cargos.setdefault(original, Cargo(estado, original)).registrar(r)
-            historico[r.get("matricula")].append(((r["ano"], r["mes"]), original))
+            historico[r.get("matricula")].append((r["ano"], r["mes"], ordem_folha[r.get("folha") or ""], original))
         self._registrar_transicoes(cargos, historico)
         return list(cargos.values()), len(registros)
 
     @staticmethod
+    def ordem_das_folhas(registros):
+        """
+        Posição de cada folha dentro do mês: a principal (a mais frequente do tribunal, como "TIPO 1" em MG ou
+        "FOLHA 1" em SC) vem primeiro; empate pelo nome. Sem isso, duas folhas no mesmo mês ficavam na ordem
+        alfabética do cargo e geravam trocas falsas, como "Aposentado -> Auditor" em MG ("TIPO 1" e "TIPO 2").
+        """
+        frequencia = Counter(r.get("folha") or "" for r in registros)
+        return {folha: i for i, (folha, _) in enumerate(sorted(frequencia.items(), key=lambda f: (-f[1], f[0])))}
+
+    @staticmethod
     def _registrar_transicoes(cargos, historico):
-        """Conta, por matrícula, a troca de cargo base entre competências consecutivas (nos dois sentidos)."""
-        for linha in historico.values():
-            linha.sort()
+        """
+        Conta, por matrícula, a troca de cargo base entre registros consecutivos (nos dois sentidos). Cada
+        registro é (ano, mês, ordem da folha, cargo); a linha é ordenada por competência e, dentro do mês,
+        pela folha principal primeiro, e cargos repetidos em seguida são colapsados antes de comparar.
+        """
+        for registros in historico.values():
+            registros.sort()
+            linha = [cargo for i, (*_, cargo) in enumerate(registros) if i == 0 or cargo != registros[i - 1][-1]]
             vistos = set()
-            for (_, de), (_, para) in zip(linha, linha[1:]):
+            for de, para in zip(linha, linha[1:]):
                 base_de, base_para = DecompositorCargo.decompor(de).base, DecompositorCargo.decompor(para).base
                 if base_de != base_para and (de, para) not in vistos:
                     vistos.add((de, para))
