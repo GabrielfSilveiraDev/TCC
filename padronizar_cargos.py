@@ -21,13 +21,22 @@ A decisão segue duas etapas, como no dicionário de rubricas:
        nome e regra não resolvem, e a unanimidade não protegeu contra erros visíveis nas evidências
        (ex.: salário de comissionado classificado como membro). A concordância vai na coluna própria.
 Cada execução do LLM é gravada lote a lote e continua de onde parou se for interrompida.
+    3. decisões humanas — referencia/cargos_decisoes_humanas.csv, editado à mão, prevalece sobre regra e LLM
+       (fonte "humano", valor previsto no schema). O mapeamento é regravado do zero a cada execução; sem
+       essa camada, uma correção feita direto no CSV de saída se perderia na próxima rodada.
 
 Uso:
     python padronizar_cargos.py [--modelo gemini-3.5-flash-lite] [--execucoes 3] [--sem-llm]
+                                [--regerar-amostra] [--lista-revisao]
+Lê:
+    referencia/cargos_decisoes_humanas.csv                          — correções do autor (versionado)
 Gera:
     referencia/cargos_padronizados.csv                              — mapeamento completo (versionado)
     ../TCC Textos/Classificacao LLM cargos <modelo> exec<n> TCC2.json — respostas e custo do LLM
-    ../TCC Textos/Amostra cargos para conferencia TCC2.csv          — amostra estratificada, às cegas
+    ../TCC Textos/Amostra cargos para conferencia TCC2.csv          — amostra estratificada, às cegas (só se
+                                                                      ainda não existir ou com --regerar-amostra)
+    ../TCC Textos/Cargos a revisar TCC2.csv                         — com --lista-revisao: cargos de LLM e de
+                                                                      regra a revisar fora da amostra
 """
 
 import argparse
@@ -49,6 +58,8 @@ from levantar_cargos import ESTADOS, Cargo, LevantamentoCargos, sem_acento
 TEXTOS_DIR = Path(__file__).parent.parent / "TCC Textos"
 SAIDA = Path(__file__).parent / "referencia" / "cargos_padronizados.csv"
 AMOSTRA = TEXTOS_DIR / "Amostra cargos para conferencia TCC2.csv"
+DECISOES = Path(__file__).parent / "referencia" / "cargos_decisoes_humanas.csv"
+LISTA_REVISAO = TEXTOS_DIR / "Cargos a revisar TCC2.csv"
 MODELO_PADRAO = "gemini-3.5-flash-lite"
 TAMANHO_LOTE = 25
 
@@ -366,15 +377,57 @@ class VotacaoCargos:
         return vencedor, f"{n}/{len(self.execucoes)}", motivo
 
 
+class DecisoesHumanas:
+    """
+    Correções do autor, lidas de um CSV versionado (estado; cargo_original; cargo_padronizado; motivo; data).
+
+    A chave é a de ExecucaoLLM.chave, com os espaços colapsados nos dois lados: o CSV passa por planilhas
+    que cortam ou acrescentam espaços, e o Espírito Santo publica cargo e função separados por uma longa
+    sequência deles. No universo atual nenhum par de cargos do mesmo tribunal difere só em espaços.
+    """
+
+    COLUNAS = ["estado", "cargo_original", "cargo_padronizado", "motivo", "data"]
+
+    def __init__(self, linhas):
+        self.por_chave = {}
+        for n, l in enumerate(linhas, 2):   # linha 1 é o cabeçalho
+            if l["cargo_padronizado"] not in Nomenclatura.GRUPO:
+                raise ValueError(f"decisão humana, linha {n}: cargo padronizado desconhecido "
+                                 f"{l['cargo_padronizado']!r}")
+            chave = self.chave(l["estado"], l["cargo_original"])
+            if chave in self.por_chave:
+                raise ValueError(f"decisão humana, linha {n}: {chave!r} repetido")
+            self.por_chave[chave] = l
+
+    @staticmethod
+    def chave(estado, original):
+        return f"{estado}|{' '.join(original.split())}"
+
+    @classmethod
+    def ler(cls, arquivo=DECISOES):
+        if not arquivo.exists():
+            return cls([])
+        with open(arquivo, encoding="utf-8-sig", newline="") as f:
+            return cls(list(csv.DictReader(f, delimiter=";")))
+
+    def __len__(self):
+        return len(self.por_chave)
+
+    def decidir(self, cargo):
+        return self.por_chave.get(self.chave(cargo.estado, cargo.original))
+
+
 class Padronizacao:
-    """Aplica regras e LLM e monta as linhas do mapeamento."""
+    """Aplica regras, LLM e decisões humanas, nessa ordem de precedência crescente, e monta o mapeamento."""
 
     COLUNAS = ["estado", "cargo_original", "cargo_padronizado", "grupo", "nivel", "funcao", "fonte",
                "regra_ou_concordancia", "revisar", "motivo", "ocorrencias", "matriculas"]
+    FONTE_HUMANA = "humano"   # schema.sql: fonte VARCHAR(10), "regra | LLM | humano"
 
     def __init__(self, cargos):
         self.cargos = cargos
         self.decisoes = {}   # chave -> (cargo_padronizado, fonte, regra_ou_concordancia, revisar, motivo)
+        self.automaticas = {}   # chave -> decisão de regra ou LLM substituída por decisão humana
 
     def aplicar_regras(self):
         cauda = []
@@ -397,6 +450,31 @@ class Padronizacao:
                 cargo, concordancia, motivo = voto
                 self.decisoes[ExecucaoLLM.chave(c)] = (cargo, "LLM", concordancia, True, motivo)
         return execucoes
+
+    def aplicar_decisoes_humanas(self, decisoes):
+        """
+        Roda depois de regras e LLM, que continuam a decidir todos os cargos: assim o LLM vê sempre a mesma
+        cauda (sem novas chamadas) e a decisão automática substituída fica registrada em
+        regra_ou_concordancia. Devolve as decisões que não casaram com nenhum cargo (obsoletas) e as que
+        hoje coincidem com a automática (redundantes), para o relatório.
+        """
+        usadas, redundantes = set(), []
+        for c in self.cargos:
+            decisao = decisoes.decidir(c)
+            if decisao is None:
+                continue
+            chave = ExecucaoLLM.chave(c)
+            usadas.add(DecisoesHumanas.chave(c.estado, c.original))
+            anterior = self.decisoes.get(chave)
+            if anterior and anterior[0] == decisao["cargo_padronizado"]:
+                redundantes.append(chave)
+            if anterior:
+                self.automaticas[chave] = anterior
+            origem = f"{anterior[1]} {anterior[2]}: {anterior[0]}" if anterior else "sem decisão automática"
+            self.decisoes[chave] = (decisao["cargo_padronizado"], self.FONTE_HUMANA, f"substitui {origem}", False,
+                                    f"{decisao['motivo']} ({decisao['data']})")
+        obsoletas = [k for k in decisoes.por_chave if k not in usadas]
+        return obsoletas, redundantes
 
     def linhas(self):
         saida = []
@@ -456,23 +534,80 @@ class AmostraConferencia:
             partes.append(grupo.sample(min(cota, len(grupo)), random_state=self.SEMENTE))
         return pd.concat(partes).sample(frac=1, random_state=self.SEMENTE)
 
-    def gravar(self, arquivo=AMOSTRA):
+    @staticmethod
+    def colunas_evidencia(linha, ev):
+        """As colunas que o autor vê na conferência: o cargo e as evidências, nunca a decisão."""
+        return {"estado": linha["estado"], "cargo_original": linha["cargo_original"],
+                "ocorrencias": linha["ocorrencias"], "matriculas": linha["matriculas"],
+                "periodo": ev["periodo"], "situacao_na_fonte": ev["situacao"],
+                "mediana_salario_base": ev["mediana_salario_base"],
+                "mediana_salario_bruto": ev["mediana_salario_bruto"],
+                "mudancas_de_cargo": ev["mudancas_de_cargo"]}
+
+    def gravar(self, arquivo=AMOSTRA, regerar=False):
+        """
+        Não sobrescreve uma amostra existente sem --regerar-amostra: depois de conferida, ela é o registro do
+        que o autor viu, e as evidências (mudanças de cargo, por exemplo) mudam quando o levantamento muda.
+        """
+        if arquivo.exists() and not regerar:
+            print(f"amostra mantida (já existe): {arquivo.name}")
+            return None
         amostra = self.sortear()
         linhas = []
         for n, (_, l) in enumerate(amostra.iterrows(), 1):
             ev = self.evidencias[f"{l['estado']}|{l['cargo_original']}"]
-            linhas.append({"id": n, "estado": l["estado"], "cargo_original": l["cargo_original"],
-                           "ocorrencias": l["ocorrencias"], "matriculas": l["matriculas"],
-                           "periodo": ev["periodo"], "situacao_na_fonte": ev["situacao"],
-                           "mediana_salario_base": ev["mediana_salario_base"],
-                           "mediana_salario_bruto": ev["mediana_salario_bruto"],
-                           "mudancas_de_cargo": ev["mudancas_de_cargo"],
+            linhas.append({"id": n, **self.colunas_evidencia(l, ev),
                            "cargo_padronizado_conferencia": "", "observacao": ""})
         with open(arquivo, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(linhas[0]), delimiter=";")
             w.writeheader()
             w.writerows(linhas)
         return amostra
+
+
+class ListaRevisao:
+    """
+    Cargos ainda não conferidos nos estratos de risco (LLM e regra a revisar): os de fora da amostra e sem
+    decisão humana. Diferente da amostra, a lista mostra a decisão automática e o motivo, porque serve para
+    corrigir e não para medir; essas colunas ficam no fim para quem quiser escondê-las e decidir às cegas.
+    A decisão preenchida em decisao_final vai, depois, para referencia/cargos_decisoes_humanas.csv.
+    """
+
+    def __init__(self, linhas_automaticas, cargos, decisoes, amostra=AMOSTRA):
+        self.linhas = linhas_automaticas
+        self.evidencias = {ExecucaoLLM.chave(c): c.evidencias() for c in cargos}
+        self.decisoes = decisoes
+        self.na_amostra = set()
+        if amostra.exists():
+            with open(amostra, encoding="utf-8-sig", newline="") as f:
+                self.na_amostra = {DecisoesHumanas.chave(l["estado"], l["cargo_original"])
+                                   for l in csv.DictReader(f, delimiter=";")}
+
+    def selecionar(self):
+        ordem = {"LLM": 0, "regra_revisar": 1}
+        escolhidas = []
+        for l in self.linhas:
+            estrato = "LLM" if l["fonte"] == "LLM" else ("regra_revisar" if l["revisar"] else None)
+            chave = DecisoesHumanas.chave(l["estado"], l["cargo_original"])
+            if estrato and chave not in self.na_amostra and chave not in self.decisoes.por_chave:
+                escolhidas.append((estrato, l))
+        return sorted(escolhidas, key=lambda e: (ordem[e[0]], e[1]["estado"], -e[1]["ocorrencias"]))
+
+    def gravar(self, arquivo=LISTA_REVISAO):
+        if arquivo.exists():
+            raise FileExistsError(f"{arquivo} já existe e pode ter decisões preenchidas; apague-o para regerar")
+        linhas = []
+        for n, (estrato, l) in enumerate(self.selecionar(), 1):
+            ev = self.evidencias[f"{l['estado']}|{l['cargo_original']}"]
+            linhas.append({"id": n, "estrato": estrato, **AmostraConferencia.colunas_evidencia(l, ev),
+                           "decisao_final": "", "observacao": "",
+                           "cargo_padronizado_automatico": l["cargo_padronizado"], "fonte_automatica": l["fonte"],
+                           "regra_ou_concordancia": l["regra_ou_concordancia"], "motivo_automatico": l["motivo"]})
+        with open(arquivo, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(linhas[0]), delimiter=";")
+            w.writeheader()
+            w.writerows(linhas)
+        return linhas
 
 
 class Relatorio:
@@ -486,6 +621,7 @@ class Relatorio:
                                          padronizados=("cargo_padronizado", "nunique"),
                                          por_regra=("fonte", lambda s: (s == "regra").sum()),
                                          por_llm=("fonte", lambda s: (s == "LLM").sum()),
+                                         humano=("fonte", lambda s: (s == Padronizacao.FONTE_HUMANA).sum()),
                                          revisar=("revisar", lambda s: (s == "sim").sum()))
         print(resumo.to_string())
         print("\npor fonte:", t.fonte.value_counts().to_dict())
@@ -502,6 +638,10 @@ def main():
     parser.add_argument("--modelo", default=MODELO_PADRAO)
     parser.add_argument("--execucoes", type=int, default=3)
     parser.add_argument("--sem-llm", action="store_true", help="só as regras; a cauda fica sem decisão")
+    parser.add_argument("--regerar-amostra", action="store_true",
+                        help="sorteia de novo a amostra de conferência, sobrescrevendo a existente")
+    parser.add_argument("--lista-revisao", action="store_true",
+                        help="grava os cargos de LLM e regra a revisar ainda não conferidos")
     args = parser.parse_args()
 
     cargos, registros = LevantamentoCargos().executar()
@@ -510,11 +650,23 @@ def main():
     print(f"{len(cargos)} cargos ({sum(registros.values())} registros): {len(cargos) - len(cauda)} por regra, "
           f"{len(cauda)} para o LLM")
     execucoes = [] if args.sem_llm else padronizacao.aplicar_llm(cauda, args.modelo, args.execucoes)
+    # Amostra e lista de revisão usam a decisão automática: os estratos são de regra e LLM.
+    automaticas = padronizacao.linhas()
+    decisoes = DecisoesHumanas.ler()
+    obsoletas, redundantes = padronizacao.aplicar_decisoes_humanas(decisoes)
+    print(f"decisões humanas: {len(decisoes)} lidas, {len(decisoes) - len(obsoletas)} aplicadas")
+    for chave in obsoletas:
+        print(f"  AVISO: decisão humana sem cargo correspondente (obsoleta?): {chave}")
+    for chave in redundantes:
+        print(f"  aviso: a decisão automática já coincide com a humana: {chave}")
     linhas = padronizacao.linhas()
     Padronizacao.gravar(linhas)
-    AmostraConferencia(linhas, cargos).gravar()
+    AmostraConferencia(automaticas, cargos).gravar(regerar=args.regerar_amostra)
+    if args.lista_revisao:
+        lista = ListaRevisao(automaticas, cargos, decisoes).gravar()
+        print(f"{len(lista)} cargos a revisar -> {LISTA_REVISAO}")
     Relatorio.imprimir(linhas, execucoes)
-    print(f"\n-> {SAIDA}\n-> {AMOSTRA}")
+    print(f"\n-> {SAIDA}")
 
 
 if __name__ == "__main__":

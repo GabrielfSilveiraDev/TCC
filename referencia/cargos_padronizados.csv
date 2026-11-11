@@ -59,7 +59,7 @@ ES;Conselheiro                                                                  
 ES;Conselheiro                                                                                    Presidente 1ª Câmara Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente 1ª Câmara Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
 ES;Conselheiro                                                                                    Presidente 2ª Câmara Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente 2ª Câmara Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
 ES;Conselheiro                                                                                    Presidente Do Tribunal De Contas Do Es;Conselheiro;membro;;Presidente Do Tribunal De Contas Do Es;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);75;1
-ES;Estabilizado (Tabela Auxiliar);Auxiliar de apoio operacional;apoio;;;regra;estabilizado_auxiliar;sim;TCE-ES: estável pelo ADCT, art. 19, pago pela tabela do Auxiliar de Serviços;75;1
+ES;Estabilizado (Tabela Auxiliar);Técnico ou assistente de apoio;apoio;;;humano;substitui regra estabilizado_auxiliar: Auxiliar de apoio operacional;;"adjudicação da amostra (id 10): servidor estabilizado pelo ADCT, art. 19 (quadro do TCE-ES), não estagiário; decisão do autor entre as respostas em disputa (2026-11-10)";75;1
 ES;Procurador Especial De Contas                                                                                    Procurador-Geral Do Ministério Público De Contas;Procurador de Contas;membro;;Procurador-Geral Do Ministério Público De Contas;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);75;1
 ES;Secretário Geral Das Sessões;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;1
 ES;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);56;3
@@ -81,9 +81,9 @@ MG;Aadm-4;Técnico ou assistente de apoio;apoio;4;;LLM;3/3;sim;Aadm nível 4 é 
 MG;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";2924;600
 MG;Aadm-2;Técnico ou assistente de apoio;apoio;2;;LLM;3/3;sim;Aadm nível 2 é cargo administrativo intermediário.;2040;87
 MG;Assessor;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);1115;33
-MG;Aadm-1;Técnico ou assistente de apoio;apoio;1;;LLM;2/3;sim;Cargo administrativo (Aadm nível 1) de suporte intermediário sênior.;1104;55
+MG;Aadm-1;Comissionado de assessoramento;comissionado;1;;humano;substitui LLM 2/3: Técnico ou assistente de apoio;;"adjudicação da amostra (id 51): trocas com Assessor, Chefe de Gabinete e Subprocurador; mesmo padrão do Aadm-5 (2026-11-10)";1104;55
 MG;Chefe De Gabinete;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);972;22
-MG;Aadm-5;Auxiliar de apoio operacional;apoio;5;;LLM;2/3;sim;Aadm nível 5 corresponde a cargo auxiliar.;911;65
+MG;Aadm-5;Comissionado de assessoramento;comissionado;5;;humano;substitui LLM 2/3: Auxiliar de apoio operacional;;"adjudicação da amostra (id 9): trocas com Assessor e Chefe de Gabinete; salário de R$ 3,5 mil não é de cargo efetivo (2026-11-10)";911;65
 MG;Procurador;Procurador de Contas;membro;;;regra;procurador_mg;sim;"TCE-MG: 7 matrículas com remuneração no valor do subsídio de membro; a fonte não identifica o MPC";799;7
 MG;Aadm-3;Técnico ou assistente de apoio;apoio;3;;LLM;3/3;sim;Aadm nível 3 é cargo administrativo intermediário.;773;49
 MG;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);750;11
@@ -97,14 +97,14 @@ MG;Supervisor De Tecnologia Da Informação;Comissionado de direção e chefia;c
 MG;Agente De Controle Externo;Auditor de Controle Externo;controle_externo;;;LLM;3/3;sim;Agente de Controle Externo é cargo efetivo da atividade-fim.;145;2
 MG;Redator De Acórdão E Correspondência;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;113;2
 MG;Subprocurador-Geral Do Tribunal De Contas;Procurador de Contas;membro;;;LLM;3/3;sim;Subprocurador-Geral do Ministério Público junto ao Tribunal de Contas.;86;6
-MG;Auditor;Auditor de Controle Externo;controle_externo;;;LLM;2/3;sim;Cargo de auditor com salário compatível com a carreira do tribunal.;77;1
+MG;Auditor;Conselheiro Substituto;membro;;;humano;substitui LLM 2/3: Auditor de Controle Externo;;"adjudicação da amostra (id 24): 1 matrícula com salário-base de R$ 37,7 mil (subsídio de membro); o TCE-MG noticia que o cargo de Auditor passou a se chamar Conselheiro Substituto (2026-11-10)";77;1
 MG;Supervisor De Segurança Institucional;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);76;2
 MG;Diretor De Segurança Institucional;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;2
 MG;Diretor De Tecnologia Da Informação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);75;2
 MG;Diretor Da Escola De Contas E Capacitação;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);74;3
 MG;Consultor-Geral Do Tribunal De Contas;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);69;2
 MG;Supervisor De Governança E Proteção De Dados;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);46;2
-MG;Procurador-Geral Do Tribunal De Contas;Procurador de Contas;membro;;;LLM;3/3;sim;Chefe do Ministério Público junto ao Tribunal de Contas.;43;2
+MG;Procurador-Geral Do Tribunal De Contas;Procurador do Tribunal;apoio;;;humano;substitui LLM 3/3: Procurador de Contas;;"adjudicação da amostra (id 7): alterna com Consultor-Geral do Tribunal; salário-base de R$ 28,6 mil; o chefe do MP de Contas de MG é o Procurador-Geral do Ministério Público de Contas (2026-11-10)";43;2
 MG;Assessor De Transporte E Segurança Institucional;Comissionado de assessoramento;comissionado;;;LLM;3/3;sim;Assessor de transporte e segurança institucional em comissão.;34;17
 MG;Analista Educacional Da Secretaria De Estado Da Educação De Minas Gerais;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Cargo pertencente à Secretaria de Estado da Educação.;13;1
 MG;Analista Fazendário De Administração E Finanças Da Secretaria De Estado Da Fazenda;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Cargo originário da Secretaria de Estado da Fazenda.;13;1
@@ -454,7 +454,7 @@ PR;Assessor Executivo Do Mpc-2C / Diretor Do Mpc-Das2;Comissionado de assessoram
 PR;Assessor Juridico De Conselheiro-Das3 / Assessor De Conselheiro I-Das3;Comissionado de assessoramento;comissionado;DAS3;também: Assessor De Conselheiro I-Das3;regra;comissao_pr_assessoria;;TCE-PR: símbolo DAS ou C de cargo em comissão;2;2
 PR;Auxiliar De Controle - M07;Auxiliar de Controle Externo;controle_externo;M07;;regra;auxce;;nome do cargo;2;1
 PR;Auxiliar De Controle - P06;Auxiliar de Controle Externo;controle_externo;P06;;regra;auxce;;nome do cargo;2;1
-PR;Procurador - P13;Aposentado sem cargo informado;inativo;P13;;LLM;3/3;sim;Inativo publicado apenas como procurador aposentado.;2;1
+PR;Procurador - P13;Procurador de Contas;membro;P13;;humano;substitui LLM 3/3: Aposentado sem cargo informado;;"adjudicação da amostra (id 50): o cargo está informado (Procurador); a pessoa é inativa, e o modelo a tratou como aposentado sem cargo (2026-11-10)";2;1
 PR;Tecnico De Controle - E11;Técnico de Controle Externo;controle_externo;E11;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
 PR;Tecnico De Controle - M09;Técnico de Controle Externo;controle_externo;M09;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
 PR;Tecnico De Controle - M13;Técnico de Controle Externo;controle_externo;M13;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";2;1
@@ -543,9 +543,9 @@ SC;Analista Tecnico Administrativo Ii;Especialista de apoio;apoio;II;;regra;espe
 SC;Servidores À Disposiçao Do Tce Sem Ônus;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;252;9
 SC;Técnico Em Contas Públicas - Mptc;Técnico de Controle Externo;controle_externo;;;LLM;3/3;sim;Técnico em contas públicas do Ministério Público de Contas.;252;7
 SC;Assessor Especial De Conselheiro;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);245;10
-SC;Servidores Efetivos Em Atividade;Técnico ou assistente de apoio;apoio;;;LLM;2/3;sim;Servidor efetivo em atividade com função de suporte administrativo genérico.;237;12
+SC;Servidores Efetivos Em Atividade;Não informado;nao_informado;;;humano;substitui LLM 2/3: Técnico ou assistente de apoio;;adjudicação da amostra (id 22): rótulo genérico de vínculo do TCE-SC, sem o cargo (2026-11-10);237;12
 SC;Assistente Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';228;15
-SC;Advogado;Especialista de apoio;apoio;;;regra;especialista_sc;sim;TCE-SC: profissão de nível superior no nome, mas com 1 ou 2 matrículas pode ser servidor de outro órgão;162;2
+SC;Advogado;Procurador do Tribunal;apoio;;;humano;substitui regra especialista_sc: Especialista de apoio;;"adjudicação da amostra (id 46): advogado do próprio Tribunal; decisão do autor entre Procurador do Tribunal e Especialista de apoio (2026-11-10)";162;2
 SC;Estagiários;Estagiário ou residente;estagiario;;;regra;estagiario;;"nome do cargo; situação Estagiario na fonte";153;11
 SC;Assessor Técnico De Ti;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);149;6
 SC;Assistente I;Comissionado de assessoramento;comissionado;I;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';146;11
@@ -620,7 +620,7 @@ SC;Assistente De Gab Da Presidencia;Comissionado de assessoramento;comissionado;
 SC;Assessor Iii;Comissionado de assessoramento;comissionado;III;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';9;2
 SC;Auditor Do Estado;Servidor de outro órgão;cedido;;;regra;cedido_sc;sim;"TCE-SC: sem salário base (só comissão ou gratificação); o cargo publicado é o de origem";9;1
 SC;Assessor Especial De Governança Estratégica Ti;Comissionado de assessoramento;comissionado;;;regra;assessoramento;;nome de assessoramento (CF, art. 37, V);8;1
-SC;Procurador Geral Da Procuradoria Jurídica;Procurador de Contas;membro;;;LLM;2/3;sim;Procurador-Geral do Ministério Público de Contas.;8;1
+SC;Procurador Geral Da Procuradoria Jurídica;Procurador do Tribunal;apoio;;;humano;substitui LLM 2/3: Procurador de Contas;;"adjudicação da amostra (id 2): 'Procuradoria Jurídica' é a advocacia do próprio Tribunal; salário-base de R$ 23 mil, abaixo do subsídio de membro (2026-11-10)";8;1
 SC;Diretor Do Instituto De Contas;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);7;1
 SC;Secretário Acadêmico;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);7;1
 SC;Assessor Tecnico Ii;Comissionado de assessoramento;comissionado;II;;regra;assessor_sc;;TCE-SC: as mesmas matrículas alternam com 'Servidores em Cargo Comissionado';6;1
@@ -668,7 +668,7 @@ SP;Auxiliar Da Fiscalização;Auxiliar de Controle Externo;controle_externo;;;re
 SP;Assessor Técnico;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);2161;87
 SP;Assessor Tecnico;Comissionado de assessoramento;comissionado;;;regra;assessor_tecnico_sp;sim;TCE-SP: fontes secundárias indicam provimento em comissão (Assessor Técnico e Assessor Técnico-Procurador);1828;96
 SP;Pess.Outros Orgaos (A.Admin.);Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;1787;89
-SP;Assessor De Transporte E Segurança;Auxiliar de apoio operacional;apoio;;;LLM;2/3;sim;Cargo de apoio a transporte e segurança.;1766;61
+SP;Assessor De Transporte E Segurança;Comissionado de assessoramento;comissionado;;;humano;substitui LLM 2/3: Auxiliar de apoio operacional;;"adjudicação da amostra (id 59): o nome indica cargo em comissão de assessoramento; decisão do autor apesar do salário de R$ 5,7 mil (2026-11-10)";1766;61
 SP;Asses De Transp E Seguranca;Auxiliar de apoio operacional;apoio;;;LLM;2/3;sim;Cargo de apoio a transporte e segurança.;1713;77
 SP;Auditor Contr Externo - Admin;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";1666;132
 SP;Pess. Outros Órgãos;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;1560;60
@@ -698,7 +698,7 @@ SP;Auxiliar Da Fiscalização Financeira I;Auxiliar de Controle Externo;controle
 SP;Diretor Tecn.Departamento;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);124;4
 SP;Diretor Técnico De Departamento;Comissionado de direção e chefia;comissionado;;;regra;chefia;;nome de direção ou chefia (CF, art. 37, V);124;4
 SP;Encarregado De Setor;Comissionado de direção e chefia;comissionado;;;LLM;3/3;sim;Cargo de chefia de setor.;120;4
-SP;Agente Educacional;Especialista de apoio;apoio;;;LLM;3/3;sim;Cargo de nível superior voltado à educação.;119;3
+SP;Agente Educacional;Técnico ou assistente de apoio;apoio;;;humano;substitui LLM 3/3: Especialista de apoio;;"adjudicação da amostra (id 58): nível do cargo incerto; decisão do autor pelo nível intermediário (2026-11-10)";119;3
 SP;Conselheiro Tribun.Contas;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);104;6
 SP;Procurador;Procurador de Contas;membro;;;regra;procurador_sp;;"TCE-SP: salário base no valor do subsídio de membro; matrículas vindas de 'Procurador do MP junto ao TCE-SP' (ago/2023)";97;4
 SP;Tecnico Controle Externo-Ti;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";97;13
