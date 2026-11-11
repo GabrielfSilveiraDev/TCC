@@ -1,7 +1,10 @@
 from base_scraper import RequestsScraper
 from validacao_coleta import ValidadorColeta
+from collections import Counter
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import unquote
+import json
 import re
 import time
 
@@ -301,6 +304,63 @@ class ScraperPR(RequestsScraper):
             raise ColetaIncompletaError(f"Períodos com falha (serão retomados): {falhas}")
 
 
+class PreservacaoRetiradosPR:
+    """
+    Preserva, na coleta nova, os registros da coleta anterior que a API deixou de devolver.
+
+    Caso que motivou (nov/2026): os 21 Membros da folha 2026.08 estavam na coleta de set/2026, mas a API os
+    retirou (a consulta direta à natureza devolve HTTP 204). Decisão do autor: preservá-los com marcação de
+    origem, como a folha 5 do SC (`origem_coleta = "anterior_a_2026-11"`); o normalize_data leva a marca para
+    `folha_origem`, e a chave da folha não muda.
+
+    Regra: para cada arquivo mensal presente nas duas coletas, todo registro antigo cuja chave
+    (matrícula, folha, natureza) não existe no arquivo novo é acrescentado a ele com a marca. Não consulta a
+    API (não coleta competências novas) e é idempotente: a chave já presente não é gravada de novo.
+    """
+
+    ORIGEM_PRESERVADA = "anterior_a_2026-11"
+    CHAVE = ("matricula", "periodo_folha", "natureza")
+
+    def __init__(self, coletor: ScraperPR, pasta_anterior):
+        self.coletor = coletor
+        self.anterior = Path(pasta_anterior)
+        self.nova = Path(coletor.output_folder)
+
+    def _chave(self, registro):
+        return tuple(registro.get(k) for k in self.CHAVE)
+
+    def executar(self) -> Counter:
+        preservados = Counter()
+        for caminho_antigo in sorted(self.anterior.glob("tce_pr_*_*.json")):
+            caminho_novo = self.nova / caminho_antigo.name
+            if not caminho_novo.exists():
+                continue  # competência que a coleta nova não tem: fora do escopo desta regra
+            novos = json.loads(caminho_novo.read_text(encoding="utf-8"))
+            presentes = {self._chave(r) for r in novos}
+            retirados = [{**r, "origem_coleta": self.ORIGEM_PRESERVADA}
+                         for r in json.loads(caminho_antigo.read_text(encoding="utf-8"))
+                         if self._chave(r) not in presentes]
+            for r in retirados:
+                preservados[(r.get("periodo_folha"), r.get("natureza"))] += 1
+                self.coletor.validador.ocorrencia("registro_preservado_da_coleta_anterior", {
+                    "matricula": r.get("matricula"), "periodo": r.get("periodo_folha"),
+                    "natureza": r.get("natureza"), "arquivo_anterior": str(caminho_antigo)})
+            self.coletor.save_data_merge(retirados, caminho_novo.name, list(self.CHAVE))
+        for (periodo, natureza), qtd in sorted(preservados.items()):
+            self.coletor.log(f"  preservados da coleta anterior: {periodo} / {natureza}: {qtd}")
+        self.coletor.log(f"Preservação concluída: {sum(preservados.values())} registro(s).")
+        self.coletor.validador.finalizar()
+        return preservados
+
+
 if __name__ == "__main__":
-    args = ScraperPR.parser_cli("Coletor do TCE-PR").parse_args()
-    ScraperPR(args.pasta_saida, args.competencia, args.pasta_logs).run()
+    parser = ScraperPR.parser_cli("Coletor do TCE-PR")
+    parser.add_argument("--preservar-retirados", metavar="PASTA_ANTERIOR",
+                        help="Não coleta: acrescenta a --pasta-saida os registros da coleta anterior que a API "
+                             "deixou de devolver, com origem_coleta = anterior_a_2026-11.")
+    args = parser.parse_args()
+    coletor = ScraperPR(args.pasta_saida, args.competencia, args.pasta_logs)
+    if args.preservar_retirados:
+        PreservacaoRetiradosPR(coletor, args.preservar_retirados).executar()
+    else:
+        coletor.run()

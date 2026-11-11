@@ -133,6 +133,26 @@ class TesteOutrosTribunais(_Base):
         self.assertEqual(rec["folha"], "ORDINARIA | Efetivo")
         self.assertFalse(self.avisos("rubrica_fora_do_dicionario"))
 
+    def test_pr_registro_preservado_leva_a_origem_sem_mudar_a_chave(self):
+        r = {"periodo_folha": "2026.08", "natureza": "Membros", "natureza_descricao": "Membros", "matricula": "1",
+             "origem_coleta": "anterior_a_2026-11",
+             "financeiro": {"Vantagens Fixas [1]": 100.0, "Total Bruto [8]": 100.0, "Descontos Obrigatórios [10]": -30.0}}
+        rec = nd._parse_pr([r], self.registro)[0]
+        self.assertEqual(rec["folha"], "ORDINARIA | Membros")
+        self.assertEqual(rec["folha_origem"], "2026.08 | origem_coleta=anterior_a_2026-11")
+        self.assertIdentidades(rec)
+
+    def test_es_cargo_restaura_o_separador_da_funcao(self):
+        sep = nd.CargoES.SEPARADOR
+        # coleta final (espaços colapsados) e coleta anterior (84 espaços) dão a mesma descrição
+        for publicado in ("Auditor De Controle Externo FUNÇÃO GRATIFICADA FG1",
+                          f"Auditor De Controle Externo{sep}FUNÇÃO GRATIFICADA FG1"):
+            self.assertEqual(nd.CargoES.normalizar(publicado), f"Auditor De Controle Externo{sep}Função Gratificada Fg1")
+        # sufixo curto em maiúsculas não é função
+        for publicado in ("Assessor De Nível Superior I", "Técnico De Nível Superior - Desenvolvedor Web C#",
+                          f"Auditor De Controle Externo{sep}", "CONSELHEIRO"):
+            self.assertEqual(nd.CargoES.normalizar(publicado), publicado.strip().title())
+
     def test_es_rotulo_tru_sem_codigo_e_diarias(self):
         r = {"matricula": "1", "ano": 2026, "mes": 9, "situacao": "Ativo",
              "financeiro": {"creditos": [{"descricao": "Subsídio / Provento", "valor": 41000.0, "natureza": "CreditoRemuneratorio"},

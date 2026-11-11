@@ -80,6 +80,9 @@ python webscraper_es.py --pasta-saida coleta_final/Dados_ES --pasta-logs coleta_
 # SC: coleta (os meses já gravados no progress.json são pulados) e, no fim, reconsulta ou preserva a folha 5
 # (13º) da coleta anterior, que a lista do portal não oferece mais
 python webscraper_sc.py --pasta-saida coleta_final/Dados_SC --complementar-folha5 Dados_SC
+# PR: sem consultar a API, acrescenta à coleta nova os registros da anterior que a API retirou (os 21 Membros de
+# 2026.08), com origem_coleta = anterior_a_2026-11; idempotente
+python webscraper_pr.py --pasta-saida coleta_final/Dados_PR --pasta-logs coleta_final/logs --preservar-retirados Dados_PR
 # RS: preencher a matrícula em arquivos coletados antes de o coletor gravá-la
 python webscraper_rs.py --enriquecer-matriculas
 # recoleta de um único mês
@@ -151,7 +154,8 @@ python validar_amostra.py --estados SP,RS --por-tribunal 3 --saida <csv> --saida
 
 A validação consulta de novo cada portal, numa amostra estratificada de 59 folhas por tribunal. No SP, compara o
 líquido publicado com `salario_liquido − valor_tabelas_complementares`, porque as tabelas complementares entram no
-bruto normalizado, mas não no Total Líquido do portal. Em MG, a fonte são os próprios XLSX (`--pasta-mg`).
+bruto normalizado, mas não no Total Líquido do portal. Em MG, a fonte são os próprios XLSX (`--pasta-mg`). No SC, a
+folha 5 (13º), que a lista do portal não mostra mais, é consultada no detalhe pelo identificador `matrícula##mês##ano##5`.
 
 `load_data.py` sincroniza cada tribunal com o banco por `MERGE`. Folhas novas são inseridas, folhas com valores novos
 são atualizadas e folhas que sumiram da normalização são removidas. Recarregar depois de qualquer mudança na

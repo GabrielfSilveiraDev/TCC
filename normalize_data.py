@@ -22,6 +22,7 @@ Formatos atendidos (coleta final, nov/2026):
     RS  várias folhas por competência (codigo_folha), inativos sem abono/terço, pensionistas PENS-…,
         membros e pensionistas no Contracheque Único (TRU) desde 08/2026.
     SC  folha 5 (13º) reconsultada ou preservada da coleta anterior (origem_coleta).
+    PR  registros que a API retirou (Membros de 2026.08), preservados da coleta anterior (origem_coleta).
     SP  tabelas complementares (indenizações, licença compensatória, ATS, PAE, PVTAC, GECJAO) somadas ao bruto.
     ES  natureza de cada lançamento (crédito remuneratório/indenizatório) usada na regra de reserva.
 
@@ -287,6 +288,33 @@ def _registro_tru(estado: str, chave: dict, contracheque: ContrachequeTRU, publi
 # Parsers por tribunal
 # ---------------------------------------------------------------------------------------------------------
 
+class CargoES:
+    """
+    O TCE-ES publica, no campo do cargo, o cargo efetivo (caixa mista) e a função ou comissão (MAIÚSCULAS),
+    separados por 84 espaços: 'Auditor De Controle Externo' + 84 espaços + 'FUNÇÃO GRATIFICADA FG1'. Desde
+    a coleta final o coletor colapsa os espaços, e a fronteira só sobrevive na mudança de caixa. Restaurar o
+    separador antigo mantém as descrições iguais às do banco e às de referencia/cargos_padronizados.csv, e
+    o levantar_cargos.DecompositorCargo volta a separar a função (ele divide em 5+ espaços).
+
+    A função precisa ter uma palavra de 3+ maiúsculas, para não cortar "Assessor De Nível Superior I" nem
+    "Desenvolvedor Web C#". Conferido em 11/11/2026 nas 43.093 matrículas × competências comuns às duas
+    coletas: a descrição reconstruída é igual à antiga em todas, salvo 525 em que a fonte mudou a função
+    (sempre o mesmo servidor em todos os meses, porque o ES publica o cargo atual).
+    """
+
+    SEPARADOR = " " * 84
+    _MINUSCULAS = "a-zß-öø-ÿ"
+    _FUNCAO = re.compile(rf"^(.*[{_MINUSCULAS}].*?) ([^{_MINUSCULAS}]*[A-ZÀ-ÖØ-Þ]{{3}}[^{_MINUSCULAS}]*)$")
+
+    @classmethod
+    def normalizar(cls, publicado) -> str:
+        texto = " ".join((publicado or "").split())  # aceita os dois formatos (84 espaços ou colapsado)
+        m = cls._FUNCAO.match(texto)
+        if m:
+            texto = f"{m.group(1)}{cls.SEPARADOR}{m.group(2)}"
+        return texto.title()
+
+
 def _parse_es(records: list, registro: RegistroDescartes) -> list:
     out = []
     for r in records:
@@ -320,7 +348,7 @@ def _parse_es(records: list, registro: RegistroDescartes) -> list:
             "estado": "ES",
             "matricula": str(r.get("matricula", "") or ""),
             "nome": (r.get("nome") or "").strip().title(),
-            "cargo": (r.get("cargo") or "").strip().title(),
+            "cargo": CargoES.normalizar(r.get("cargo")),
             "lotacao": (r.get("lotacao") or "").strip(),
             "situacao": _normalize_situacao(r.get("situacao", "")),
             "mes": mes, "ano": ano,
@@ -682,6 +710,10 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
         # O TCE-PR publica cada folha por natureza funcional; a mesma matrícula pode receber em duas
         # naturezas na mesma folha (ex.: 2022.11), então a natureza compõe o identificador da folha.
         folha = {**folha, "folha": f"{folha['folha']} | {r.get('natureza') or 'SEM NATUREZA'}"}
+        if r.get("origem_coleta"):
+            # Registro que a API retirou, preservado da coleta anterior (webscraper_pr --preservar-retirados),
+            # marcado como a folha 5 do SC; a chave da folha não muda.
+            folha["folha_origem"] = f"{folha['folha_origem']} | origem_coleta={r['origem_coleta']}"
 
         if r.get("valores_ausentes"):
             registro.aviso("PR", "valor_ausente_na_fonte",

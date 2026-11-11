@@ -416,7 +416,10 @@ class FonteSC(Fonte):
     URL_LISTA = "https://servicos.tcesc.tc.br/contracheque_externo/index.php"
     URL_DETALHE = "https://servicos.tcesc.tc.br/contracheque_externo/folha-individual.php"
     CATEGORIAS = {"ATIVO": "1,3,6,8,9,11,13,16,17,19", "INATIVO": "2,4,10,15,18", "PENSIONISTA": "51,52", "ESTAGIARIO": "5,12"}
-    limitacao = "Desde nov/2026 a lista não oferece mais a folha 5 (13º); folhas 1, 7 (estagiários) e 90 (pensionistas) seguem consultáveis."
+    limitacao = ("Desde nov/2026 a lista não oferece mais a folha 5 (13º); ela é consultada no detalhe pelo identificador "
+                 "matrícula##mês##ano##5, como no complemento da coleta final (webscraper_sc.ComplementoFolha5).")
+    # Folha que a lista deixou de mostrar, mas que o detalhe ainda devolve pelo identificador montado à mão.
+    FOLHAS_FORA_DA_LISTA = {"5"}
 
     def __init__(self, pastas: PastasValidacao | None = None):
         super().__init__(pastas)
@@ -439,8 +442,17 @@ class FonteSC(Fonte):
             if alvo in ids:
                 break
         else:
-            raise NaoLocalizado(f"folha {numero_folha} não listada" + (f" (portal lista {ids_da_matricula})" if ids_da_matricula else ""))
-        d = self._requisitar("POST", self.URL_DETALHE, json={"servidorId": alvo}).json()
+            if numero_folha not in self.FOLHAS_FORA_DA_LISTA:
+                raise NaoLocalizado(f"folha {numero_folha} não listada" + (f" (portal lista {ids_da_matricula})" if ids_da_matricula else ""))
+        try:
+            d = self._requisitar("POST", self.URL_DETALHE, json={"servidorId": alvo}).json()
+        except requests.exceptions.HTTPError as erro:
+            # O detalhe responde 404 com {"erro": "Servidor não encontrado."} quando a folha não existe.
+            if erro.response is not None and erro.response.status_code == 404:
+                raise NaoLocalizado(f"folha {numero_folha} não devolvida pelo detalhe ({alvo})") from erro
+            raise
+        if "erro" in d:
+            raise NaoLocalizado(f"folha {numero_folha} não devolvida pelo detalhe ({alvo}): {d['erro']}")
         item_ = lambda i: (i["descricao"], i["valor"]) if isinstance(i, dict) else (i[0], i[1])
         rubricas = {f"P:{k}": valor_br(v) for k, v in map(item_, d.get("proventos", []))}
         rubricas.update({f"D:{k}": valor_br(v) for k, v in map(item_, d.get("descontos", []))})
