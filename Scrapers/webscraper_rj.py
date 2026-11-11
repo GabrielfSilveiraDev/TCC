@@ -15,9 +15,15 @@ class ScraperRJ(RequestsScraper):
       - contagem: linhas da lista x servidores com matrícula; com --competencia igual ao mês mais recente,
         servidores com "Remuneração Líquida" na lista x servidores com remuneração obtida;
       - competência: o mês pedido consta do seletor de meses do portal;
-      - campos obrigatórios: Total Bruto, Total Descontos e Total Liquido;
+      - totais publicados: Total Bruto, Total Descontos e Total Liquido (ausência é aviso, não descarte);
       - totais: soma das parcelas antes do Total Bruto = Total Bruto; Bruto − Descontos = Líquido; e, no mês
-        mais recente, o líquido exibido na lista = Total Liquido do detalhe.
+        mais recente, o líquido exibido na lista = Total Liquido do detalhe;
+      - contagem final: servidores da lista x servidores com todas as competências gravadas.
+
+    Política de inclusão (coleta final): todo servidor da lista entra — ativos, inativos/aposentados,
+    pensionistas, comissionados e cedidos. Só matrícula, competência e a resposta reconhecível do portal são
+    obrigatórias. Competência sem nenhum valor ("Não possui dados para este mês/ano") é gravada como está, com
+    remuneracao = {}, e a normalização decide o que fazer com ela.
 
     Em nov/2026 o portal ainda publica até a competência 12/2023 (o mês mais recente no seletor).
     """
@@ -25,6 +31,12 @@ class ScraperRJ(RequestsScraper):
     COLUNAS = ["Nome", "Carreira", "Comissão", "Localização", "Núcleo", "Data de Admissão",
                "Data de Exoneração/Inativação", "Remuneração Líquida", "Carga Horária Semanal"]
     TOTAIS = ("Total Bruto", "Total Descontos", "Total Liquido")
+    # Resposta do detalhe para competência sem pagamento ao servidor (desligado, ainda não admitido etc.).
+    SEM_DADOS = "Não possui dados para este mês/ano"
+    RODADAS_REPESCAGEM = 2
+    PAUSA_REPESCAGEM = 60
+    TENTATIVAS_PORTAL_FORA = 6
+    PAUSA_PORTAL_FORA = 300
 
     def __init__(self, pasta_saida=None, competencia=None, pasta_logs=None):
         super().__init__("TCE-RJ", pasta_saida or "Dados_RJ")
@@ -217,8 +229,11 @@ class ScraperRJ(RequestsScraper):
                 soup = BeautifulSoup(r.text, 'html.parser')
                 select = soup.find('select', {'id': 'myselect'})
                 if not select:
-                    self.log(f"  Select de meses não encontrado para {matricula}.")
-                    return []
+                    # Sem o seletor a página não é o modal (sessão perdida devolve a página inicial com 200).
+                    # Antes isso virava "sem competências" e o servidor era dado como processado sem dados.
+                    self.log(f"  Select de meses não encontrado para {matricula}. Renovando sessão...")
+                    self._estabelecer_sessao()
+                    continue
 
                 meses = []
                 for opt in select.find_all('option'):
@@ -284,19 +299,14 @@ class ScraperRJ(RequestsScraper):
 
                 r.raise_for_status()
 
-                soup = BeautifulSoup(r.text, 'html.parser')
-                dados = {}
-                spans = soup.find_all('span')
-                i = 0
-                while i < len(spans) - 1:
-                    descricao = spans[i].get_text(strip=True)
-                    valor = spans[i + 1].get_text(strip=True)
-                    if valor.startswith('R$') and descricao:
-                        dados[descricao] = valor
-                        i += 2
-                        continue
-                    i += 1
-                return dados
+                dados = self._ler_detalhe(r.text)
+                if dados is not None:
+                    return dados
+                # Matrícula/mês não aceitos ou sessão perdida: o portal responde 200 com a página inicial.
+                # Antes isso era lido como {} e gravado como competência sem valores.
+                self.log(f"  Resposta não reconhecida para {matricula}/{mes_ano} ({r.url}). Renovando sessão...")
+                self._estabelecer_sessao()
+                continue
 
             except requests.exceptions.Timeout as e:
                 self.log(
@@ -323,22 +333,53 @@ class ScraperRJ(RequestsScraper):
         self.log(f"  Falha irrecuperável ao buscar remuneração {matricula}/{mes_ano}.")
         return None
 
+    def _ler_detalhe(self, html):
+        """
+        Rubricas do detalhe como {descrição: 'R$ ...'}. Devolve {} quando o portal informa que não há dados
+        para o mês e None quando a página não é um detalhe reconhecível (redirecionamento, erro, layout novo).
+        """
+        soup = BeautifulSoup(html, 'html.parser')
+        dados = {}
+        spans = soup.find_all('span')
+        i = 0
+        while i < len(spans) - 1:
+            descricao = spans[i].get_text(strip=True)
+            valor = spans[i + 1].get_text(strip=True)
+            if valor.startswith('R$') and descricao:
+                dados[descricao] = valor
+                i += 2
+                continue
+            i += 1
+        if dados:
+            return dados
+        if self.SEM_DADOS in soup.get_text(" ", strip=True):
+            return {}
+        return None
+
     # ------------------------------------------------------------------
     # Validação
     # ------------------------------------------------------------------
 
-    def _validar_remuneracao(self, servidor, mes_ano, dados):
-        """Campos obrigatórios e aritmética dos totais publicados; False se faltar algum total."""
+    def _conferir_remuneracao(self, servidor, mes_ano, dados):
+        """
+        Totais publicados e sua aritmética. Nada aqui descarta: a falta de um total vira aviso e só as contas
+        que dependem dele deixam de ser feitas — o registro é gravado com as rubricas que o portal publicou.
+        """
+        if not dados:
+            return
         contexto = f"{servidor['matricula']} {mes_ano}"
-        if not self.validador.campos(contexto, dados, self.TOTAIS):
-            return False
+        self.validador.conferencias += 1
+        ausentes = [t for t in self.TOTAIS if not dados.get(t)]
+        if ausentes:
+            self.validador.ocorrencia("total_publicado_ausente", {"contexto": contexto, "campos": ausentes})
         valores = {k: self.limpar_numero_br(v) for k, v in dados.items()}
         rubricas = list(valores)
-        parcelas = sum(valores[k] for k in rubricas[:rubricas.index("Total Bruto")])
-        self.validador.total(contexto, "total_bruto", parcelas, valores["Total Bruto"])
-        self.validador.total(contexto, "total_liquido",
-                             valores["Total Bruto"] - valores["Total Descontos"], valores["Total Liquido"])
-        return True
+        if "Total Bruto" in valores:
+            parcelas = sum(valores[k] for k in rubricas[:rubricas.index("Total Bruto")])
+            self.validador.total(contexto, "total_bruto", parcelas, valores["Total Bruto"])
+        if not ausentes:
+            self.validador.total(contexto, "total_liquido",
+                                 valores["Total Bruto"] - valores["Total Descontos"], valores["Total Liquido"])
 
     @staticmethod
     def _rotulo_mes(competencia):
@@ -365,7 +406,7 @@ class ScraperRJ(RequestsScraper):
             return
         conferir_lista = rotulo == mais_recente
 
-        registros, sem_remuneracao, informados = [], 0, 0
+        registros, sem_remuneracao, informados, com_valores = [], 0, 0, 0
         for i, servidor in enumerate(servidores):
             if not servidor['matricula']:
                 continue
@@ -376,11 +417,11 @@ class ScraperRJ(RequestsScraper):
                                           descarte=True)
                 continue
             if not dados:
-                sem_remuneracao += 1
-                continue
-            if not self._validar_remuneracao(servidor, rotulo, dados):
-                continue
-            if conferir_lista and servidor['remuneracao_liquida_atual']:
+                sem_remuneracao += 1   # gravado como está, igual à coleta completa
+            else:
+                com_valores += 1
+            self._conferir_remuneracao(servidor, rotulo, dados)
+            if conferir_lista and servidor['remuneracao_liquida_atual'] and dados.get("Total Liquido"):
                 self.validador.total(f"{servidor['matricula']} {rotulo}", "liquido_lista_x_detalhe",
                                      self.limpar_numero_br(dados["Total Liquido"]),
                                      self.limpar_numero_br(servidor['remuneracao_liquida_atual']))
@@ -388,13 +429,13 @@ class ScraperRJ(RequestsScraper):
             registro.update({'mes_ano': rotulo, 'remuneracao': dados})
             registros.append(registro)
             if (i + 1) % 250 == 0:
-                self.log(f"  {i + 1}/{len(servidores)} consultados, {len(registros)} com remuneração")
+                self.log(f"  {i + 1}/{len(servidores)} consultados, {com_valores} com remuneração")
             time.sleep(0.1)
 
         if sem_remuneracao:
             self.validador.ocorrencia("sem_remuneracao_na_competencia", {"mes_ano": rotulo, "servidores": sem_remuneracao})
         if conferir_lista:
-            self.validador.contagem(f"{rotulo}: líquido na lista x remuneração obtida", informados, len(registros))
+            self.validador.contagem(f"{rotulo}: líquido na lista x remuneração obtida", informados, com_valores)
         mes, ano = self.competencia
         self.save_data(registros, f"tce_rj_{mes:02d}_{ano}.json")
 
@@ -409,79 +450,103 @@ class ScraperRJ(RequestsScraper):
             return
 
         progress = self._load_progress()
-        processed_matriculas = set(progress.get('processed_matriculas', []))
+        self.processadas = set(progress.get('processed_matriculas', []))
+        self.buffer_por_mes = {}
+        self.mais_recente = None
 
-        buffer_por_mes = {}
-        lote = 0
-        total = 0
+        pendentes = [s for s in todos_servidores if s['matricula'] not in self.processadas]
+        self._percorrer(pendentes)
+
+        # Repescagem: servidores que falharam (rede, sessão, resposta não reconhecida) voltam ao fim, em vez
+        # de ficarem de fora até alguém rodar o coletor de novo.
+        for rodada in range(1, self.RODADAS_REPESCAGEM + 1):
+            pendentes = [s for s in todos_servidores if s['matricula'] not in self.processadas]
+            if not pendentes:
+                break
+            self.log(f"Repescagem {rodada}: {len(pendentes)} servidores pendentes; aguardando {self.PAUSA_REPESCAGEM}s...")
+            time.sleep(self.PAUSA_REPESCAGEM)
+            self._estabelecer_sessao()
+            self._percorrer(pendentes)
 
         for servidor in todos_servidores:
-            matricula = servidor['matricula']
+            if servidor['matricula'] not in self.processadas:
+                self.validador.ocorrencia("detalhe_indisponivel", {"matricula": servidor['matricula'],
+                                                                   "nome": servidor['nome']}, descarte=True)
+        self.validador.contagem("lista x servidores com todas as competências gravadas",
+                                len(todos_servidores),
+                                sum(1 for s in todos_servidores if s['matricula'] in self.processadas))
+        self.log(f"Mês mais recente no seletor: {self.mais_recente}")
+        self.log(f"Concluído. Servidores processados: {len(self.processadas)} de {len(todos_servidores)} na lista.")
 
-            if matricula in processed_matriculas:
+    def _percorrer(self, servidores):
+        """Coleta cada servidor e grava em lotes; quem falhar não entra em progress.json."""
+        lote = 0
+        for servidor in servidores:
+            registros = self._coletar_com_espera(servidor)
+            if registros is None:
                 continue
-
-            self.log(f"[{matricula}] {servidor['nome']}")
-
-            meses = self._obter_meses_disponiveis(servidor)
-            if meses is None:
-                self.log(f"  Erro de rede. {matricula} NÃO marcado como processado.")
-                continue
-            if not meses:
-                self.log(f"  Sem competências disponíveis >= {self.ano_limite}.")
-                processed_matriculas.add(matricula)
-                continue
-
-            self.log(f"  {len(meses)} competências a extrair")
-
-            erro_rede = False
-            for mes_ano in meses:
-                remuneracao = self._obter_remuneracao(matricula, mes_ano)
-                if remuneracao is None:
-                    self.log(
-                        f"  Erro de rede na remuneração. {matricula} NÃO marcado como processado."
-                    )
-                    erro_rede = True
-                    break
-                if remuneracao:
-                    self._validar_remuneracao(servidor, mes_ano, remuneracao)
-
-                try:
-                    partes = mes_ano.split(' - ')
-                    chave_arquivo = f"{partes[0].strip()}_{partes[1].strip()}"
-                except Exception:
-                    chave_arquivo = mes_ano.replace(' ', '').replace('-', '_')
-
-                registro = {
-                    k: v for k, v in servidor.items() if k != 'modal_path'
-                }
-                registro['mes_ano'] = mes_ano
-                registro['remuneracao'] = remuneracao
-                buffer_por_mes.setdefault(chave_arquivo, []).append(registro)
-                time.sleep(0.1)
-
-            if erro_rede:
-                continue
-
-            processed_matriculas.add(matricula)
+            for registro in registros:
+                mes, ano = (p.strip() for p in registro['mes_ano'].split(' - '))
+                self.buffer_por_mes.setdefault(f"{mes}_{ano}", []).append(registro)
+            self.processadas.add(servidor['matricula'])
             lote += 1
-            total += 1
-
             if lote >= self.tamanho_lote:
-                self.log(f"Salvando lote ({self.tamanho_lote} servidores)...")
-                for chave, registros in buffer_por_mes.items():
-                    self.save_data_merge(registros, f"tce_rj_{chave}.json", ['matricula', 'mes_ano'])
-                buffer_por_mes.clear()
+                self._gravar_lote()
                 lote = 0
-                self._save_progress({'processed_matriculas': list(processed_matriculas)})
+        self._gravar_lote()
 
-        if buffer_por_mes:
-            self.log("Salvando dados restantes...")
-            for chave, registros in buffer_por_mes.items():
+    def _coletar_com_espera(self, servidor):
+        """
+        Se o portal sair do ar a ponto de nem a sessão ser restabelecida, espera e tenta o mesmo servidor de
+        novo, em vez de derrubar uma coleta de muitas horas; persistindo, interrompe (progress.json permite
+        retomar de onde parou).
+        """
+        for tentativa in range(1, self.TENTATIVAS_PORTAL_FORA + 1):
+            try:
+                return self._coletar_servidor(servidor)
+            except RuntimeError as e:
+                self.log(f"  Portal indisponível ({e}); tentativa {tentativa}/{self.TENTATIVAS_PORTAL_FORA}, "
+                         f"aguardando {self.PAUSA_PORTAL_FORA}s...")
+                time.sleep(self.PAUSA_PORTAL_FORA)
+        raise RuntimeError(f"Portal indisponível por {self.TENTATIVAS_PORTAL_FORA} tentativas seguidas")
+
+    def _coletar_servidor(self, servidor):
+        """Todas as competências >= ano_limite de um servidor; None se alguma não pôde ser obtida."""
+        matricula = servidor['matricula']
+        self.log(f"[{matricula}] {servidor['nome']}")
+        meses = self._obter_meses_disponiveis(servidor)
+        if meses is None:
+            self.log(f"  Falha no modal. {matricula} NÃO marcado como processado.")
+            return None
+        if not meses:
+            self.validador.ocorrencia("sem_competencias_no_periodo",
+                                      {"matricula": matricula, "ano_limite": self.ano_limite})
+            return []
+        if self.mais_recente is None:
+            self.mais_recente = meses[0]
+            self.log(f"  Mês mais recente no seletor: {self.mais_recente}")
+        self.log(f"  {len(meses)} competências a extrair")
+
+        registros = []
+        base = {k: v for k, v in servidor.items() if k != 'modal_path'}
+        for mes_ano in meses:
+            remuneracao = self._obter_remuneracao(matricula, mes_ano)
+            if remuneracao is None:
+                self.log(f"  Falha na remuneração de {mes_ano}. {matricula} NÃO marcado como processado.")
+                return None
+            self._conferir_remuneracao(servidor, mes_ano, remuneracao)
+            registros.append({**base, 'mes_ano': mes_ano, 'remuneracao': remuneracao})
+            time.sleep(0.1)
+        return registros
+
+    def _gravar_lote(self):
+        """Grava os dados antes do progresso: uma interrupção entre os dois só faz recoletar o lote."""
+        if self.buffer_por_mes:
+            self.log("Salvando lote...")
+            for chave, registros in self.buffer_por_mes.items():
                 self.save_data_merge(registros, f"tce_rj_{chave}.json", ['matricula', 'mes_ano'])
-
-        self._save_progress({'processed_matriculas': list(processed_matriculas)})
-        self.log(f"Concluído. Total de servidores processados: {total}.")
+            self.buffer_por_mes.clear()
+        self._save_progress({'processed_matriculas': sorted(self.processadas)})
 
 
 if __name__ == "__main__":
