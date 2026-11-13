@@ -48,10 +48,13 @@ class TesteContrachequeTRU(_Base):
             ("TRU-2207", "R$2.652,62"), ("TRU-2210", "R$12.553,64"))]
         valores = nd._registro_tru("RS", {}, nd.ContrachequeTRU.de_rubricas_rs(rubricas),
                                    {"bruto": 55019.07, "descontos": -8262.89, "liquido": 63281.96}, self.registro, "2026-09")
-        self.assertAlmostEqual(valores["salario_bruto"], 55019.07, places=2)
-        self.assertAlmostEqual(valores["descontos"], -8262.89, places=2)
+        # A dedução negativa (devolução de abate-teto) vira crédito: o banco exige descontos >= 0 (CHK_fato_descontos)
+        # e o líquido publicado continua igual.
+        self.assertAlmostEqual(valores["salario_bruto"], 55019.07 + 24442.08, places=2)
+        self.assertAlmostEqual(valores["descontos"], -8262.89 + 24442.08, places=2)
         self.assertAlmostEqual(valores["salario_liquido"], 63281.96, places=2)
-        self.assertFalse(self.registro._ocorrencias)
+        self.assertGreaterEqual(valores["descontos"], 0)
+        self.assertEqual([o["motivo"] for o in self.registro._ocorrencias], ["tru_desconto_negativo_tratado_como_credito"])
 
 
 class TesteRS(_Base):
@@ -68,7 +71,8 @@ class TesteRS(_Base):
                               "vantagens_retroativas": "R$ 8.500,00", "descontos_legais": "R$ -602,00",
                               "liquido": "R$ 7.898,00"}], self.registro)
         self.assertEqual([r["folha"] for r in recs], ["101 MENSAL", "201 MENSAL", "156 RETROATIVOS-PODERES"])
-        self.assertEqual([r["tipo_folha"] for r in recs], ["NORMAL", "NORMAL", "RETROATIVO"])
+        # RETROATIVO não existe no CHECK de tipo_folha do schema: a folha de retroativos é uma folha suplementar.
+        self.assertEqual([r["tipo_folha"] for r in recs], ["NORMAL", "NORMAL", "SUPLEMENTAR"])
         self.assertEqual(recs[0]["salario_bruto"], 11000.0)
         self.assertEqual(recs[0]["situacao"], "Inativo/Aposentado")
         self.assertEqual(recs[2]["beneficios"], 8500.0)              # retroativos entram como benefício
@@ -83,6 +87,14 @@ class TesteRS(_Base):
         self.assertEqual((rec["salario_bruto"], rec["descontos"]), (13948.5, 0.0))
         self.assertEqual(len(self.avisos("folha_publica_so_o_liquido")), 1)
 
+    def test_folha_so_com_descontos_e_liquido_fecha_no_liquido(self):
+        # Caso real (11659653, 12/2022, RPM 102): nenhum crédito, descontos 6.449,53 e líquido 12.645,69.
+        rec = nd._parse_rs([{**self.BASE, "folha": "RPM", "codigo_folha": "102", "remuneracao_bruta": None,
+                             "parcelas_indenizatorias": None, "gratificacao_natalina": None,
+                             "descontos_legais": "R$ -6.449,53", "liquido": "R$ 12.645,69"}], self.registro)[0]
+        self.assertEqual((rec["salario_bruto"], rec["descontos"], rec["salario_liquido"]), (19095.22, 6449.53, 12645.69))
+        self.assertFalse(self.avisos("liquido_diverge_de_bruto_menos_descontos"))
+
     def test_pensionista_tru(self):
         rec = nd._parse_rs([{"mes_ano": "09/2026", "matricula": "PENS-30210-1", "nome": "y", "situacao": "Pensionista",
                              "cargo_instituidor": "CONSELHEIRO", "folha": None, "codigo_folha": None,
@@ -95,6 +107,48 @@ class TesteRS(_Base):
         self.assertEqual(rec["cargo"], "Pensionista (Conselheiro)")
         self.assertEqual(rec["salario_base"], 10496.86)
         self.assertIdentidades(rec)
+
+    def test_terco_ja_contido_no_bruto_nao_e_somado_de_novo(self):
+        # Caso das notas da coleta: 34.550,59 + 838,64 − 13.782,82 = 21.606,41, com terço de 3.455,05 publicado à parte.
+        rec = nd._parse_rs([{**self.BASE, "folha": "MENSAL", "codigo_folha": "101",
+                             "remuneracao_bruta": "R$ 34.550,59", "parcelas_indenizatorias": "R$ 838,64",
+                             "terco_ferias": "R$ 3.455,05", "descontos_legais": "R$ -13.782,82",
+                             "liquido": "R$ 21.606,41"}], self.registro)[0]
+        self.assertEqual(rec["salario_bruto"], 35389.23)
+        self.assertEqual(rec["salario_liquido"], 21606.41)
+        self.assertEqual(len(self.avisos("terco_ferias_ja_contido_no_bruto")), 1)
+        self.assertFalse(self.avisos("liquido_diverge_de_bruto_menos_descontos"))
+
+    def test_credito_que_a_pagina_de_inativo_nao_publica_vem_do_liquido(self):
+        # Caso da validação amostral (13073915, 04/2023, MENSAL 101): a página de inativo não publica o abono de
+        # 5.626,52, mas o líquido publicado (28.730,60) o inclui; a página de efetivos mostra o abono.
+        rec = nd._parse_rs([{**self.BASE, "mes_ano": "04/2023", "folha": "MENSAL", "codigo_folha": "101",
+                             "remuneracao_bruta": "R$ 35.462,22", "parcelas_indenizatorias": "R$ 2.098,99",
+                             "descontos_legais": "R$ -14.457,13", "liquido": "R$ 28.730,60"}], self.registro)[0]
+        self.assertEqual((rec["salario_bruto"], rec["salario_liquido"]), (43187.73, 28730.6))
+        self.assertEqual(len(self.avisos("credito_nao_detalhado_inferido_do_liquido")), 1)
+        self.assertFalse(self.avisos("liquido_diverge_de_bruto_menos_descontos"))
+
+    def test_terco_separado_continua_somado(self):
+        rec = nd._parse_rs([{**self.BASE, "folha": "MENSAL", "codigo_folha": "101", "terco_ferias": "R$ 1.000,00",
+                             "liquido": "R$ 10.000,00"}], self.registro)[0]
+        self.assertEqual(rec["salario_bruto"], 12000.0)
+        self.assertFalse(self.avisos("terco_ferias_ja_contido_no_bruto"))
+
+    def test_diarias_do_cedido_entram_uma_vez_e_as_copias_ficam_iguais(self):
+        # O cedido aparece na lista de efetivos (sem a seção "Diárias") e na de cedidos (com ela, repetida em
+        # todas as folhas da página). As diárias vão só para a MENSAL, e as duas cópias da MENSAL ficam iguais.
+        efetivo = {**self.BASE, "situacao": "Ativos", "folha": "MENSAL", "codigo_folha": "101"}
+        cedido = {**efetivo, "situacao": "Servidores cedidos", "total_diarias_pagas": "R$ 548,46",
+                  "total_indenizacao_veiculo_particular": "R$ 0,00"}
+        decimo = {**cedido, "folha": "13o PAGAMENTO", "codigo_folha": "114", "parcelas_indenizatorias": None,
+                  "remuneracao_bruta": None, "gratificacao_natalina": "R$ 5.000,00", "descontos_legais": "R$ 0,00",
+                  "liquido": "R$ 5.000,00"}
+        recs = nd._parse_rs([efetivo, cedido, decimo], self.registro)
+        self.assertEqual([r["salario_bruto"] for r in recs], [11548.46, 11548.46, 5000.0])
+        self.assertEqual({r["situacao"] for r in recs}, {"Ativo"})
+        self.assertFalse(self.avisos("liquido_diverge_de_bruto_menos_descontos"))
+        self.assertEqual(len(nd._deduplicar("RS", recs, self.registro)), 2)
 
 
 class TesteOutrosTribunais(_Base):
@@ -196,7 +250,124 @@ class TesteSituacaoFuncional(unittest.TestCase):
                 self.assertIn(nd._normalize_situacao(rotulo), ("Ativo", "Inativo/Aposentado"))
 
 
+def _rubrica(conta, descricao, sinal, valor, coluna):
+    return {"conta": conta, "descricao": descricao, "sinal": sinal, "valor": valor, "coluna": coluna}
+
+
+class TesteRJRHSys(_Base):
+    # Caso real (003049, 12/2023, notas da fonte alternativa do RJ, seção 5): IR e previdência do 13º repetidos na
+    # coluna do 13º e na própria coluna; o portal antigo publicava o líquido do mês sem o 13º (26.911,19).
+    RUBRICAS_3049 = [
+        _rubrica(11, "VENCIMENTO", "+", 13118.05, "vlremuneracaoefetivo"),
+        _rubrica(81, "13 SALARIO ATI", "+", 18794.97, "vlr13"),
+        _rubrica(162, "AUXILIO LOCOMOÇÃO", "+", 284.64, "vlrindenizacoes"),
+        _rubrica(191, "TRIENIO", "+", 7214.93, "vlremuneracaoefetivo"),
+        _rubrica(802, "GR CONTROLE EXTERNO", "+", 20332.98, "vlremuneracaoefetivo"),
+        _rubrica(862, "AUX EDUCAÇAO", "+", 1593.3, "vlrindenizacoes"),
+        _rubrica(1081, "AQF PERMANENTE", "+", 1219.98, "vlremuneracaoefetivo"),
+        _rubrica(1121, "AUXILIO SAUDE", "+", 985.29, "vlrindenizacoes"),
+        _rubrica(4021, "IMP. RENDA", "-", 7848.65, "vlrirrf"),
+        _rubrica(4071, "IMP RENDA 13S", "-", 7848.65, "vlr13"),
+        _rubrica(4071, "IMP RENDA 13S", "-", 7848.65, "vlrirrf"),
+        _rubrica(4081, "RIOPREVIDENCIA", "-", 5262.59, "vlrprevidencia"),
+        _rubrica(4981, "RIO PREV. 13 SAL", "-", 2631.29, "vlr13"),
+        _rubrica(5041, "SINDSERVTCE", "-", 32.01, "vlroutrosdesc"),
+        _rubrica(5051, "ANTC", "-", 30.0, "vlroutrosdesc"),
+        _rubrica(6162, "DEV AUX LOCOMOÇÃO", "-", 368.74, "vlroutrosdesc"),
+        _rubrica(6341, "REDUTOR E.C. 41/03", "-", 4295.99, "vlrredutor"),
+    ]
+    BASE = {"matricula": "003049", "nome": "x", "cargo": "Analista - Área de Controle Externo ANALISTA 1",
+            "vinculo": "EFETIVO", "mes_ano": "12 - 2023", "formato_contracheque": "RHSYS",
+            "remuneracao": {"Total Liquido": "R$35.226,22"}}
+
+    def test_13o_em_folha_propria_e_mes_igual_ao_portal_antigo(self):
+        recs = nd._parse_rj_rhsys([{**self.BASE, "rubricas": self.RUBRICAS_3049}], self.registro)
+        mes, decimo = recs
+        self.assertEqual((mes["folha"], mes["tipo_folha"]), ("MENSAL", "NORMAL"))
+        self.assertEqual((decimo["folha"], decimo["tipo_folha"]), ("13º SALARIO", "DECIMO_TERCEIRO"))
+        self.assertEqual((mes["salario_bruto"], mes["descontos"], mes["salario_liquido"]), (44749.17, 17837.98, 26911.19))
+        self.assertEqual(mes["salario_base"], 41885.94)                   # Remuneração Cargo Efetivo
+        self.assertEqual((decimo["salario_bruto"], decimo["descontos"], decimo["salario_liquido"]),
+                         (18794.97, 10479.94, 8315.03))                   # = coluna (7) publicada
+        self.assertEqual(mes["situacao"], "Ativo")
+        for r in recs:
+            self.assertIdentidades(r)
+        self.assertFalse(self.avisos("folhas_nao_fecham_com_o_liquido_recomposto"))
+
+    def test_consignacao_do_13o_sem_13o_fica_no_mes(self):
+        # 11/2023: "CLUBE MUNICIPAL 13ºSAL" na coluna do 13º, sem crédito de 13º no mês.
+        rubricas = [_rubrica(11, "VENCIMENTO INAT", "+", 9370.03, "vlremuneracaoefetivo"),
+                    _rubrica(5321, "CLUBE MUNICIPAL 13ºSAL", "-", 55.0, "vlr13"),
+                    _rubrica(5321, "CLUBE MUNICIPAL 13ºSAL", "-", 55.0, "vlroutrosdesc")]
+        recs = nd._parse_rj_rhsys([{**self.BASE, "vinculo": "EFETIVO - APOSENTADOS", "mes_ano": "11 - 2023",
+                                    "rubricas": rubricas, "remuneracao": {"Total Liquido": "R$9.315,03"}}],
+                                  self.registro)
+        self.assertEqual([(r["folha"], r["salario_liquido"], r["situacao"]) for r in recs],
+                         [("MENSAL", 9315.03, "Inativo/Aposentado")])
+
+    def test_pensao_alimenticia_e_voluntario_sao_descartados_e_estagiario_tem_folha_propria(self):
+        bolsa = [_rubrica(1, "BOLSA ESTAGIO", "+", 1500.0, "vlroutrasrem")]
+        recs = nd._parse_rj_rhsys([
+            {**self.BASE, "vinculo": "PENSAO ALIMENTO (DE ATIVOS)", "rubricas": bolsa},
+            {**self.BASE, "vinculo": "VOLUNTÁRIO", "rubricas": bolsa},
+            {**self.BASE, "vinculo": "ESTAGIÁRIO PÓS-GRADUAÇÃO", "cargo": "ESTAGIÁRIO PÓS GRADUAÇÃO", "rubricas": bolsa,
+             "remuneracao": {"Total Liquido": "R$1.500,00"}}], self.registro)
+        self.assertEqual([(r["folha"], r["tipo_folha"], r["situacao"]) for r in recs],
+                         [("ESTAGIO", "ESTAGIARIOS", "Estagiario")])
+        self.assertEqual(len(self.registro._ocorrencias), 2)
+        self.assertEqual({o["motivo"] for o in self.registro._ocorrencias},
+                         {"beneficiario_de_pensao_alimenticia", "voluntario"})
+
+    def test_membro_tru_soma_as_indenizatorias_fora_do_total_publicado(self):
+        # 10604, 10/2026 (notas, seção 5): TOTAL BRUTO = TRU-1001 + TRU-1010; as indenizatórias ficam de fora.
+        r = {**self.BASE, "matricula": "010604", "vinculo": "CONSELHEIROS/PROCURADORES", "mes_ano": "10 - 2026",
+             "formato_contracheque": "TRU", "cargo": "Procurador do Ministério Público Especial",
+             "rubricas_tru": [{"codigo": "TRU-1001", "valor": 41845.49}, {"codigo": "TRU-1010", "valor": 22989.9},
+                              {"codigo": "TRU-2001", "valor": 19392.67}, {"codigo": "TRU-9002", "valor": 10000.0}],
+             "totais_publicados": {"total_bruto": 64835.39, "total_descontos": 10000.0, "total_liquido": 54835.39}}
+        rec = nd._parse_rj_rhsys([r], self.registro)[0]
+        self.assertEqual(rec["salario_bruto"], 84228.06)
+        self.assertEqual(rec["salario_liquido"], 74228.06)
+        self.assertEqual((rec["folha"], rec["tipo_folha"]), ("MENSAL", "NORMAL"))
+        self.assertEqual(len(self.avisos("tru_total_bruto_difere_da_soma_dos_creditos")), 1)
+        self.assertFalse(self.avisos("tru_liquido_diverge"))
+
+    def test_rra_com_valor_de_outra_rubrica_e_mantida_e_registrada(self):
+        rubricas = [_rubrica(11, "VENCIMENTO", "+", 1000.0, "vlremuneracaoefetivo"),
+                    _rubrica(120, "DIF VENCIMENTO", "+", 77717.70, "vlroutrasrem"),
+                    _rubrica(121, "DIF VENC RRA EX ANT", "+", 77717.70, "vlroutrasrem")]
+        rec = nd._parse_rj_rhsys([{**self.BASE, "mes_ano": "08 - 2021", "rubricas": rubricas,
+                                   "remuneracao": {"Total Liquido": "R$156.435,40"}}], self.registro)[0]
+        self.assertEqual(rec["salario_bruto"], 156435.4)
+        self.assertEqual(len(self.avisos("rra_com_valor_igual_a_outra_rubrica")), 1)
+
+    def test_contracheque_so_com_rubricas_zeradas_e_descartado_com_registro(self):
+        r = {**self.BASE, "vinculo": "ESTAGIÁRIO", "mes_ano": "02 - 2025", "remuneracao": {},
+             "rubricas": [_rubrica(9, "AUXILIO REFEIÇÃO  ESTAGIÁRIO ", "+", 0.0, "vlroutrosindeniz")]}
+        recs = nd._parse_rj_rhsys([r], self.registro)
+        self.assertEqual(nd._validar("RJ", recs, self.registro), [])
+        self.assertEqual([o["detalhe"] for o in self.avisos("competencia_sem_valores")], [{"ano": 2025, "quantidade": 1}])
+
+    def test_cargo_comissionado_e_pensionista(self):
+        self.assertEqual(nd.CargoRJ.normalizar({"cargo": "Não se aplica", "cargo_comissao": "Assessor  CCDAL-4"}),
+                         "Assessor Ccdal-4")
+        self.assertEqual(nd.CargoRJ.normalizar({"cargo": "Não se aplica", "cargo_comissao": "NAO INFORMADO",
+                                                "vinculo": "PENSIONISTA DE CONSELHEIRO COM PARIDADE"}),
+                         "Pensionista De Conselheiro Com Paridade")
+        self.assertEqual(nd.VinculoRJ.situacao("PENSIONISTA DE SERVIDOR SEM PARIDADE"), "Pensionista")
+        self.assertEqual(nd.VinculoRJ.situacao("CONSELHEIROS/PROCURADORES - APOSENTADOS"), "Inativo/Aposentado")
+        self.assertEqual(nd.VinculoRJ.situacao("À DISPOSIÇÃO DO TCE - RPPS"), "Ativo")
+
+
 class TesteConfiguracao(unittest.TestCase):
+    def test_fonte_alternativa_do_rj_le_o_portal_antigo(self):
+        cfg = nd.ConfiguracaoNormalizacao.da_linha_de_comando(
+            ["--entrada", "Scrapers/coleta_final", "--saida", "x", "--estados", "--fontes-alternativas",
+             "RJ_PORTAL_ANTIGO"])
+        self.assertEqual((cfg.estados, cfg.fontes_alternativas), ([], ["RJ_PORTAL_ANTIGO"]))
+        self.assertEqual(cfg.pasta("RJ_PORTAL_ANTIGO").name, "Dados_RJ")
+        self.assertEqual(cfg.pasta("RJ").name, "Dados_RJ_RHSys")
+
     def test_entrada_nova_exige_saida(self):
         with self.assertRaises(SystemExit):
             nd.ConfiguracaoNormalizacao.da_linha_de_comando(["--entrada", "Scrapers/coleta_final"])

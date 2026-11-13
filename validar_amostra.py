@@ -516,56 +516,91 @@ class FonteES(Fonte):
 
 
 class FonteRJ(Fonte):
-    """Portal ASP.NET do TCE-RJ: abre o modal do servidor e pesquisa o mês (Total Bruto/Descontos/Liquido)."""
+    """
+    RHSys/ADMRH do TCE-RJ (a fonte oficial do RJ desde 13/11/2026): contracheque com rubricas, pela API JSON.
+
+    O RHSys publica o mês consolidado, e o líquido publicado conta o IR do 13º duas vezes; por isso a fonte não é
+    o total publicado, e sim o contracheque de hoje separado pelas mesmas regras da normalização
+    (normalize_data.ContrachequeRHSysRJ): a folha MENSAL (ou ESTAGIO) e a do 13º. A comparação mede se a coleta
+    gravou o que a fonte publica hoje e se a separação se reproduz.
+    """
 
     estado = "RJ"
-    URL_PORTAL = "https://www.tcerj.tc.br/portlet-portaltransparencia/"
-    limitacao = "O portal publica até a competência 12/2023."
+    BASE = "https://tcerjtransparencia.admrh.inf.br/rhsysportaltransp/api/"
+    pausa_segundos = 0.3
+    limitacao = ("O líquido publicado pelo RHSys conta o IR do 13º duas vezes e deixa a coluna (14) de fora; a fonte "
+                 "é o contracheque de hoje, recomposto pelas rubricas. Membros desde 09/2026 (TRU) fora da amostra.")
+    LIQUIDO_PUBLICADO = "vlrendimentoliquido"
 
     def __init__(self, pastas: PastasValidacao | None = None):
         super().__init__(pastas)
-        self._base = None
+        self._aberta = False
 
-    def _sessao(self, renovar=False):
-        if self._base is None or renovar:
-            r = self._requisitar("GET", self.URL_PORTAL)
-            m = re.match(r"(https?://[^/]*/portlet-portaltransparencia/\(S\([^)]+\)\)/)", r.url)
-            if not m:
-                raise FonteIndisponivel("token de sessão não encontrado")
-            self._base = m.group(1)
-        return self._base
+    def _get(self, caminho, **params):
+        for _ in range(3):
+            if not self._aberta:
+                self._requisitar("GET", self.BASE + "tracking/check-config")   # abre a sessão (cookie)
+                self._aberta = True
+            resposta = self.session.get(self.BASE + caminho, params=params, timeout=120)
+            time.sleep(self.pausa_segundos)
+            if resposta.status_code == 440:   # sessão expirada
+                self._aberta = False
+                continue
+            resposta.raise_for_status()
+            return resposta.json()
+        raise FonteIndisponivel("sessão do RHSys expirada três vezes")
+
+    @staticmethod
+    def _folha(rubricas, folha):
+        """Créditos e descontos da folha pedida (MENSAL/ESTAGIO ou 13º), pela regra da normalização."""
+        from normalize_data import ContrachequeRHSysRJ
+        folhas = ContrachequeRHSysRJ(rubricas).folhas()
+        nome = ContrachequeRHSysRJ.DECIMO if folha == ContrachequeRHSysRJ.DECIMO else ContrachequeRHSysRJ.MES
+        return folhas.get(nome)
 
     def consultar(self, item):
-        rotulo = f"{int(item.mes):02d} - {int(item.ano)}"
-        for renovar in (False, True):
-            base = self._sessao(renovar)
-            modal = self.session.get(base + f"Home/Visualizar?matricula={item.matricula}", timeout=60)
-            if modal.status_code == 404:
-                continue
-            select = BeautifulSoup(modal.text, "html.parser").find("select", {"id": "myselect"})
-            meses = [o.get_text(strip=True) for o in select.find_all("option")] if select else []
-            if rotulo not in meses:
-                raise NaoLocalizado(f"competência ausente do seletor ({len(meses)} meses disponíveis)")
-            r = self._requisitar("POST", base + "Home/Pesquisar?Length=4", data={"Funcionario.Matricula": item.matricula, "Ano": rotulo},
-                                 headers={"X-Requested-With": "XMLHttpRequest"})
-            spans = [s.get_text(strip=True) for s in BeautifulSoup(r.text, "html.parser").find_all("span")]
-            dados = {spans[i]: valor_br(spans[i + 1]) for i in range(len(spans) - 1) if spans[i + 1].startswith("R$") and spans[i]}
-            if "Total Bruto" not in dados:
-                raise NaoLocalizado("pesquisa sem Total Bruto")
-            return ValoresFonte(dados["Total Bruto"], abs(dados.get("Total Descontos", 0.0)), dados.get("Total Liquido", 0.0),
-                                f"Visualizar?matricula={item.matricula} / {rotulo}", dados)
-        raise FonteIndisponivel("sessão expirada duas vezes")
+        if "TRU" in str(item.folha_origem):
+            raise FonteIndisponivel("Contracheque Único (TRU) dos membros: fora do recorte desta fonte")
+        referencia = f"{int(item.ano)}-{int(item.mes):02d}-01T03:00:00Z[UTC]"
+        dados = (self._get("relacaoservidores/folha", matricula=int(item.matricula), referencia=referencia)
+                 .get("dados") or {})
+        rubricas = [{"conta": r["conta"], "descricao": r["descricao"], "sinal": r["sinal"], "valor": r["valor"],
+                     "coluna": r["colunaMviewRemuneracao"]}
+                    for r in dados.get("detalhesValorColuna") or []
+                    if r.get("colunaMviewRemuneracao") != self.LIQUIDO_PUBLICADO]
+        if not rubricas:
+            raise NaoLocalizado("contracheque sem rubricas para a matrícula e a competência")
+        folha = self._folha(rubricas, item.folha)
+        if folha is None:
+            raise NaoLocalizado(f"a fonte não tem hoje a folha {item.folha} nesta competência")
+        bruto, descontos = sum(folha["creditos"].values()), sum(folha["descontos"].values())
+        return ValoresFonte(bruto, descontos, bruto - descontos,
+                            f"relacaoservidores/folha?matricula={int(item.matricula)}&referencia={referencia[:7]}",
+                            {**folha["creditos"], **folha["descontos"]})
 
     def armazenado(self, item):
         rotulo = f"{int(item.mes):02d} - {int(item.ano)}"
         for r in self._arquivo_bruto(item, "tce_rj"):
-            if r.get("matricula") == str(item.matricula) and r.get("mes_ano") == rotulo:
-                return {k: valor_br(v) for k, v in (r.get("remuneracao") or {}).items()}
+            if r.get("matricula") == str(item.matricula) and r.get("mes_ano") == rotulo and r.get("rubricas"):
+                folha = self._folha(r["rubricas"], item.folha) or {"creditos": {}, "descontos": {}}
+                return {**folha["creditos"], **folha["descontos"]}
         return {}
+
+    def _arquivo_bruto(self, item, prefixo):
+        pasta = self.pastas.entrada / "Dados_RJ_RHSys"
+        return self._json_bruto(str(pasta / f"{prefixo}_{int(item.mes):02d}_{int(item.ano)}.json"))
 
 
 class FonteRS(Fonte):
-    """Informações Funcionais do TCE-RS (APEX 10202): detalhe com matrícula e período na URL."""
+    """
+    Informações Funcionais do TCE-RS (APEX 10202): detalhe com matrícula, período e folha na URL.
+
+    Desde a coleta final há várias folhas por competência (101 e 201 MENSAL, 156 RETROATIVOS-PODERES, 114 13o
+    PAGAMENTO...), e o portal exibe a primeira por padrão; por isso a folha é pedida pelo código (P<n>_FOLHA) e
+    conferida na página. Os valores da página de hoje passam pela mesma normalização (normalize_data._parse_rs:
+    vantagens retroativas, terço já contido no bruto, folhas que só publicam o líquido), e a comparação mede se
+    a coleta gravou o que o portal publica hoje.
+    """
 
     estado = "RS"
     pausa_segundos = 1.0
@@ -573,34 +608,59 @@ class FonteRS(Fonte):
     PAGINAS_DETALHE = (14, 15, 16, 10, 12, 13)   # efetivos, CCs, adidos, conselheiros, substitutos, MPC
     CAMPOS = {"Remuneração Total Bruta": "remuneracao_bruta", "Parcelas Indenizatórias": "parcelas_indenizatorias",
               "Abono de Permanência": "abono_permanencia", "Terço Constitucional de Férias": "terco_ferias",
-              "Gratificação Natalina": "gratificacao_natalina", "Descontos Legais": "descontos_legais",
-              "Total Líquido Após Descontos Legais": "liquido"}
-    limitacao = ("O app 10200 usado na coleta foi desativado; a consulta usa o app 10202. Membros, desde 08/2026, "
-                 "publicam o Contracheque Único Nacional, fora do recorte desta amostra.")
+              "Gratificação Natalina": "gratificacao_natalina", "Vantagens Retroativas": "vantagens_retroativas",
+              "Descontos Legais": "descontos_legais", "Total Líquido Após Descontos Legais": "liquido",
+              "Total de Diárias Pagas": "total_diarias_pagas",
+              "Total de indenização por Veiculo Particular": "total_indenizacao_veiculo_particular"}
+    limitacao = ("O app 10200 usado na coleta antiga foi desativado; a consulta usa o app 10202, folha a folha. "
+                 "Membros e pensionistas no Contracheque Único Nacional (08–10/2026) ficam fora desta amostra.")
+
+    @staticmethod
+    def _codigo_folha(item):
+        codigo = str(item.folha).split(" ", 1)[0]
+        return codigo if codigo.isdigit() else None
 
     def consultar(self, item):
+        from normalize_data import _parse_rs
+        from registro_descartes import RegistroDescartes
+        codigo = self._codigo_folha(item)
+        if codigo is None or str(item.matricula).startswith("PENS-"):
+            raise FonteIndisponivel("Contracheque Único (TRU) ou pensão: fora do recorte desta fonte")
         periodo = f"{int(item.ano)}{int(item.mes):02d}"
         for pagina in self.PAGINAS_DETALHE:
-            url = f"{self.BASE}f?p=10202:{pagina}:::NO:RP,{pagina}:P{pagina}_MATRICULA,P{pagina}_PERIODO:{item.matricula},{periodo}"
+            itens = {f"P{pagina}_MATRICULA": str(item.matricula), f"P{pagina}_PERIODO": periodo,
+                     f"P{pagina}_FOLHA": codigo}
+            url = f"{self.BASE}f?p=10202:{pagina}:::NO:RP,{pagina}:{','.join(itens)}:{','.join(itens.values())}"
             sopa = BeautifulSoup(self._requisitar("GET", url).text, "html.parser")
-            pares = {dt.get_text(" ", strip=True): (dt.find_next_sibling("dd").get_text(" ", strip=True) if dt.find_next_sibling("dd") else "")
+            pares = {dt.get_text(" ", strip=True): (dt.find_next_sibling("dd").get_text(" ", strip=True)
+                                                    if dt.find_next_sibling("dd") else "")
                      for dt in sopa.select("dl dt")}
-            if "Remuneração Total Bruta" not in pares:
+            if not any(rotulo in pares for rotulo in self.CAMPOS):
                 continue
             eco = sopa.find(id=f"P{pagina}_PERIODO_TXT")
             if not eco or eco.get("value") != f"{int(item.mes):02d}/{int(item.ano)}":
                 raise NaoLocalizado(f"portal devolveu o período {eco.get('value') if eco else None}")
-            v = {campo: valor_br(pares.get(rotulo)) for rotulo, campo in self.CAMPOS.items()}
-            bruto = sum(v[c] for c in ("remuneracao_bruta", "parcelas_indenizatorias", "abono_permanencia",
-                                       "terco_ferias", "gratificacao_natalina"))
-            return ValoresFonte(bruto, abs(v["descontos_legais"]), v["liquido"], url.replace(self.BASE, ""), v)
+            select = sopa.find("select", id=f"P{pagina}_FOLHA")
+            marcada = select.find("option", selected=True) if select else None
+            exibida = marcada.get("value") if marcada else None
+            if select and exibida != codigo:
+                raise NaoLocalizado(f"portal exibiu a folha {exibida}, e não a {codigo}")
+            da_pagina = {campo: pares[rotulo] for rotulo, campo in self.CAMPOS.items() if rotulo in pares}
+            rotulo_folha = str(item.folha).split(" ", 1)[1] if " " in str(item.folha) else ""
+            registro = {"mes_ano": f"{int(item.mes):02d}/{int(item.ano)}", "matricula": str(item.matricula),
+                        "folha": rotulo_folha, "codigo_folha": codigo, **da_pagina}
+            rec = _parse_rs([registro], RegistroDescartes("validacao", pasta=Path("nao_gravado")))[0]
+            return ValoresFonte(rec["salario_bruto"], rec["descontos"], rec["salario_liquido"],
+                                url.replace(self.BASE, ""), {c: valor_br(v) for c, v in da_pagina.items()})
         raise NaoLocalizado("matrícula sem detalhe financeiro em nenhuma categoria")
 
     def armazenado(self, item):
         mes_ano = f"{int(item.mes):02d}/{int(item.ano)}"
+        codigo = self._codigo_folha(item)
         for r in self._arquivo_bruto(item, "tce_rs"):
-            if str(r.get("matricula")) == str(item.matricula) and r.get("mes_ano") == mes_ano:
-                return {c: valor_br(r.get(c)) for c in self.CAMPOS.values()}
+            if (str(r.get("matricula")) == str(item.matricula) and r.get("mes_ano") == mes_ano
+                    and str(r.get("codigo_folha")) == str(codigo)):
+                return {c: valor_br(r.get(c)) for c in self.CAMPOS.values() if r.get(c) is not None}
         return {}
 
 

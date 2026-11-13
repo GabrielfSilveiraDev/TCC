@@ -59,6 +59,25 @@ class DecompositorCargo:
     RE_SIMBOLO_MG = re.compile(r"^(Aadm)-(\d+)$", re.IGNORECASE)
     # Algarismo romano final como nível ("Assessor Técnico Iii", "Auxiliar Administrativo Operacional - Ii").
     RE_ROMANO = re.compile(r"(?:\s+-)?\s+(I{1,3}|Iv|V)$", re.IGNORECASE)
+    # RJ (RHSys): classe da carreira depois do nome ("Analista - Área De Controle Externo Analista 2",
+    # "Técnico Tecnico 1", "Motorista-Segurança Auxiliar 3"), símbolo do cargo em comissão ("Assessor Ccdal-4",
+    # "Assistente Dai-4", "Chefe De Gabinete Cg", "Assessor-Especial Ss", "Diretor-Geral Dg",
+    # "Subprocurador-Geral Sa") e código numérico ("Conselheiro Inativo 6101800").
+    RE_CLASSE_RJ = re.compile(r"\s+(Analista|T[eé]cnico|Auxiliar)\s+(\d)$", re.IGNORECASE)
+    RE_SIMBOLO_RJ = re.compile(r"\s+(Ccdal-\d|Dai-\d|Cg|Ss|Sa|Dg)$", re.IGNORECASE)
+    RE_CODIGO_RJ = re.compile(r"\s+(\d{5,})$")
+
+    @classmethod
+    def _decompor_rj(cls, texto, funcao):
+        m = cls.RE_CLASSE_RJ.search(texto)
+        if m:
+            nivel = f"{sem_acento(m.group(1)).upper()} {m.group(2)}"
+            return PartesCargo(texto[:m.start()].strip(), nivel, funcao)
+        for regex in (cls.RE_SIMBOLO_RJ, cls.RE_CODIGO_RJ):
+            m = regex.search(texto)
+            if m:
+                return PartesCargo(texto[:m.start()].strip(), m.group(1).upper(), funcao)
+        return None
 
     @classmethod
     def decompor(cls, cargo):
@@ -71,6 +90,9 @@ class DecompositorCargo:
             funcao = f"também: {segundo}"
         texto = texto.rstrip(" -")
 
+        partes_rj = cls._decompor_rj(texto, funcao)
+        if partes_rj:
+            return partes_rj
         m = cls.RE_SIMBOLO.search(texto)
         if m:
             return PartesCargo(texto[:m.start()].strip(" -"), m.group(1).replace(" ", "").upper(), funcao)

@@ -17,7 +17,10 @@ Formatos lidos (os mesmos de normalize_data.py, coleta final de nov/2026):
     TRU  Contracheque Único (Res. CNJ nº 681/2026): códigos TRU-NNNN de MG (arquivo de autoridades) e do RS
          (rubricas_tru), registrados uma vez com estado = "TRU", como no dicionário.
     SP   tabelas complementares (verbas_tabelas_complementares) como créditos do SP.
-    RS   vantagens_retroativas e liquido_sem_detalhamento (folhas que só publicam o líquido).
+    RS   vantagens_retroativas, liquido_sem_detalhamento (folhas sem nenhum crédito publicado) e as diárias e a
+         indenização de veículo de adidos e cedidos.
+    RJ   RHSys/ADMRH (Dados_RJ_RHSys): as categorias do `remuneracao` (rótulos do portal antigo, mais "13º Salário"
+         e "Outros Valores Indenizatórios"), que é o que a normalização consulta no dicionário; membros no TRU.
     PR   natureza funcional pelo código (normalize_data._natureza_pr), igual nas coletas antiga e final.
 
 Uso:
@@ -46,8 +49,8 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from dicionario_rubricas import ESTADO_TRU
-from normalize_data import (_CREDITOS_RS, _RS_SO_LIQUIDO, PASTA_MG, ContrachequeTRU, LeitorExportacoesMG,
-                            _classify_credito, _natureza_pr, _parse_brl)
+from normalize_data import (_CREDITOS_RS, _FORA_DO_LIQUIDO_RS, _RS_SO_LIQUIDO, PASTA_MG, ContrachequeTRU,
+                            LeitorExportacoesMG, _classify_credito, _natureza_pr, _parse_brl)
 
 BASE_DIR = Path(__file__).parent / "Scrapers"
 RE_INDICE_PR = re.compile(r"\s*[\[(]([\d.]+)[\])]$")   # "Total Bruto [9]", "Abono de Permanência (7)"
@@ -121,7 +124,7 @@ class LevantamentoRubricas:
     """Lê os dados brutos de cada tribunal e agrega as rubricas."""
 
     # Mesmos campos de crédito de normalize_data._parse_rs (inclui vantagens_retroativas).
-    CAMPOS_RS = {**{campo: CREDITO for campo in _CREDITOS_RS}, "descontos_legais": DESCONTO}
+    CAMPOS_RS = {**{campo: CREDITO for campo in _CREDITOS_RS + _FORA_DO_LIQUIDO_RS}, "descontos_legais": DESCONTO}
     # Totais publicados nas exportações de MG (os componentes vêm de LeitorExportacoesMG).
     TOTAIS_MG = {"bruto": "TOTAL VENCIMENTOS", "descontos": "DESCONTOS TOTAIS", "liquido": "RENDIMENTO LIQUIDO"}
 
@@ -205,24 +208,27 @@ class LevantamentoRubricas:
 
     def ler_por_posicao(self, estado, pasta, padrao, chave_valores, chave_competencia):
         for r in self._registros(pasta, padrao):
-            valores = r.get(chave_valores) or {}
-            competencia = self._competencia(r.get(chave_competencia))
-            grupo, sufixo = "", ""
-            if estado == "PR":
-                # No PR o mesmo campo tem conteúdo diferente por natureza (ex.: "Vantagens Fixas [1]" é
-                # vencimento para efetivos e subsídio para membros), então a natureza integra a rubrica.
-                # Rótulo pelo código, como em normalize_data: a coleta final grava natureza_descricao "Efetivo",
-                # a anterior "Efetivos"; o dicionário e os rótulos já feitos usam "Efetivos".
-                grupo = r.get("natureza") or ""
-                sufixo = f" — {_natureza_pr(r)}"
-                leiaute = tuple(valores)
-                self.leiautes_pr[grupo][leiaute] = max(self.leiautes_pr[grupo].get(leiaute, ""), competencia or "")
-            for campo, tipo in self._tipos_por_posicao(valores).items():
-                valor = valores[campo]
-                if valor is None:
-                    continue
-                numero = abs(float(valor)) if isinstance(valor, (int, float)) else abs(_parse_brl(valor))
-                self._registrar(estado, tipo, campo + sufixo, numero, competencia, campo=campo, grupo=grupo)
+            self._ler_por_posicao_registro(estado, r, chave_valores, chave_competencia)
+
+    def _ler_por_posicao_registro(self, estado, r, chave_valores, chave_competencia):
+        valores = r.get(chave_valores) or {}
+        competencia = self._competencia(r.get(chave_competencia))
+        grupo, sufixo = "", ""
+        if estado == "PR":
+            # No PR o mesmo campo tem conteúdo diferente por natureza (ex.: "Vantagens Fixas [1]" é
+            # vencimento para efetivos e subsídio para membros), então a natureza integra a rubrica.
+            # Rótulo pelo código, como em normalize_data: a coleta final grava natureza_descricao "Efetivo",
+            # a anterior "Efetivos"; o dicionário e os rótulos já feitos usam "Efetivos".
+            grupo = r.get("natureza") or ""
+            sufixo = f" — {_natureza_pr(r)}"
+            leiaute = tuple(valores)
+            self.leiautes_pr[grupo][leiaute] = max(self.leiautes_pr[grupo].get(leiaute, ""), competencia or "")
+        for campo, tipo in self._tipos_por_posicao(valores).items():
+            valor = valores[campo]
+            if valor is None:
+                continue
+            numero = abs(float(valor)) if isinstance(valor, (int, float)) else abs(_parse_brl(valor))
+            self._registrar(estado, tipo, campo + sufixo, numero, competencia, campo=campo, grupo=grupo)
 
     def ler_rs(self):
         for r in self._registros("Dados_RS", "tce_rs_*.json"):
@@ -235,11 +241,21 @@ class LevantamentoRubricas:
             for campo, tipo in self.CAMPOS_RS.items():
                 if campo in r:
                     self._registrar("RS", tipo, campo, abs(_parse_brl(r[campo])), competencia)
-            sem_componentes = (not any(_parse_brl(r.get(c)) for c in _CREDITOS_RS)
-                               and not _parse_brl(r.get("descontos_legais")))
-            if sem_componentes and _parse_brl(r.get("liquido")):
-                # Folha que só publica o líquido (RPM, MENSAL COMPL PODERES): crédito não detalhado na normalização.
-                self._registrar("RS", CREDITO, _RS_SO_LIQUIDO, abs(_parse_brl(r.get("liquido"))), competencia)
+            if not any(_parse_brl(r.get(c)) for c in _CREDITOS_RS) and _parse_brl(r.get("liquido")):
+                # Folha sem nenhum crédito publicado (RPM, MENSAL COMPL PODERES): crédito não detalhado na
+                # normalização, igual a líquido + descontos.
+                valor = _parse_brl(r.get("liquido")) + abs(_parse_brl(r.get("descontos_legais")))
+                self._registrar("RS", CREDITO, _RS_SO_LIQUIDO, abs(valor), competencia)
+
+    def ler_rj(self):
+        """RHSys: categorias do `remuneracao` por posição (como no portal antigo) e, desde 09/2026, o TRU dos membros."""
+        for r in self._registros("Dados_RJ_RHSys", "tce_rj_*.json"):
+            if r.get("formato_contracheque") == "TRU":
+                competencia = self._competencia(r.get("mes_ano"))
+                for codigo, valor, rotulo in ContrachequeTRU.de_rubricas("RJ", r.get("rubricas_tru") or []).rubricas:
+                    self._registrar_tru(codigo, valor, competencia, rotulo)
+                continue
+            self._ler_por_posicao_registro("RJ", r, "remuneracao", "mes_ano")
 
     def ler_mg(self):
         """Exportações XLSX pelo leitor da normalização: os mesmos nomes de rubrica que ela consulta no dicionário."""
@@ -283,7 +299,7 @@ class LevantamentoRubricas:
         self.ler_listas("SP", "Dados_SP", "tce_sp_*.json", ("proventos",), ("descontos",))
         self.ler_listas("SC", "Dados_SC", "tce_sc_*.json",
                         ("Detalhes_Remuneracao", "proventos"), ("Detalhes_Remuneracao", "descontos"))
-        self.ler_por_posicao("RJ", "Dados_RJ", "tce_rj_*.json", "remuneracao", "mes_ano")
+        self.ler_rj()
         self.ler_por_posicao("PR", "Dados_PR", "tce_pr_*.json", "financeiro", "periodo_folha")
         self.ler_rs()
         self.ler_mg()

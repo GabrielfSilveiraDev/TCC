@@ -17,7 +17,8 @@ repositório separado.
 | `levantar_cargos.py`, `padronizar_cargos.py`, `referencia/cargos_padronizados.csv` | Padronização dos cargos entre tribunais (objetivo f) |
 | `validar_amostra.py` | Validação amostral dos dados normalizados contra as fontes originais (objetivo h) |
 | `tests/` | Testes (pytest): normalização, rubricas e API |
-| `schema.sql` | Esquema estrela no SQL Server (`dim_estado`, `dim_cargo`, `fato_remuneracao`) e as visões `vw_remuneracao_completa` (por folha) e `vw_remuneracao_mensal` (soma das folhas do mês, usada pela API) |
+| `schema.sql` | Esquema estrela no SQL Server (`dim_estado`, `dim_cargo`, `fato_remuneracao`) e as visões `vw_remuneracao_completa` (por folha) e `vw_remuneracao_mensal` (soma das folhas do mês, usada pela API); `fato_remuneracao_fonte_alternativa` guarda à parte a fonte não oficial de um tribunal (hoje, o portal antigo do TCE-RJ), fora das visões e da API |
+| `migracao_2026-11-13_fonte_alternativa.sql` | Cria a tabela de fontes alternativas num banco já carregado (só aditivo) |
 | `load_data.py` | Carrega os dados normalizados no banco |
 | `registro_descartes.py` | Registro dos descartes e avisos da normalização e da carga em `logs/*.jsonl` |
 | `api/` | API FastAPI somente leitura consumida pelo painel |
@@ -85,6 +86,10 @@ python webscraper_sc.py --pasta-saida coleta_final/Dados_SC --complementar-folha
 python webscraper_pr.py --pasta-saida coleta_final/Dados_PR --pasta-logs coleta_final/logs --preservar-retirados Dados_PR
 # RS: preencher a matrícula em arquivos coletados antes de o coletor gravá-la
 python webscraper_rs.py --enriquecer-matriculas
+# RJ: a fonte oficial é o RHSys/ADMRH (01/2018 em diante, API JSON); webscraper_rj.py lê o portal antigo (até 12/2023)
+python webscraper_rj_rhsys.py --pasta-saida coleta_final/Dados_RJ_RHSys --pasta-logs coleta_final/logs
+# RJ: recompor as categorias dos JSON já gravados, sem consultar o portal (quando a regra de categorias muda)
+python webscraper_rj_rhsys.py --pasta-saida coleta_final/Dados_RJ_RHSys --reprocessar
 # recoleta de um único mês
 python webscraper_pr.py --pasta-saida coleta_final/Dados_PR --competencia 10/2026
 cd ..
@@ -110,13 +115,20 @@ python normalize_data.py --entrada Scrapers/coleta_final --saida Dados_Normaliza
 | `--pasta-mg` | `Scrapers/Dados_MG_exportacoes` | Exportações XLSX do TCE-MG (MG não fica em `coleta_final`) |
 | `--pasta-logs` | `logs` | Onde gravar `normalizacao_*.jsonl` (descartes e avisos) |
 | `--estados` | os 7 | Ex.: `--estados ES PR MG`; o `remuneracoes_consolidado.json` só é gravado com os 7 |
+| `--fontes-alternativas` | nenhuma | Fontes guardadas à parte, fora do fato e das análises: `RJ_PORTAL_ANTIGO` (o portal antigo do TCE-RJ, `Dados_RJ`), gravada em `<saida>/fontes_alternativas/` |
 
-Sem parâmetros, lê `Scrapers/` e grava em `Dados_Normalizados/`, como antes, com MG vindo dos XLSX. Cada execução
+Sem parâmetros, lê `Scrapers/` e grava em `Dados_Normalizados/`, como antes, com MG vindo dos XLSX. O RJ vem de
+`Dados_RJ_RHSys/` (RHSys, fonte oficial desde 13/11/2026): o mês e o 13º saem em folhas separadas (`MENSAL` e
+`13º SALARIO`), estagiários na folha `ESTAGIO` e pensão alimentícia e voluntários são descartados, com registro. O
+portal antigo do RJ (01/2020–12/2023) fica disponível com `--fontes-alternativas RJ_PORTAL_ANTIGO`; a carga normal não
+o lê. Cada execução
 grava, na pasta de saída, `rubricas_fora_do_dicionario.csv`: as rubricas que o dicionário não conhece e que caíram
 na regra de reserva por palavras-chave. Com os 7 estados, a execução leva cerca de 1,5 min.
 
 Situação funcional normalizada: `Ativo`, `Inativo/Aposentado`, `Pensionista`, `Exonerado` (TCE-ES: situação atual
-do vínculo, não a da competência), `Estagiario` e `Desconhecido` (RJ e parte de MG não publicam a situação). No
+do vínculo, não a da competência), `Estagiario` e `Desconhecido` (parte de MG não publica a situação). No TCE-RS e no
+TCE-RJ a situação é a da lista ou do vínculo de nov/2026, não a da época: quem se aposentou aparece como aposentado
+também nos meses em que estava na ativa. Adidos e cedidos do RS são `Ativo`. No
 TCE-PR, as naturezas Efetivos, Cargos Comissionados, Membros e Assessoria Militar viram `Ativo`; a natureza
 continua no fim do identificador da folha (`ORDINARIA | Membros`).
 
@@ -124,7 +136,15 @@ continua no fim do identificador da folha (`ORDINARIA | Membros`).
 
 ```bash
 python load_data.py            # ou: python load_data.py --estado SC
+# remoção grande e intencional (troca de fonte ou da chave da folha): declarar o número exato e o motivo
+python load_data.py --estado RJ --remocao-esperada 109194 --motivo-remocao "troca do portal antigo pelo RHSys"
+# fonte guardada à parte (fora do fato, das views e da API): dbo.fato_remuneracao_fonte_alternativa
+python load_data.py --fonte-alternativa RJ_PORTAL_ANTIGO
 ```
+
+Num banco criado antes de 13/11/2026, a tabela de fontes alternativas é criada pelo script só aditivo
+`migracao_2026-11-13_fonte_alternativa.sql` (pode ser executado de novo; não apaga nada). Em banco novo, o
+`schema.sql` já a cria.
 
 ### 4. Classificar as rubricas novas
 
@@ -156,6 +176,9 @@ A validação consulta de novo cada portal, numa amostra estratificada de 59 fol
 líquido publicado com `salario_liquido − valor_tabelas_complementares`, porque as tabelas complementares entram no
 bruto normalizado, mas não no Total Líquido do portal. Em MG, a fonte são os próprios XLSX (`--pasta-mg`). No SC, a
 folha 5 (13º), que a lista do portal não mostra mais, é consultada no detalhe pelo identificador `matrícula##mês##ano##5`.
+No RS, a folha é pedida pelo código (`P<n>_FOLHA`), e a página de hoje passa pela mesma normalização. No RJ, a fonte é a
+API do RHSys, e o contracheque de hoje é separado em mês e 13º pelas mesmas regras, porque o líquido que o RHSys
+publica conta o IR do 13º duas vezes.
 
 `load_data.py` sincroniza cada tribunal com o banco por `MERGE`. Folhas novas são inseridas, folhas com valores novos
 são atualizadas e folhas que sumiram da normalização são removidas. Recarregar depois de qualquer mudança na
@@ -166,8 +189,12 @@ A tabela de fato é **temporal**: a versão anterior de toda folha alterada ou r
 Consulta de como os dados estavam numa data:
 `SELECT ... FROM dbo.fato_remuneracao FOR SYSTEM_TIME AS OF '2026-11-09T18:00:00'` (horário UTC).
 
-Se uma carga fosse remover mais de 5% das folhas de um tribunal, o que indica normalização incompleta, ela é recusada,
-salvo com `--permitir-remocao-em-massa`.
+Se uma carga fosse remover mais de 5% das folhas de um tribunal, o que indica normalização incompleta, ela é recusada.
+Uma remoção intencional passa com `--remocao-esperada N --motivo-remocao "..."`: a carga só segue se remover exatamente
+N folhas (qualquer outro número aborta, mesmo abaixo de 5%), e o número e o motivo ficam no log
+(`remocao_em_massa_autorizada`). Confira N antes, comparando as chaves do
+banco com as do arquivo normalizado. `--permitir-remocao-em-massa` aceita qualquer número e fica para casos
+excepcionais.
 
 `schema.sql` executado manualmente faz `DROP DATABASE` e apaga a carga existente; o `docker compose` só o aplica
 quando o banco ainda não existe.

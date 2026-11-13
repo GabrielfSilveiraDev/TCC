@@ -20,7 +20,11 @@ Formatos atendidos (coleta final, nov/2026):
     MG  exportações XLSX do portal (Scrapers/Dados_MG_exportacoes): 21 colunas, cada componente do bruto é
         tratado como uma rubrica; membros desde 08/2026 no arquivo de autoridades, no Contracheque Único (TRU).
     RS  várias folhas por competência (codigo_folha), inativos sem abono/terço, pensionistas PENS-…,
-        membros e pensionistas no Contracheque Único (TRU) desde 08/2026.
+        membros e pensionistas no Contracheque Único (TRU) desde 08/2026; terço já contido no bruto, folhas que
+        só publicam o líquido e diárias de adidos e cedidos.
+    RJ  RHSys/ADMRH (Dados_RJ_RHSys): mês e 13º em folhas separadas pelas rubricas, estagiários em folha própria,
+        pensão alimentícia e voluntários descartados, membros no Contracheque Único (TRU) desde 09/2026. O portal
+        antigo (Dados_RJ) é a fonte alternativa RJ_PORTAL_ANTIGO, gravada à parte (--fontes-alternativas).
     SC  folha 5 (13º) reconsultada ou preservada da coleta anterior (origem_coleta).
     PR  registros que a API retirou (Membros de 2026.08), preservados da coleta anterior (origem_coleta).
     SP  tabelas complementares (indenizações, licença compensatória, ATS, PAE, PVTAC, GECJAO) somadas ao bruto.
@@ -33,7 +37,7 @@ conflitos de chave, divergências aritméticas, rubricas fora do dicionário) s�
 Uso:
     python normalize_data.py                                   # Scrapers/ → Dados_Normalizados/
     python normalize_data.py --entrada Scrapers/coleta_final --saida <pasta> [--estados ES PR MG]
-        [--pasta-mg Scrapers/Dados_MG_exportacoes] [--pasta-logs logs]
+        [--pasta-mg Scrapers/Dados_MG_exportacoes] [--pasta-logs logs] [--fontes-alternativas RJ_PORTAL_ANTIGO]
 Com --entrada diferente do padrão, --saida é obrigatório (Dados_Normalizados/ só é escrito se pedido).
 Gera, na pasta de saída:
     remuneracoes_<estado>.json, remuneracoes_consolidado.json (só quando os 7 estados são processados)
@@ -221,29 +225,45 @@ class ContrachequeTRU:
                           if str(k).upper().startswith("TRU-") and v not in (None, "")])
 
     @classmethod
+    def de_rubricas(cls, estado: str, rubricas: list[dict]) -> "ContrachequeTRU":
+        """Lista rubricas_tru gravada pelos coletores do TCE-RS e do RHSys do TCE-RJ (código, rótulo, valor)."""
+        return cls(estado, [(r.get("codigo") or "", _parse_brl(r.get("valor")), r.get("rubrica") or "")
+                            for r in rubricas if r.get("codigo")])
+
+    @classmethod
     def de_rubricas_rs(cls, rubricas: list[dict]) -> "ContrachequeTRU":
-        """Lista rubricas_tru gravada pelo coletor do TCE-RS (código, rótulo, grupo e valor brutos do portal)."""
-        return cls("RS", [(r.get("codigo") or "", _parse_brl(r.get("valor")), r.get("rubrica") or "")
-                          for r in rubricas if r.get("codigo")])
+        return cls.de_rubricas("RS", rubricas)
 
     @staticmethod
     def eh_desconto(codigo: str) -> bool:
         return codigo.startswith("TRU-9")
 
+    def eh_devolucao(self, codigo: str, valor: float) -> bool:
+        """
+        Dedução negativa: no TCE-RS, "Abate Teto" (TRU-9001) negativo, devolução de abate-teto retido antes (8
+        rubricas em 08–10/2026, até −24.442,08). O total de descontos publicado é a soma com sinal e chega a sair
+        negativo, o que o banco não aceita (CHK_fato_descontos) nem faz sentido como desconto. Pelo efeito no líquido,
+        é um valor pago: entra como crédito (benefício). O líquido não muda; o bruto e os descontos sobem no mesmo
+        valor. Mesma regra, com o sinal trocado, das devoluções em coluna de crédito do RHSys do TCE-RJ.
+        """
+        return self.eh_desconto(codigo) and valor < 0
+
     @property
     def creditos(self) -> float:
-        return sum(v for c, v, _ in self.rubricas if not self.eh_desconto(c))
+        return sum(abs(v) if self.eh_devolucao(c, v) else v for c, v, _ in self.rubricas
+                   if not self.eh_desconto(c) or self.eh_devolucao(c, v))
 
     @property
     def descontos(self) -> float:
-        # Com sinal: no TCE-RS há deduções negativas (ex.: TRU-9001 de −24.442,08, devolução de abate-teto), e o
-        # total de descontos publicado é a soma com sinal (pode até sair negativo).
-        return sum(v for c, v, _ in self.rubricas if self.eh_desconto(c))
+        return sum(v for c, v, _ in self.rubricas if self.eh_desconto(c) and not self.eh_devolucao(c, v))
 
     def separar(self, registro: RegistroDescartes, competencia: str) -> tuple[float, float, float]:
         """(salário-base, benefícios, descontos)."""
         base = beneficios = descontos = 0.0
         for codigo, valor, rotulo in self.rubricas:
+            if self.eh_devolucao(codigo, valor):
+                beneficios += -valor
+                continue
             if self.eh_desconto(codigo):
                 descontos += valor
                 if valor:
@@ -266,17 +286,22 @@ def _registro_tru(estado: str, chave: dict, contracheque: ContrachequeTRU, publi
     """Valores de um contracheque TRU, com as conferências contra os totais publicados."""
     base, beneficios, descontos = contracheque.separar(registro, competencia)
     bruto = base + beneficios
+    # Devoluções (deduções negativas) entram como crédito; nas conferências, voltam para o lado publicado.
+    devolucoes = sum(-v for c, v, _ in contracheque.rubricas if contracheque.eh_devolucao(c, v))
+    if devolucoes:
+        registro.aviso(estado, "tru_desconto_negativo_tratado_como_credito",
+                       {**chave, "devolucoes": round(devolucoes, 2)})
     total_bruto, total_desc, total_liq = (publicados.get(k) for k in ("bruto", "descontos", "liquido"))
-    if total_bruto is not None and abs(total_bruto - bruto) > TOLERANCIA:
-        # Esperado no TCE-MG: o TotalBruto exclui as indenizatórias (faixa 2NNN).
+    if total_bruto is not None and abs(total_bruto - (bruto - devolucoes)) > TOLERANCIA:
+        # Esperado no TCE-MG e no RHSys do TCE-RJ: o TotalBruto exclui as indenizatórias (faixa 2NNN).
         registro.aviso(estado, "tru_total_bruto_difere_da_soma_dos_creditos",
                        {**chave, "total_bruto_publicado": total_bruto, "soma_creditos": round(bruto, 2)})
-    if total_desc is not None and abs(total_desc - descontos) > TOLERANCIA:
+    if total_desc is not None and abs(total_desc - (descontos - devolucoes)) > TOLERANCIA:
         registro.aviso(estado, "tru_descontos_divergem_das_rubricas_9xxx",
                        {**chave, "descontos_publicados": total_desc, "soma_9xxx": round(descontos, 2)})
     if total_liq is not None and total_bruto is not None:
         # Líquido publicado + créditos fora do TotalBruto deve fechar com bruto − descontos.
-        esperado = total_liq + (bruto - total_bruto)
+        esperado = total_liq + (bruto - devolucoes - total_bruto)
         if abs(esperado - (bruto - descontos)) > TOLERANCIA:
             registro.aviso(estado, "tru_liquido_diverge", {**chave, "liquido_publicado": total_liq,
                                                           "bruto_menos_descontos": round(bruto - descontos, 2)})
@@ -571,16 +596,25 @@ def _parse_mg(records: list, registro: RegistroDescartes) -> list:
     return out
 
 
-# RS: rótulo da folha publicado pelo portal (app 10202) → tipo. O mesmo rótulo pode ter dois códigos
-# ("MENSAL" 101 e 201, com valores diferentes); por isso o código compõe o identificador da folha.
-_TIPOS_FOLHA_RS = (("RETROATIVO", "RETROATIVO"), ("13", "DECIMO_TERCEIRO"), ("COMPL", "COMPLEMENTAR"),
+# RS: rótulo da folha publicado pelo portal (app 10202) → tipo do schema (CHK_fato_tipo_folha). O mesmo rótulo
+# pode ter dois códigos ("MENSAL" 101 e 201, com valores diferentes); por isso o código compõe o identificador.
+#   RETROATIVOS-PODERES → SUPLEMENTAR: folha extra do mês só com diferenças retroativas, como as "Suplementar I/II"
+#                         do PR (o schema não tem tipo RETROATIVO; o rótulo original fica em folha_origem);
+#   13o PAGAMENTO → DECIMO_TERCEIRO; MENSAL COMPL PODERES → COMPLEMENTAR; MENSAL → NORMAL;
+#   RPM (102, 106; só líquido, conselheiros e servidores) → OUTRA: o portal não explica a sigla.
+_TIPOS_FOLHA_RS = (("RETROATIVO", "SUPLEMENTAR"), ("13", "DECIMO_TERCEIRO"), ("COMPL", "COMPLEMENTAR"),
                    ("MENSAL", "NORMAL"))
 # Campos do formato antigo: créditos, na ordem em que entram na conferência do líquido.
 _CREDITOS_RS = ("remuneracao_bruta", "parcelas_indenizatorias", "abono_permanencia", "terco_ferias",
                 "gratificacao_natalina", "vantagens_retroativas")
 _RS_SO_LIQUIDO = "liquido_sem_detalhamento"
-# Valores publicados fora do líquido (seção "Diárias" de adidos e cedidos) ficam fora do bruto, como no portal.
+# Seção "Diárias" de adidos e cedidos: publicada depois do líquido, uma vez por mês, e repetida pelo portal em
+# todas as folhas da página. Entra no bruto (regra comum: todo crédito pago; decisão de 11/11/2026, como as
+# diárias do ES), uma vez por matrícula e competência, na folha MENSAL de menor código.
 _FORA_DO_LIQUIDO_RS = ("total_diarias_pagas", "total_indenizacao_veiculo_particular")
+# Listas do portal que não são situação funcional: adidos (de outro órgão, em exercício no TCE-RS) e cedidos (do
+# TCE-RS, em exercício em outro órgão) estão em atividade. A situação é a da lista de nov/2026, não a da época.
+_SITUACOES_RS = {"servidores adidos": "Ativo", "servidores cedidos": "Ativo"}
 
 
 def _folha_rs(r: dict) -> dict:
@@ -603,8 +637,43 @@ def _cargo_rs(r: dict) -> str:
     return ""
 
 
+def _diarias_rs(records: list) -> dict:
+    """
+    (matrícula, competência) → (código da folha que recebe, [(campo, valor)]) das diárias e da indenização de
+    veículo. Vão para a MENSAL de menor código (ou, sem MENSAL, a de menor código), porque o portal repete a seção
+    "Diárias" em todas as folhas da página. O cedido aparece também na lista de efetivos, com as mesmas folhas e
+    sem a seção "Diárias"; aplicar os valores pela chave, e não pelo registro, mantém as duas cópias idênticas, e
+    a deduplicação fica com uma só.
+    """
+    destino = {}
+    for r in records:
+        valores = [(k, _parse_brl(r.get(k))) for k in _FORA_DO_LIQUIDO_RS if _parse_brl(r.get(k))]
+        if not valores:
+            continue
+        chave = (r.get("matricula"), r.get("mes_ano"))
+        candidato = ((r.get("folha") or "").upper() != "MENSAL", str(r.get("codigo_folha") or ""))
+        if chave not in destino or candidato < destino[chave][0]:
+            destino[chave] = (candidato, valores)
+    return {k: (v[0][1], v[1]) for k, v in destino.items()}
+
+
+def _terco_ja_no_bruto(creditos: list, descontos: float, liquido) -> bool:
+    """
+    Em ~375 folhas MENSAL (sobretudo de inativos) o 1/3 de férias publicado à parte já está dentro da remuneração
+    bruta: o líquido publicado só fecha sem ele (ex.: 34.550,59 + 838,64 − 13.782,82 = 21.606,41, com terço de
+    3.455,05). Somá-lo de novo inflaria o bruto. Só é reconhecido quando o líquido fecha sem o terço e não fecha com ele.
+    """
+    terco = dict(creditos).get("terco_ferias", 0.0)
+    if not terco or liquido is None:
+        return False
+    bruto = sum(v for _, v in creditos)
+    return (abs(bruto - terco - descontos - liquido) <= TOLERANCIA
+            and abs(bruto - descontos - liquido) > TOLERANCIA)
+
+
 def _parse_rs(records: list, registro: RegistroDescartes) -> list:
     out = []
+    diarias = _diarias_rs(records)
     for r in records:
         mes, ano = _mes_ano_to_int(r.get("mes_ano", ""))
         comp = _competencia(mes, ano)
@@ -618,38 +687,61 @@ def _parse_rs(records: list, registro: RegistroDescartes) -> list:
         else:
             # Ausente (None ou chave inexistente) = zero: a página de inativo não publica abono nem 1/3 de férias.
             creditos = [(campo, _parse_brl(r.get(campo))) for campo in _CREDITOS_RS]
+            total_desc = abs(_parse_brl(r.get("descontos_legais", 0)))
             liquido_publicado = _parse_brl(r.get("liquido"))
-            if not any(v for _, v in creditos) and not _parse_brl(r.get("descontos_legais")) and liquido_publicado:
-                # Folhas RPM (102, 106) e MENSAL COMPL PODERES (131): o portal publica só o líquido. Sem esta regra
-                # o registro sairia zerado e seria descartado como competencia_sem_valores. O líquido entra como
-                # crédito não detalhado (bruto = líquido, descontos = 0) e vai para a lista de rubricas novas.
-                creditos.append((_RS_SO_LIQUIDO, liquido_publicado))
+            if not any(v for _, v in creditos) and liquido_publicado:
+                # Folhas RPM (102, 106), MENSAL COMPL PODERES (131) e algumas de 13º e retroativos: o portal não
+                # publica nenhum crédito, só o líquido (e, em 28 delas, os descontos). Sem esta regra o registro
+                # sairia zerado (descartado como competencia_sem_valores) ou com líquido negativo, e um valor pago
+                # sumiria. O crédito não detalhado é líquido + descontos publicados, para bruto − descontos fechar
+                # com o líquido: o total recebido fica certo; quando os descontos não são publicados, o bruto e os
+                # descontos ficam subestimados no valor (desconhecido) deles.
+                creditos.append((_RS_SO_LIQUIDO, liquido_publicado + total_desc))
                 registro.aviso("RS", "folha_publica_so_o_liquido", {**chave, "folha": r.get("folha"),
-                                                                    "liquido_publicado": liquido_publicado})
+                                                                    "liquido_publicado": liquido_publicado,
+                                                                    "descontos_publicados": total_desc})
+            elif _terco_ja_no_bruto(creditos, total_desc, _parse_brl(r["liquido"]) if r.get("liquido") else None):
+                terco = dict(creditos)["terco_ferias"]
+                creditos = [(c, v) for c, v in creditos if c != "terco_ferias"]
+                registro.aviso("RS", "terco_ferias_ja_contido_no_bruto", {**chave, "terco_ferias": terco})
+            codigo_diarias, valores_diarias = diarias.get((r.get("matricula"), r.get("mes_ano")), (None, []))
+            if codigo_diarias == str(r.get("codigo_folha") or ""):
+                creditos += valores_diarias
+            fora = sum(v for c, v in creditos if c in _FORA_DO_LIQUIDO_RS)
+            falta = liquido_publicado - (sum(v for _, v in creditos) - fora - total_desc)
+            if r.get("liquido") is not None and falta > TOLERANCIA:
+                # O líquido publicado tem um crédito que a página não detalha: 239 folhas, 235 de quem hoje está na
+                # lista de inativos. A página de inativo não publica abono de permanência nem terço de férias, nem
+                # nos meses em que a pessoa ainda estava na ativa, mas o líquido os inclui (ex.: 13073915, 04/2023:
+                # a página de efetivos mostra o abono de 5.626,52 que falta). Como nas folhas que só publicam o
+                # líquido, a diferença entra como crédito não detalhado e o líquido fica igual ao publicado.
+                creditos.append((_RS_SO_LIQUIDO, falta))
+                registro.aviso("RS", "credito_nao_detalhado_inferido_do_liquido",
+                               {**chave, "folha": r.get("folha"), "diferenca": round(falta, 2),
+                                "liquido_publicado": liquido_publicado})
             sal_base, beneficios = _separar_creditos(
                 "RS", creditos, registro, comp, reserva=lambda campo: campo == "remuneracao_bruta")
             _conferir_desconto("RS", "descontos_legais", registro, _parse_brl(r.get("descontos_legais")), comp)
-            total_desc = abs(_parse_brl(r.get("descontos_legais", 0)))
             bruto = sal_base + beneficios
-            if r.get("liquido") is not None and abs(bruto - total_desc - _parse_brl(r["liquido"])) > TOLERANCIA:
+            if r.get("liquido") is not None and abs(bruto - fora - total_desc - liquido_publicado) > TOLERANCIA:
                 registro.aviso("RS", "liquido_diverge_de_bruto_menos_descontos",
                                {**chave, "bruto": round(bruto, 2), "descontos": total_desc,
-                                "liquido_publicado": _parse_brl(r["liquido"])})
-            fora = {k: _parse_brl(r.get(k)) for k in _FORA_DO_LIQUIDO_RS if _parse_brl(r.get(k))}
+                                "liquido_publicado": liquido_publicado})
             outros = {k: v for k, v in (r.get("outros_valores") or {}).items() if _parse_brl(v)}
-            if fora or outros:
-                registro.aviso("RS", "valor_fora_do_contracheque_nao_somado", {**chave, **fora, "outros": outros})
+            if outros:
+                registro.aviso("RS", "valor_fora_do_contracheque_nao_somado", {**chave, "outros": outros})
             valores = {"salario_base": round(sal_base, 2), "beneficios": round(beneficios, 2),
                        "descontos": round(total_desc, 2), "salario_bruto": round(bruto, 2),
                        "salario_liquido": round(bruto - total_desc, 2)}
 
+        situacao = r.get("situacao", "")
         out.append({
             "estado": "RS",
             "matricula": str(r.get("matricula") or ""),
             "nome": (r.get("nome") or r.get("nome_servidor") or "").strip().title(),
             "cargo": _cargo_rs(r),
             "lotacao": (r.get("lotacao") or r.get("funcao_gratificada") or "").strip(),
-            "situacao": _normalize_situacao(r.get("situacao", "")),
+            "situacao": _SITUACOES_RS.get(str(situacao).strip().lower()) or _normalize_situacao(situacao),
             "mes": mes, "ano": ano,
             **_folha_rs(r),
             **valores,
@@ -902,6 +994,232 @@ def _parse_rj(records: list, registro: RegistroDescartes) -> list:
     return out
 
 
+class ContrachequeRHSysRJ:
+    """
+    Contracheque da consulta geral do RHSys/ADMRH do TCE-RJ (Scrapers/webscraper_rj_rhsys.py), separado em duas
+    folhas: o mês e o 13º salário (decisão do autor em 13/11/2026: 13º em folha própria, como no PR, SC, RS e MG).
+
+    O RHSys publica o mês consolidado. O 13º (dezembro e a antecipação de junho) vem na coluna (7) "13º salário",
+    cujas rubricas são o crédito do 13º e os descontos dele (IR, previdência, consignações), estes repetidos na
+    coluna própria (IR, Previdência...). A separação usa as rubricas, não as colunas:
+      - cada rubrica conta uma vez: a cópia repetida (mesma conta, sinal e valor) em outra coluna é descartada,
+        ficando a que está fora da coluna do 13º (mesma regra do coletor, que recompõe o `remuneracao`);
+      - vai para a folha do 13º toda rubrica cuja (conta, sinal, valor) aparece na coluna do 13º; o resto é o mês;
+      - a categoria de cada rubrica é a do coletor (rótulos do portal antigo): devolução (sinal −) em coluna de
+        crédito vai para "Outros Descontos"; desconto que só aparece na coluna do 13º vai pelo nome da rubrica.
+    Férias e a coluna (14) "Outros Valores Indenizatórios" (licença especial em pecúnia, licença retributiva,
+    vale-refeição, acúmulo de função, diárias...) ficam no mês: nenhum tribunal separa esses tipos de verba em
+    folha própria (SP soma as complementares ao bruto; ES e RS, as diárias).
+
+    A divisão base × benefícios segue o dicionário pelas categorias (os rótulos do portal antigo, com rótulo
+    humano no gabarito), e não pelas ~300 rubricas individuais: mantém o gabarito e a continuidade com 2020–2023.
+    As rubricas individuais ficam no bruto, para uma reclassificação futura.
+    """
+
+    COLUNA_13 = "vlr13"
+    CREDITOS = {"vlremuneracaoefetivo": "Remuneração Cargo Efetivo", "vlroutrasrem": "Outras Verbas Remuneratórias",
+                "vlrfgcc": "Função Gratificada/Cargo em Comissão", "vlrabonopermanencia": "Abono de Permanência",
+                "vlrindenizacoes": "Indenizações", "vlrferias": "Férias", "vlr13": "13º Salário",
+                "vlroutrosindeniz": "Outros Valores Indenizatórios"}
+    DESCONTOS = {"vlrredutor": "Redutor", "vlrirrf": "Imposto de Renda", "vlrprevidencia": "Previdência",
+                 "vlrpensao": "Pensão Alimentícia", "vlroutrosdesc": "Outros Descontos"}
+    DESCONTO_13_POR_NOME = (("RENDA", "vlrirrf"), ("IRRF", "vlrirrf"), ("PREV", "vlrprevidencia"),
+                            ("INSS", "vlrprevidencia"), ("PENS", "vlrpensao"))
+    MES, DECIMO = "MENSAL", "13º SALARIO"
+
+    def __init__(self, rubricas: list[dict]):
+        self.rubricas = rubricas
+
+    @staticmethod
+    def _chave(r: dict) -> tuple:
+        return r["conta"], r["sinal"], r["valor"]
+
+    def _unicas(self) -> list[dict]:
+        colunas = {}
+        for r in self.rubricas:
+            colunas.setdefault(self._chave(r), []).append(r["coluna"])
+        escolhida = {k: next((c for c in cols if c != self.COLUNA_13), cols[0])
+                     for k, cols in colunas.items() if len(set(cols)) > 1}
+        unicas, usadas = [], set()
+        for r in self.rubricas:
+            k = self._chave(r)
+            if k in escolhida:
+                if r["coluna"] != escolhida[k] or k in usadas:
+                    continue
+                usadas.add(k)
+            unicas.append(r)
+        return unicas
+
+    def _categoria(self, r: dict) -> str:
+        coluna = r["coluna"]
+        if r["sinal"] == "-" and coluna == self.COLUNA_13:
+            nome = r["descricao"].upper()
+            coluna = next((c for chave, c in self.DESCONTO_13_POR_NOME if chave in nome), "vlroutrosdesc")
+        elif r["sinal"] == "-" and coluna in self.CREDITOS:
+            coluna = "vlroutrosdesc"
+        return coluna
+
+    def folhas(self) -> dict:
+        """
+        {MENSAL | 13º SALARIO: {"creditos": {rótulo: valor}, "descontos": {rótulo: valor}}}, só as com valor.
+
+        Só há folha do 13º quando a coluna do 13º tem crédito. Em meses sem pagamento do 13º, a coluna traz só
+        consignações do 13º descontadas do salário do mês (ex.: "CLUBE MUNICIPAL 13ºSAL" em novembro, 157 casos em
+        11/2023); elas ficam no mês, e não numa folha de 13º só com desconto.
+        """
+        tem_13 = any(r["coluna"] == self.COLUNA_13 and r["sinal"] == "+" for r in self.rubricas)
+        do_13 = {self._chave(r) for r in self.rubricas if r["coluna"] == self.COLUNA_13} if tem_13 else set()
+        saida = {}
+        for r in self._unicas():
+            folha = saida.setdefault(self.DECIMO if self._chave(r) in do_13 else self.MES,
+                                     {"creditos": Counter(), "descontos": Counter()})
+            coluna = self._categoria(r)
+            if r["sinal"] == "+" and coluna in self.CREDITOS:
+                folha["creditos"][self.CREDITOS[coluna]] += float(r["valor"])
+            else:
+                folha["descontos"][self.DESCONTOS.get(coluna, "Outros Descontos")] += float(r["valor"])
+        return {nome: f for nome, f in saida.items()
+                if any(round(v, 2) for v in (*f["creditos"].values(), *f["descontos"].values()))}
+
+    def rra_repetida(self) -> list[dict]:
+        """
+        Rubrica de RRA (rendimentos recebidos acumuladamente) com o mesmo sinal e valor de outra rubrica de conta
+        diferente: possível duplicidade na própria fonte (ex.: 004329 em 08/2021, "DIF VENCIMENTO" e "DIF VENC RRA
+        EX ANT", ambas 77.717,70). Não é deduplicada, porque a conta é diferente; só registrada.
+        """
+        return [r for r in self.rubricas if "RRA" in r["descricao"].upper() and r["sinal"] == "+"
+                and any(o["conta"] != r["conta"] and o["sinal"] == "+" and o["valor"] == r["valor"]
+                        and "RRA" not in o["descricao"].upper() for o in self.rubricas)]
+
+
+class VinculoRJ:
+    """
+    Vínculo publicado pelo RHSys → situação funcional e destino do registro. Os campos `inativo` e `pensionista` da
+    lista vêm sempre falsos; o vínculo é que diz. Como o resto do cadastro (o sistema avisa que órgão, lotação e
+    cargo são os atuais), o vínculo é o de nov/2026: nenhuma matrícula muda de vínculo nas 106 competências, então
+    quem se aposentou aparece como aposentado também nos meses em que estava na ativa (mesma limitação do RS).
+
+    Descartados (com registro): pensão alimentícia (o beneficiário é terceiro e o valor já aparece como desconto no
+    servidor; contá-lo de novo duplicaria a despesa) e voluntários (não são servidores nem estagiários).
+    """
+
+    DESCARTES = (("PENSAO ALIMENTO", "beneficiario_de_pensao_alimenticia"), ("VOLUNT", "voluntario"))
+
+    @staticmethod
+    def _sem_acento(texto) -> str:
+        return DicionarioRubricas.rotulo_normalizado(texto)
+
+    @classmethod
+    def descarte(cls, vinculo: str) -> str | None:
+        texto = str(vinculo or "").upper()
+        return next((motivo for chave, motivo in cls.DESCARTES if chave in texto), None)
+
+    @classmethod
+    def eh_estagiario(cls, vinculo: str) -> bool:
+        return "estagiari" in cls._sem_acento(vinculo)
+
+    @classmethod
+    def situacao(cls, vinculo: str) -> str:
+        texto = cls._sem_acento(vinculo)
+        if "pensionista" in texto:
+            return "Pensionista"
+        if "aposentad" in texto:
+            return "Inativo/Aposentado"
+        if "estagiari" in texto:
+            return "Estagiario"
+        return "Ativo" if texto else "Desconhecido"
+
+
+class CargoRJ:
+    """
+    Cargo do RHSys: o campo cargo quando informado; para comissionados ("Não se aplica"), o cargo em comissão
+    (ex.: "Assessor CCDAL-4"); sem nenhum dos dois (pensionistas, alguns cedidos), o vínculo — que é o que o portal
+    antigo publicava como cargo ("Ocupante Exclusivamente De Cargo Em Comissao", "Pensionista De Conselheiro").
+    """
+
+    VAZIOS = {"naoseaplica", "naoinformado", ""}
+
+    @classmethod
+    def normalizar(cls, r: dict) -> str:
+        for campo in ("cargo", "cargo_comissao", "vinculo"):
+            texto = " ".join(str(r.get(campo) or "").split())
+            if DicionarioRubricas.rotulo_normalizado(texto) not in cls.VAZIOS:
+                return texto.title()
+        return ""
+
+
+def _parse_rj_rhsys(records: list, registro: RegistroDescartes) -> list:
+    out = []
+    for r in records:
+        mes, ano = _mes_ano_to_int(str(r.get("mes_ano", "")).replace(" - ", "/"))
+        comp = _competencia(mes, ano)
+        vinculo = r.get("vinculo") or ""
+        chave = {"matricula": r.get("matricula"), "mes_ano": r.get("mes_ano"), "vinculo": vinculo}
+        motivo = VinculoRJ.descarte(vinculo)
+        if motivo:
+            registro.registrar("RJ", motivo, {**chave, "liquido": (r.get("remuneracao") or {}).get("Total Liquido")})
+            continue
+        comum = {
+            "estado": "RJ",
+            "matricula": str(r.get("matricula") or ""),
+            "nome": (r.get("nome") or "").strip().title(),
+            "cargo": CargoRJ.normalizar(r),
+            "lotacao": (r.get("lotacao") or "").strip() or None,
+            "situacao": VinculoRJ.situacao(vinculo),
+            "mes": mes, "ano": ano,
+        }
+
+        if r.get("formato_contracheque") == "TRU":
+            # Membros desde 09/2026: o total publicado deixa as indenizatórias (TRU-2xxx) de fora; o bruto é a soma
+            # de todos os créditos, como em MG e no RS (aviso tru_total_bruto_difere_da_soma_dos_creditos).
+            t = r.get("totais_publicados") or {}
+            publicados = {"bruto": t.get("total_bruto"), "descontos": t.get("total_descontos"),
+                          "liquido": t.get("total_liquido")}
+            valores = _registro_tru("RJ", chave, ContrachequeTRU.de_rubricas("RJ", r.get("rubricas_tru") or []),
+                                    publicados, registro, comp)
+            out.append({**comum, "folha": ContrachequeRHSysRJ.MES, "tipo_folha": "NORMAL",
+                        "folha_origem": f"RHSys | Contracheque Único (TRU) | vinculo={vinculo}", **valores})
+            continue
+
+        contracheque = ContrachequeRHSysRJ(r.get("rubricas") or [])
+        for rra in contracheque.rra_repetida():
+            registro.aviso("RJ", "rra_com_valor_igual_a_outra_rubrica",
+                           {**chave, "rubrica": rra["descricao"], "conta": rra["conta"], "valor": rra["valor"]})
+        folhas = contracheque.folhas()
+        if not folhas:
+            # Contracheque publicado só com rubricas zeradas (95 em 2020–2026, quase todos de estagiários, como
+            # "AUXILIO REFEIÇÃO ESTAGIÁRIO" 0,00): sai uma folha zerada, que _validar descarta e registra como
+            # competencia_sem_valores, a mesma regra dos outros tribunais, em vez de sumir sem registro.
+            folhas = {ContrachequeRHSysRJ.MES: {"creditos": Counter(), "descontos": Counter()}}
+        liquido_total = 0.0
+        for nome, f in folhas.items():
+            base, beneficios = _separar_creditos("RJ", list(f["creditos"].items()), registro, comp,
+                                                 reserva=lambda d: "cargo efetivo" in d.lower())
+            for rotulo, valor in f["descontos"].items():
+                _conferir_desconto("RJ", rotulo, registro, valor, comp)
+            descontos = sum(f["descontos"].values())
+            bruto = base + beneficios
+            liquido_total += bruto - descontos
+            if nome == ContrachequeRHSysRJ.DECIMO:
+                folha, tipo = nome, "DECIMO_TERCEIRO"
+            elif VinculoRJ.eh_estagiario(vinculo):
+                folha, tipo = "ESTAGIO", "ESTAGIARIOS"
+            else:
+                folha, tipo = nome, "NORMAL"
+            parte = "13º (rubricas da coluna 13)" if nome == ContrachequeRHSysRJ.DECIMO else "mês sem o 13º"
+            out.append({**comum, "folha": folha, "tipo_folha": tipo,
+                        "folha_origem": f"RHSys | {parte} | vinculo={vinculo}",
+                        "salario_base": round(base, 2), "beneficios": round(beneficios, 2),
+                        "descontos": round(descontos, 2), "salario_bruto": round(bruto, 2),
+                        "salario_liquido": round(bruto - descontos, 2)})
+        # As duas folhas somadas têm de fechar com o líquido recomposto pelo coletor (remuneracao["Total Liquido"]).
+        recomposto = _parse_brl((r.get("remuneracao") or {}).get("Total Liquido"))
+        if folhas and abs(liquido_total - recomposto) > 0.011:
+            registro.aviso("RJ", "folhas_nao_fecham_com_o_liquido_recomposto",
+                           {**chave, "soma_das_folhas": round(liquido_total, 2), "liquido_recomposto": recomposto})
+    return out
+
+
 class ArquivoIlegivel(Exception):
     """Arquivo bruto ausente ou que não pode ser lido (ex.: JSON truncado por um coletor ainda gravando)."""
 
@@ -924,8 +1242,22 @@ ESTADO_CONFIG = {
     "RS": {"pasta": "Dados_RS", "leitor": _ler_jsons,  "parser": _parse_rs, "pattern": "tce_rs_*.json"},
     "PR": {"pasta": "Dados_PR", "leitor": _ler_jsons,  "parser": _parse_pr, "pattern": "tce_pr_*.json"},
     "SC": {"pasta": "Dados_SC", "leitor": _ler_jsons,  "parser": _parse_sc, "pattern": "tce_sc_*.json"},
-    "RJ": {"pasta": "Dados_RJ", "leitor": _ler_jsons,  "parser": _parse_rj, "pattern": "tce_rj_*.json"},
+    "RJ": {"pasta": "Dados_RJ_RHSys", "leitor": _ler_jsons, "parser": _parse_rj_rhsys, "pattern": "tce_rj_*.json"},
 }
+
+# Fontes guardadas à parte (decisão do autor em 13/11/2026): normalizadas para comparação e consulta, mas fora do
+# fato e das análises. O RJ oficial é o RHSys (01/2018–10/2026); o portal antigo (01/2020–12/2023, coletor
+# webscraper_rj.py) fica aqui. Saída: <saida>/fontes_alternativas/remuneracoes_<fonte>.json, que o load_data.py só
+# lê com --fonte-alternativa (o glob remuneracoes_??.json da carga normal não desce à subpasta).
+FONTES_ALTERNATIVAS = {
+    "RJ_PORTAL_ANTIGO": {"estado": "RJ", "pasta": "Dados_RJ", "leitor": _ler_jsons, "parser": _parse_rj,
+                         "pattern": "tce_rj_*.json"},
+}
+PASTA_FONTES_ALTERNATIVAS = "fontes_alternativas"
+
+
+def _config_da_fonte(nome: str) -> dict:
+    return ESTADO_CONFIG.get(nome) or FONTES_ALTERNATIVAS[nome]
 
 
 @dataclass
@@ -936,12 +1268,13 @@ class ConfiguracaoNormalizacao:
     pasta_mg: Path = PASTA_MG
     pasta_logs: Path = LOG_DIR
     estados: list = field(default_factory=lambda: list(ESTADO_CONFIG))
+    fontes_alternativas: list = field(default_factory=list)
 
     def pasta(self, estado: str) -> Path:
-        return self.pasta_mg if estado == "MG" else self.entrada / ESTADO_CONFIG[estado]["pasta"]
+        return self.pasta_mg if estado == "MG" else self.entrada / _config_da_fonte(estado)["pasta"]
 
     def leitor(self, estado: str):
-        return LeitorExportacoesMG(self.pasta_mg) if estado == "MG" else ESTADO_CONFIG[estado]["leitor"]
+        return LeitorExportacoesMG(self.pasta_mg) if estado == "MG" else _config_da_fonte(estado)["leitor"]
 
     @classmethod
     def da_linha_de_comando(cls, argv=None) -> "ConfiguracaoNormalizacao":
@@ -952,14 +1285,17 @@ class ConfiguracaoNormalizacao:
                        help="pasta dos JSON normalizados (obrigatória quando --entrada não é o padrão)")
         p.add_argument("--pasta-mg", type=Path, default=PASTA_MG, help="exportações XLSX do TCE-MG")
         p.add_argument("--pasta-logs", type=Path, default=LOG_DIR)
-        p.add_argument("--estados", nargs="+", choices=list(ESTADO_CONFIG), default=list(ESTADO_CONFIG))
+        p.add_argument("--estados", nargs="*", choices=list(ESTADO_CONFIG), default=list(ESTADO_CONFIG))
+        p.add_argument("--fontes-alternativas", nargs="*", choices=list(FONTES_ALTERNATIVAS), default=[],
+                       help="fontes guardadas à parte (ex.: RJ_PORTAL_ANTIGO), gravadas em "
+                            f"<saida>/{PASTA_FONTES_ALTERNATIVAS}/; use --estados sem valor para só elas")
         a = p.parse_args(argv)
         if a.saida is None:
             if a.entrada.resolve() != BASE_DIR.resolve():
                 p.error("com --entrada diferente de Scrapers/, informe --saida (Dados_Normalizados/ só é "
                         "escrito quando pedido explicitamente)")
             a.saida = OUTPUT_DIR
-        return cls(a.entrada, a.saida, a.pasta_mg, a.pasta_logs, a.estados)
+        return cls(a.entrada, a.saida, a.pasta_mg, a.pasta_logs, a.estados, a.fontes_alternativas)
 
 
 def _validar(estado: str, registros: list, registro: RegistroDescartes) -> list:
@@ -1026,7 +1362,7 @@ def _conferir_identidades(estado: str, registros: list, registro: RegistroDescar
 
 def normalize_estado(estado: str, registro: RegistroDescartes, config: ConfiguracaoNormalizacao | None = None) -> list:
     config = config or ConfiguracaoNormalizacao()
-    cfg    = ESTADO_CONFIG[estado]
+    cfg    = _config_da_fonte(estado)
     pasta  = config.pasta(estado)
     parser = cfg["parser"]
 
@@ -1069,6 +1405,15 @@ def run(argv=None):
         with open(out_file, "w", encoding="utf-8") as f:
             json.dump(registros, f, ensure_ascii=False, indent=2)
         print(f"  -> Salvo: {out_file.name}  ({len(registros):,} registros)")
+
+    for fonte in config.fontes_alternativas:
+        print(f"\n-- Processando a fonte alternativa {fonte} (fora do fato) --")
+        registros = normalize_estado(fonte, registro, config)
+        pasta = config.saida / PASTA_FONTES_ALTERNATIVAS
+        pasta.mkdir(parents=True, exist_ok=True)
+        with open(pasta / f"remuneracoes_{fonte.lower()}.json", "w", encoding="utf-8") as f:
+            json.dump(registros, f, ensure_ascii=False, indent=2)
+        print(f"  -> Salvo: {PASTA_FONTES_ALTERNATIVAS}/remuneracoes_{fonte.lower()}.json  ({len(registros):,} registros)")
 
     if set(config.estados) == set(ESTADO_CONFIG):
         consolidado = config.saida / "remuneracoes_consolidado.json"

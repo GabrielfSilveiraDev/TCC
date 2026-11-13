@@ -2,7 +2,9 @@
 load_data.py — Carrega os JSONs normalizados no SQL Server.
 
 Uso:
-    python load_data.py [--estado ES] [--batch 5000] [--permitir-remocao-em-massa]
+    python load_data.py [--estado ES] [--batch 5000]
+        [--remocao-esperada N --motivo-remocao "..."] [--permitir-remocao-em-massa]
+    python load_data.py --fonte-alternativa RJ_PORTAL_ANTIGO      # fonte guardada à parte, fora do fato
 
 Chave natural: (estado, matrícula, ano, mês, folha). Cada arquivo normalizado é o retrato completo do
 tribunal, e a carga o sincroniza com o banco por MERGE (objetivo e do TCC 2):
@@ -17,8 +19,15 @@ Ao fim, sincroniza a padronização de cargos (objetivo f) a partir de referenci
 cargo carregado que não está no arquivo gera o aviso cargo_fora_da_padronizacao.
 
 Proteção: se a normalização vier incompleta (ex.: arquivos brutos ausentes), a sincronização removeria
-folhas válidas. Acima de LIMITE_REMOCAO das folhas do tribunal, a carga daquele tribunal é recusada,
-salvo com --permitir-remocao-em-massa.
+folhas válidas. Acima de LIMITE_REMOCAO das folhas do tribunal, a carga daquele tribunal é recusada.
+Uma remoção grande e intencional (troca de fonte, mudança da chave da folha) passa com
+--remocao-esperada N --motivo-remocao "...": a carga só segue se for remover exatamente N folhas (qualquer outro
+número aborta, mesmo abaixo do limite), e o número e o motivo ficam no log (remocao_em_massa_autorizada). Assim a
+trava continua valendo para qualquer outra perda.
+
+Fontes alternativas: com --fonte-alternativa, o destino é dbo.fato_remuneracao_fonte_alternativa (fora das views e
+da API), com a fonte na chave e no escopo da remoção (Destino).
+--permitir-remocao-em-massa aceita qualquer número; fica para casos excepcionais, e também é registrado.
 
 Conexão configurada em settings.py (arquivo .env / variáveis DB_SERVER, DB_NAME,
 DB_USER, DB_PASSWORD; DB_USER vazio usa autenticação do Windows).
@@ -29,6 +38,7 @@ import json
 import argparse
 import subprocess
 from collections import Counter
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Optional
@@ -125,25 +135,72 @@ class Carga:
         self.conn.commit()
 
 
-# A comparação por EXCEPT trata NULL como igual a NULL; com "<>" uma lotação NULL nunca contaria
-# como inalterada e toda recarga geraria versões falsas no histórico.
-_MERGE = f"""
+TABELA_FONTE_ALTERNATIVA = "dbo.fato_remuneracao_fonte_alternativa"
+PASTA_FONTES_ALTERNATIVAS = NORMALIZED_DIR / "fontes_alternativas"
+
+
+@dataclass(frozen=True)
+class Destino:
+    """
+    Tabela que a carga sincroniza. O padrão é o fato. Com uma fonte, é a tabela de fontes alternativas
+    (schema.sql, seção 4.1), em que a fonte entra na chave e no escopo da remoção: carregar 'RJ_PORTAL_ANTIGO'
+    nunca toca outra fonte, nem o fato. O MERGE e a contagem da trava são os mesmos nos dois casos.
+    """
+    tabela: str = "dbo.fato_remuneracao"
+    fonte: Optional[str] = None
+
+    @classmethod
+    def alternativa(cls, fonte: str) -> "Destino":
+        return cls(TABELA_FONTE_ALTERNATIVA, fonte)
+
+    def _filtro(self, alias: str) -> str:
+        return f"{alias}.estado_id = ?" + (f" AND {alias}.fonte = ?" if self.fonte else "")
+
+    def _params_filtro(self, estado_id: int) -> list:
+        return [estado_id] + ([self.fonte] if self.fonte else [])
+
+    def merge_sql(self) -> str:
+        # A comparação por EXCEPT trata NULL como igual a NULL; com "<>" uma lotação NULL nunca contaria
+        # como inalterada e toda recarga geraria versões falsas no histórico.
+        on = " AND ".join(f"t.{c} = s.{c}" for c in CHAVE) + (" AND t.fonte = ?" if self.fonte else "")
+        colunas = (("fonte",) if self.fonte else ()) + COLUNAS
+        valores = (("?",) if self.fonte else ()) + tuple(f"s.{c}" for c in COLUNAS)
+        return f"""
 SET NOCOUNT ON;
 DECLARE @acoes TABLE (acao NVARCHAR(10));
-MERGE dbo.fato_remuneracao WITH (HOLDLOCK) AS t
+MERGE {self.tabela} WITH (HOLDLOCK) AS t
 USING #carga AS s
-   ON {" AND ".join(f"t.{c} = s.{c}" for c in CHAVE)}
+   ON {on}
 WHEN MATCHED AND EXISTS (SELECT {", ".join(f"s.{c}" for c in COMPARADAS)}
                          EXCEPT
                          SELECT {", ".join(f"t.{c}" for c in COMPARADAS)}) THEN
     UPDATE SET {", ".join(f"{c} = s.{c}" for c in COMPARADAS)}, carga_id = s.carga_id, data_carga = SYSDATETIME()
 WHEN NOT MATCHED BY TARGET THEN
-    INSERT ({", ".join(COLUNAS)}) VALUES ({", ".join(f"s.{c}" for c in COLUNAS)})
-WHEN NOT MATCHED BY SOURCE AND t.estado_id = ? THEN
+    INSERT ({", ".join(colunas)}) VALUES ({", ".join(valores)})
+WHEN NOT MATCHED BY SOURCE AND {self._filtro("t")} THEN
     DELETE
 OUTPUT $action INTO @acoes;
 SELECT acao, COUNT(*) FROM @acoes GROUP BY acao;
 """
+
+    def params_merge(self, estado_id: int) -> list:
+        # na ordem dos "?": fonte no ON, fonte no INSERT, filtro do DELETE
+        return ([self.fonte, self.fonte] if self.fonte else []) + self._params_filtro(estado_id)
+
+    def contagem_sql(self) -> str:
+        """(folhas do tribunal no destino, folhas que a carga removeria)."""
+        return f"""
+            SELECT (SELECT COUNT(*) FROM {self.tabela} t WHERE {self._filtro("t")}),
+                   (SELECT COUNT(*) FROM {self.tabela} t
+                     WHERE {self._filtro("t")}
+                       AND NOT EXISTS (SELECT 1 FROM #carga s
+                                       WHERE {" AND ".join(f"s.{c} = t.{c}" for c in CHAVE)}))"""
+
+    def params_contagem(self, estado_id: int) -> list:
+        return self._params_filtro(estado_id) * 2
+
+
+FATO = Destino()
 
 # Tabela #temporária nasce com a collation do tempdb; DATABASE_DEFAULT a alinha à do banco para o MERGE.
 _TABELA_CARGA = """
@@ -160,10 +217,19 @@ CREATE TABLE #carga (
 """
 
 
+@dataclass(frozen=True)
+class RemocaoAutorizada:
+    """Remoção acima do limite que o operador declarou antes da carga: quantas folhas e por quê."""
+    quantidade: int
+    motivo: str
+
+
 def load_records(records: list[dict], conn: pyodbc.Connection, estado_id_map: dict,
                  registro: RegistroDescartes, carga: Carga, batch_size: int = 5000,
-                 permitir_remocao_em_massa: bool = False) -> tuple[int, int]:
-    """Sincroniza o tribunal do arquivo com o banco. Retorna (folhas gravadas, folhas com erro)."""
+                 permitir_remocao_em_massa: bool = False,
+                 remocao_autorizada: Optional[RemocaoAutorizada] = None,
+                 destino: Destino = FATO) -> tuple[int, int]:
+    """Sincroniza o tribunal do arquivo com o destino. Retorna (folhas gravadas, folhas com erro)."""
     if not records:
         return 0, 0
     cur = conn.cursor()
@@ -204,25 +270,40 @@ def load_records(records: list[dict], conn: pyodbc.Connection, estado_id_map: di
         sql = f"INSERT INTO #carga ({', '.join(COLUNAS)}) VALUES ({', '.join('?' * len(COLUNAS))})"
         for i in range(0, len(linhas), batch_size):
             cur.executemany(sql, linhas[i: i + batch_size])
-        cur.fast_executemany = False
+        # Os tipos de setinputsizes continuam valendo no cursor e tipariam os parâmetros seguintes pela posição
+        # (a fonte, texto, cairia numa posição INTEGER); um cursor novo na mesma conexão (a #carga é da sessão)
+        # começa sem eles.
+        cur = conn.cursor()
 
-        cur.execute(f"""
-            SELECT (SELECT COUNT(*) FROM dbo.fato_remuneracao WHERE estado_id = ?),
-                   (SELECT COUNT(*) FROM dbo.fato_remuneracao t
-                     WHERE t.estado_id = ?
-                       AND NOT EXISTS (SELECT 1 FROM #carga s
-                                       WHERE {" AND ".join(f"s.{c} = t.{c}" for c in CHAVE)}))""",
-                    estado_id, estado_id)
+        cur.execute(destino.contagem_sql(), *destino.params_contagem(estado_id))
         existentes, a_remover = cur.fetchone()
-        if existentes and a_remover / existentes > LIMITE_REMOCAO and not permitir_remocao_em_massa:
+        detalhe = {"existentes": existentes, "a_remover": a_remover, "limite": LIMITE_REMOCAO}
+        if destino.fonte:
+            detalhe["fonte"] = destino.fonte
+        recusa = None
+        if remocao_autorizada is not None:
+            # Declarar N é um contrato: qualquer outro número, para mais ou para menos, aborta, mesmo abaixo
+            # do limite. Sem a declaração, vale só a trava de LIMITE_REMOCAO, como antes.
+            detalhe["remocao_esperada"] = remocao_autorizada.quantidade
+            if remocao_autorizada.quantidade == a_remover:
+                registro.registrar(sigla, "remocao_em_massa_autorizada",
+                                   {**detalhe, "motivo": remocao_autorizada.motivo})
+                print(f"  [AUTORIZADA] remove {a_remover:,} de {existentes:,} folhas: {remocao_autorizada.motivo}")
+            else:
+                recusa = f"removeria {a_remover:,} folhas, e não as {remocao_autorizada.quantidade:,} declaradas"
+        elif existentes and a_remover / existentes > LIMITE_REMOCAO:
+            if permitir_remocao_em_massa:
+                registro.registrar(sigla, "remocao_em_massa_permitida_sem_contagem", detalhe)
+            else:
+                recusa = (f"removeria {a_remover:,} de {existentes:,} folhas (> {LIMITE_REMOCAO:.0%}). Se for "
+                          "intencional, confira o número e use --remocao-esperada N --motivo-remocao")
+        if recusa:
             conn.rollback()
-            registro.registrar(sigla, "remocao_em_massa_recusada",
-                               {"existentes": existentes, "a_remover": a_remover, "limite": LIMITE_REMOCAO})
-            print(f"  [RECUSADA] removeria {a_remover:,} de {existentes:,} folhas "
-                  f"(> {LIMITE_REMOCAO:.0%}); use --permitir-remocao-em-massa se for intencional")
+            registro.registrar(sigla, "remocao_em_massa_recusada", detalhe)
+            print(f"  [RECUSADA] {recusa}")
             return 0, len(linhas)
 
-        cur.execute(_MERGE, estado_id)
+        cur.execute(destino.merge_sql(), *destino.params_merge(estado_id))
         acoes = {acao: qtd for acao, qtd in cur.fetchall()}
         conn.commit()
     except pyodbc.Error as exc:
@@ -302,8 +383,12 @@ class CargosPadronizados:
         return acoes
 
 
-def run(estado: Optional[str] = None, batch_size: int = 5000, permitir_remocao_em_massa: bool = False) -> None:
-    if estado:
+def run(estado: Optional[str] = None, batch_size: int = 5000, permitir_remocao_em_massa: bool = False,
+        remocao_autorizada: Optional[RemocaoAutorizada] = None, fonte_alternativa: Optional[str] = None) -> None:
+    destino = Destino.alternativa(fonte_alternativa) if fonte_alternativa else FATO
+    if fonte_alternativa:
+        arquivos = [PASTA_FONTES_ALTERNATIVAS / f"remuneracoes_{fonte_alternativa.lower()}.json"]
+    elif estado:
         arquivos = [NORMALIZED_DIR / f"remuneracoes_{estado.lower()}.json"]
     else:
         arquivos = sorted(NORMALIZED_DIR.glob("remuneracoes_??.json"))
@@ -312,7 +397,7 @@ def run(estado: Optional[str] = None, batch_size: int = 5000, permitir_remocao_e
     conn = get_connection()
     cur  = conn.cursor()
     estado_id_map = get_estado_map(cur)
-    carga = Carga(conn, estado.upper() if estado else "TODOS")
+    carga = Carga(conn, fonte_alternativa or (estado.upper() if estado else "TODOS"))
     print(f"Carga {carga.carga_id}")
 
     total_ok = 0
@@ -325,12 +410,13 @@ def run(estado: Optional[str] = None, batch_size: int = 5000, permitir_remocao_e
             total_erros += 1
             continue
 
-        print(f"\nCarregando: {arquivo.name}")
+        print(f"\nCarregando: {arquivo.name} -> {destino.tabela}"
+              + (f" (fonte {destino.fonte})" if destino.fonte else ""))
         with open(arquivo, encoding="utf-8") as f:
             records = json.load(f)
 
         ok, erros = load_records(records, conn, estado_id_map, registro, carga, batch_size,
-                                 permitir_remocao_em_massa)
+                                 permitir_remocao_em_massa, remocao_autorizada, destino)
         total_ok    += ok
         total_erros += erros
 
@@ -352,7 +438,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Carga dos dados normalizados no SQL Server")
     parser.add_argument("--estado", help="Sigla do estado (ex: ES). Omitir para carregar todos.")
     parser.add_argument("--batch",  type=int, default=5000, help="Tamanho do lote (default 5000)")
+    parser.add_argument("--remocao-esperada", type=int,
+                        help="Remoção intencional acima do limite: a carga só segue se remover exatamente N folhas "
+                             "(exige --estado e --motivo-remocao)")
+    parser.add_argument("--motivo-remocao", "--motivo", dest="motivo_remocao",
+                        help="Por que a remoção é esperada (vai para o log da carga)")
+    parser.add_argument("--fonte-alternativa", help="Carrega Dados_Normalizados/fontes_alternativas/remuneracoes_<fonte>"
+                        ".json em dbo.fato_remuneracao_fonte_alternativa, e não no fato (ex.: RJ_PORTAL_ANTIGO)")
     parser.add_argument("--permitir-remocao-em-massa", action="store_true",
-                        help=f"Aceita remover mais de {LIMITE_REMOCAO:.0%} das folhas de um tribunal")
+                        help=f"Aceita remover mais de {LIMITE_REMOCAO * 100:.0f}%% das folhas de um tribunal, sem conferir "
+                             "o número (prefira --remocao-esperada)")
     args = parser.parse_args()
-    run(estado=args.estado, batch_size=args.batch, permitir_remocao_em_massa=args.permitir_remocao_em_massa)
+    autorizada = None
+    if args.remocao_esperada is not None or args.motivo_remocao:
+        if args.remocao_esperada is None or not args.motivo_remocao or not (args.estado or args.fonte_alternativa):
+            parser.error("--remocao-esperada exige --motivo-remocao e --estado (ou --fonte-alternativa)")
+        autorizada = RemocaoAutorizada(args.remocao_esperada, args.motivo_remocao)
+    run(estado=args.estado, batch_size=args.batch, permitir_remocao_em_massa=args.permitir_remocao_em_massa,
+        remocao_autorizada=autorizada, fonte_alternativa=args.fonte_alternativa)

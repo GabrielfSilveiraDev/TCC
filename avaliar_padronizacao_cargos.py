@@ -30,8 +30,9 @@ import numpy as np
 from statsmodels.stats.inter_rater import cohens_kappa
 from statsmodels.stats.proportion import proportion_confint
 
+from levantar_cargos import Cargo
 from padronizar_cargos import SAIDA as MAPEAMENTO
-from padronizar_cargos import DecisoesHumanas, Nomenclatura, Padronizacao
+from padronizar_cargos import DecisoesHumanas, Nomenclatura, Padronizacao, RegrasCargos
 
 TEXTOS_DIR = Path(__file__).parent.parent / "TCC Textos"
 CONFERIDA = TEXTOS_DIR / "Amostra cargos conferida TCC2.csv"
@@ -96,11 +97,27 @@ class ConferenciaCargos:
     def _limpar(texto):
         return " ".join((texto or "").split())
 
+    @staticmethod
+    def _mapa_pela_regra(linha):
+        """
+        Par sorteado que saiu da base depois do desenho amostral (o RJ do portal antigo, trocado pelo RHSys em
+        13/11/2026: 1 item, "Ocupante Exclusivamente De Cargo Em Comissao"). O item continua no desenho de 09/11, e
+        a decisão automática é reconstituída pelas mesmas regras explícitas, com as ocorrências e matrículas
+        gravadas na própria amostra. Só vale para decisão por regra: a do LLM não se reconstitui sem a execução.
+        """
+        cargo = Cargo(linha["estado"], ConferenciaCargos._limpar(linha["cargo_original"]))
+        regra = RegrasCargos.decidir(cargo)
+        if regra is None:
+            raise ValueError(f"item {linha['id']}: par fora do mapeamento e sem regra que o reconstitua")
+        return {"cargo_padronizado": regra.cargo, "fonte": "regra", "revisar": "sim" if regra.revisar else "",
+                "ocorrencias": linha["ocorrencias"], "matriculas": linha["matriculas"]}
+
     def itens(self):
         itens = []
         for l in self.respostas:
             i, autor = int(l["id"]), self._limpar(l["cargo_padronizado_conferencia"])
-            mapa = self.mapeamento[DecisoesHumanas.chave(l["estado"], l["cargo_original"])]
+            mapa = (self.mapeamento.get(DecisoesHumanas.chave(l["estado"], l["cargo_original"]))
+                    or self._mapa_pela_regra(l))
             adj = self.adjudicacao.get(i)
             if adj:
                 if self._limpar(adj["resposta_humana"]) != autor:

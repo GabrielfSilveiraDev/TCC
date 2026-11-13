@@ -206,6 +206,55 @@ WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.fato_remuneracao_historico));
 GO
 
 -- ============================================================================
+-- 4.1 Fontes alternativas: folhas guardadas à parte, fora do fato e das análises
+--
+-- Quando um tribunal tem duas fontes para o mesmo período, só a oficial entra em fato_remuneracao (e nas
+-- views e na API). A outra fica aqui, com as mesmas colunas e a fonte na chave, para comparações. Caso
+-- atual (decisão do autor em 13/11/2026): 'RJ_PORTAL_ANTIGO', o portal da transparência antigo do TCE-RJ
+-- (01/2020–12/2023), substituído pelo RHSys/ADMRH. Nenhuma view nem rota da API lê esta tabela.
+-- Carga: load_data.py --fonte-alternativa <fonte>, a partir de
+-- Dados_Normalizados/fontes_alternativas/remuneracoes_<fonte>.json (normalize_data.py --fontes-alternativas).
+-- Não é temporal: é um arquivo de referência, recarregado por MERGE como o fato.
+-- ============================================================================
+CREATE TABLE dbo.fato_remuneracao_fonte_alternativa (
+    id              BIGINT          NOT NULL IDENTITY(1,1),
+    fonte           VARCHAR(40)     NOT NULL,
+    estado_id       TINYINT         NOT NULL,
+    cargo_id        INT             NULL,
+    matricula       VARCHAR(30)     NOT NULL,
+    nome            NVARCHAR(200)   NULL,
+    lotacao         NVARCHAR(200)   NULL,
+    situacao        VARCHAR(50)     NULL,
+    mes             TINYINT         NOT NULL,
+    ano             SMALLINT        NOT NULL,
+    folha           VARCHAR(80)     NOT NULL,
+    tipo_folha      VARCHAR(30)     NOT NULL,
+    folha_origem    NVARCHAR(200)   NULL,
+    salario_base    DECIMAL(14,2)   NOT NULL CONSTRAINT DF_alt_salario_base DEFAULT 0,
+    beneficios      DECIMAL(14,2)   NOT NULL CONSTRAINT DF_alt_beneficios   DEFAULT 0,
+    descontos       DECIMAL(14,2)   NOT NULL CONSTRAINT DF_alt_descontos    DEFAULT 0,
+    rendimento_bruto AS CAST(salario_base + beneficios             AS DECIMAL(14,2)) PERSISTED,
+    salario_liquido  AS CAST(salario_base + beneficios - descontos AS DECIMAL(14,2)) PERSISTED,
+    data_carga      DATETIME2(0)    NOT NULL CONSTRAINT DF_alt_data_carga   DEFAULT SYSDATETIME(),
+    carga_id        INT             NULL,
+    CONSTRAINT PK_fato_fonte_alternativa PRIMARY KEY CLUSTERED (id),
+    CONSTRAINT FK_alt_estado     FOREIGN KEY (estado_id) REFERENCES dbo.dim_estado (estado_id),
+    CONSTRAINT FK_alt_cargo      FOREIGN KEY (cargo_id)  REFERENCES dbo.dim_cargo  (cargo_id),
+    CONSTRAINT FK_alt_carga      FOREIGN KEY (carga_id)  REFERENCES dbo.dim_carga  (carga_id),
+    CONSTRAINT CHK_alt_mes       CHECK (mes  BETWEEN 1 AND 12),
+    CONSTRAINT CHK_alt_ano       CHECK (ano  BETWEEN 2000 AND 2100),
+    CONSTRAINT CHK_alt_descontos CHECK (descontos >= 0),
+    CONSTRAINT CHK_alt_tipo_folha CHECK (tipo_folha IN (
+        'UNICA', 'NORMAL', 'NORMAL_COM_SUPLEMENTAR', 'SUPLEMENTAR', 'DECIMO_TERCEIRO',
+        'COMPLEMENTAR', 'ESTAGIARIOS', 'PENSIONISTAS', 'OUTRA'))
+);
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX UQ_fato_fonte_alternativa_natural
+    ON dbo.fato_remuneracao_fonte_alternativa (fonte, estado_id, matricula, ano, mes, folha);
+GO
+
+-- ============================================================================
 -- 5. Índices para queries do dashboard
 -- ============================================================================
 

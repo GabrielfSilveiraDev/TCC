@@ -126,6 +126,17 @@ def _nivel_comissao_pr(cargo):
     return re.fullmatch(r"DAS\d|\dC", cargo.partes.nivel or "") is not None
 
 
+def _nivel_comissao_rj(cargo):
+    # TCE-RJ (RHSys): símbolos dos cargos em comissão publicados depois do nome (levantar_cargos.DecompositorCargo).
+    return cargo.estado == "RJ" and re.fullmatch(r"CCDAL-\d|DAI-\d|CG|SS|SA|DG", cargo.partes.nivel or "") is not None
+
+
+# Categoria da carreira publicada pelo RHSys do TCE-RJ ("AUDITOR/TÉCNICO/AUXILIAR DE CONTROLE EXTERNO"): é o nome que o
+# portal antigo publicava como cargo (2020–2023), padronizado pelas regras ace, tce e auxce.
+MOTIVO_CATEGORIA_RJ = ("TCE-RJ (RHSys): categoria publicada '{}' em todas as folhas do cargo, o nome que o portal antigo "
+                       "publicava como cargo")
+
+
 def _sem_salario_base(cargo):
     return cargo.evidencias()["mediana_salario_base"] == 0
 
@@ -148,7 +159,8 @@ class RegrasCargos:
         # Sem cargo e vínculos que não são cargo
         Regra("vazio", r"^$|^nao informado$", "Não informado", "cargo vazio na fonte"),
         Regra("pensionista", r"pensionista", "Pensionista", "nome do cargo"),
-        Regra("aposentado", r"^aposentado$|^servidores aposentados$", "Aposentado sem cargo informado", "nome do cargo"),
+        Regra("aposentado", r"^aposentado$|^servidores aposentados$|^efetivo - aposentados$", "Aposentado sem cargo informado",
+              "nome do cargo"),
         Regra("estagiario", r"^estagiari|^residentes$", "Estagiário ou residente", "nome do cargo; situação Estagiario na fonte"),
         # Membros
         Regra("cons_substituto", r"^conselheiro[ -]substituto", "Conselheiro Substituto", "nome do cargo"),
@@ -163,7 +175,8 @@ class RegrasCargos:
               "em out/2025", estados=("SC",)),
         Regra("conselheiro", r"^conselheiro\b", "Conselheiro", "nome do cargo (inclui Presidente, Corregedor, inativo)"),
         Regra("procurador_contas", r"procurador (especial )?de contas|procurador (geral )?do mp|mptc.*procurador|"
-              r"procurador.*mptc", "Procurador de Contas", "nome do cargo (Ministério Público de Contas)"),
+              r"procurador.*mptc|^procurador do ministerio publico especial$", "Procurador de Contas",
+              "nome do cargo (Ministério Público de Contas)"),
         Regra("procurador_pr", r"^procurador( geral)?$", "Procurador de Contas",
               "TCE-PR: natureza 'Membros' e salário base no valor do subsídio", estados=("PR",),
               condicao=lambda c: c.evidencias()["situacao"] == "Membros"),
@@ -173,13 +186,14 @@ class RegrasCargos:
         Regra("procurador_mg", r"^procurador$", "Procurador de Contas",
               "TCE-MG: 7 matrículas com remuneração no valor do subsídio de membro; a fonte não identifica o MPC",
               estados=("MG",), revisar=True),
-        Regra("procurador_rj", r"^procurador$", "Procurador do Tribunal",
+        Regra("procurador_rj", r"^procurador( do tribunal de contas do estado do rio de janeiro)?$", "Procurador do Tribunal",
               "TCE-RJ publica à parte o 'Procurador de Contas' (subsídio de membro); 'Procurador' tem remuneração "
               "distinta e corresponde à Procuradoria-Geral do TCE-RJ", estados=("RJ",), revisar=True),
         # Vínculos com outro órgão
         Regra("militar", r"policia(l|is) militar|assessoria militar|^agente operacional$", "Militar à disposição",
               "nome do cargo; no PR, natureza 'Assessoria Militar'"),
-        Regra("cedido", r"disposi[cç]ao|^cedido$|outros orgaos|a disp\.?$", "Servidor de outro órgão", "nome do cargo"),
+        Regra("cedido", r"disposi[cç]ao|^cedidos?( procuradores)?$|outros orgaos|a disp\.?$", "Servidor de outro órgão",
+              "nome do cargo"),
         # Comissionados
         Regra("comissao_generico", r"cargo em comissao|cargo comissionado", "Comissionado sem especificação",
               "nome do cargo"),
@@ -188,6 +202,11 @@ class RegrasCargos:
               condicao=_nivel_comissao_pr),
         Regra("comissao_pr_assessoria", r".", "Comissionado de assessoramento",
               "TCE-PR: símbolo DAS ou C de cargo em comissão", estados=("PR",), condicao=_nivel_comissao_pr),
+        Regra("comissao_rj_chefia", CHEFIA + r"|^(sub)?procurador-geral|-chefe$", "Comissionado de direção e chefia",
+              "TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia",
+              estados=("RJ",), condicao=_nivel_comissao_rj),
+        Regra("comissao_rj_assessoria", r".", "Comissionado de assessoramento",
+              "TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS)", estados=("RJ",), condicao=_nivel_comissao_rj),
         Regra("comissao_es", r"^(consultor juridico|inspetor|adjunto operativo|adjunto de gabinete|auxiliar de gabinete)$",
               "Comissionado de assessoramento",
               "TCE-ES: cargos de gabinete e de assessoria no quadro de ocupação de 2013 (portal da transparência)",
@@ -210,6 +229,16 @@ class RegrasCargos:
               "Auditor de Controle Externo",
               "nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)",
               estados=("ES", "RJ", "RS", "SC", "SP", "MG", "PR")),
+        Regra("ace_rj", r"^analista - area de controle externo$", "Auditor de Controle Externo",
+              MOTIVO_CATEGORIA_RJ.format("AUDITOR DE CONTROLE EXTERNO"), estados=("RJ",)),
+        Regra("tce_rj", r"^tecnico( de notificacoes)?$", "Técnico de Controle Externo",
+              MOTIVO_CATEGORIA_RJ.format("TÉCNICO DE CONTROLE EXTERNO"), estados=("RJ",)),
+        Regra("auxce_rj", r"^auxiliar administrativo$", "Auxiliar de Controle Externo",
+              MOTIVO_CATEGORIA_RJ.format("AUXILIAR DE CONTROLE EXTERNO"), estados=("RJ",)),
+        Regra("auxce_rj_operacional", r"^(motorista-seguranca|auxiliar de servico especializado)$",
+              "Auxiliar de Controle Externo",
+              MOTIVO_CATEGORIA_RJ.format("AUXILIAR DE CONTROLE EXTERNO") + "; o nome sugere apoio operacional",
+              estados=("RJ",), revisar=True),
         Regra("ace_analista", r"^analista de controle( externo)?$", "Auditor de Controle Externo",
               "MG e PR: as mesmas matrículas passam de Analista a Auditor de Controle Externo (597 no MG, 505 no PR)",
               estados=("MG", "PR")),

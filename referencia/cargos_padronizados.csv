@@ -513,24 +513,80 @@ PR;Ouvidor Do Tribunal De Contas-Das2 / Ouvidor De Contas-Das3;Comissionado de d
 PR;Secretario De Camara-Das3 / Secretario Do Tribunal Pleno-Das2;Comissionado de direção e chefia;comissionado;DAS3;também: Secretario Do Tribunal Pleno-Das2;regra;comissao_pr_chefia;;"TCE-PR: símbolo DAS ou C de cargo em comissão; nome de direção/chefia";1;1
 PR;Tecnico De Controle - M07;Técnico de Controle Externo;controle_externo;M07;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";1;1
 PR;Técnico De Controle - O9;Técnico de Controle Externo;controle_externo;O9;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";1;1
-RJ;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";57589;1337
-RJ;Auxiliar De Controle Externo;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;17151;373
-RJ;Técnico De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";15796;387
-RJ;Ocupante Exclusivamente De Cargo Em Comissao;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;11397;390
-RJ;Cedido;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;4791;192
-RJ;Pensionista De Conselheiro;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;878;21
-RJ;Procurador;Procurador do Tribunal;apoio;;;regra;procurador_rj;sim;"TCE-RJ publica à parte o 'Procurador de Contas' (subsídio de membro); 'Procurador' tem remuneração distinta e corresponde à Procuradoria-Geral do TCE-RJ";432;9
-RJ;Conselheiro Inativo;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);377;9
-RJ;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);354;8
-RJ;Procurador De Contas;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);285;6
-RJ;Conselheiro-Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;144;3
-RS;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";17905;488
-RS;Auditor Público Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";15175;452
-RS;Oficial De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";12094;164
-RS;Auxiliar De Serviços Gerais (Cargo Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;68;1
-RS;Bibliotecário;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;68;1
-RS;Auxiliar De Serviços Gerais (Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;6;1
-RS;Bibliotecário (Em Extinção);Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;6;1
+RJ;Analista - Área De Controle Externo Analista 2;Auditor de Controle Externo;controle_externo;ANALISTA 2;;regra;ace_rj;;TCE-RJ (RHSys): categoria publicada 'AUDITOR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;46252;599
+RJ;Analista - Área De Controle Externo Analista 1;Auditor de Controle Externo;controle_externo;ANALISTA 1;;regra;ace_rj;;TCE-RJ (RHSys): categoria publicada 'AUDITOR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;44854;523
+RJ;Técnico Tecnico 1;Técnico de Controle Externo;controle_externo;TECNICO 1;;regra;tce_rj;;TCE-RJ (RHSys): categoria publicada 'TÉCNICO DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;27462;340
+RJ;Auxiliar Administrativo Auxiliar 1;Auxiliar de Controle Externo;controle_externo;AUXILIAR 1;;regra;auxce_rj;;TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;23027;272
+RJ;Assistente Ccdal-5;Comissionado de assessoramento;comissionado;CCDAL-5;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);11381;244
+RJ;Cedidos;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;10834;227
+RJ;Analista - Área De Controle Externo Analista 3;Auditor de Controle Externo;controle_externo;ANALISTA 3;;regra;ace_rj;;TCE-RJ (RHSys): categoria publicada 'AUDITOR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;8527;136
+RJ;Analista - Área Organizacional Analista 2;Auditor de Controle Externo;controle_externo;ANALISTA 2;;LLM;2/3;sim;Cargo de nível superior da atividade-fim do TCE-RJ, aposentado.;5509;64
+RJ;Assessor Ccdal-4;Comissionado de assessoramento;comissionado;CCDAL-4;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);5429;85
+RJ;Analista - Área Organizacional Analista 1;Auditor de Controle Externo;controle_externo;ANALISTA 1;;LLM;2/3;sim;Cargo de nível superior da atividade-fim do TCE-RJ, aposentado.;5262;66
+RJ;Motorista-Segurança Auxiliar 1;Auxiliar de Controle Externo;controle_externo;AUXILIAR 1;;regra;auxce_rj_operacional;sim;"TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo; o nome sugere apoio operacional";4875;64
+RJ;Assessor Ccdal-3;Comissionado de assessoramento;comissionado;CCDAL-3;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);3389;55
+RJ;Técnico Tecnico 3;Técnico de Controle Externo;controle_externo;TECNICO 3;;regra;tce_rj;;TCE-RJ (RHSys): categoria publicada 'TÉCNICO DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;2831;63
+RJ;Auxiliar De Serviço Especializado Auxiliar 1;Auxiliar de Controle Externo;controle_externo;AUXILIAR 1;;regra;auxce_rj_operacional;sim;"TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo; o nome sugere apoio operacional";2615;30
+RJ;Ocupante Exclusivamente De Cargo Em Comissão;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;1942;86
+RJ;Auxiliar Administrativo Auxiliar 2;Auxiliar de Controle Externo;controle_externo;AUXILIAR 2;;regra;auxce_rj;;TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;1664;22
+RJ;Pensionista De Conselheiro Com Paridade;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;1499;20
+RJ;Analista - Área Organizacional Analista 3;Auditor de Controle Externo;controle_externo;ANALISTA 3;;LLM;3/3;sim;Cargo de nível superior da atividade-fim do TCE-RJ, ativo.;1251;24
+RJ;Técnico De Notificações Tecnico 2;Técnico de Controle Externo;controle_externo;TECNICO 2;;regra;tce_rj;;TCE-RJ (RHSys): categoria publicada 'TÉCNICO DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;1203;13
+RJ;Assessor Ccdal-1;Comissionado de assessoramento;comissionado;CCDAL-1;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);1196;21
+RJ;Técnico Tecnico 2;Técnico de Controle Externo;controle_externo;TECNICO 2;;regra;tce_rj;;TCE-RJ (RHSys): categoria publicada 'TÉCNICO DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;1181;17
+RJ;Procurador Do Tribunal De Contas Do Estado Do Rio De Janeiro;Procurador do Tribunal;apoio;;;regra;procurador_rj;sim;"TCE-RJ publica à parte o 'Procurador de Contas' (subsídio de membro); 'Procurador' tem remuneração distinta e corresponde à Procuradoria-Geral do TCE-RJ";890;11
+RJ;Coordenador-Geral Ccdal-1;Comissionado de direção e chefia;comissionado;CCDAL-1;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;881;17
+RJ;Estagiário Pós Graduação;Estagiário ou residente;estagiario;;;regra;estagiario;;"nome do cargo; situação Estagiario na fonte";778;51
+RJ;Conselheiro Inativo 6101800;Conselheiro;membro;6101800;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);762;11
+RJ;Pensionista De Servidor Sem Paridade;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;738;54
+RJ;Procurador Do Ministério Público Especial;Procurador de Contas;membro;;;regra;procurador_contas;;nome do cargo (Ministério Público de Contas);643;15
+RJ;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);632;8
+RJ;Chefe De Gabinete Cg;Comissionado de direção e chefia;comissionado;CG;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;524;9
+RJ;Motorista-Segurança Auxiliar 2;Auxiliar de Controle Externo;controle_externo;AUXILIAR 2;;regra;auxce_rj_operacional;sim;"TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo; o nome sugere apoio operacional";493;6
+RJ;Assessor-Especial Ss;Comissionado de assessoramento;comissionado;SS;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);408;7
+RJ;À Disposição Do Tce Sem Ônus Com Gratificação;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;357;17
+RJ;Coordenador Ccdal-3;Comissionado de direção e chefia;comissionado;CCDAL-3;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;321;6
+RJ;À Disposição Do Tce - Rpps;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;318;18
+RJ;Auxiliar Administrativo Auxiliar 3;Auxiliar de Controle Externo;controle_externo;AUXILIAR 3;;regra;auxce_rj;;TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;285;3
+RJ;Conselheiro Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;285;3
+RJ;À Disposição Do Tce Com Cargo Em Comissão - Rpps;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;257;20
+RJ;Auxiliar De Serviço Especializado Auxiliar 3;Auxiliar de Controle Externo;controle_externo;AUXILIAR 3;;regra;auxce_rj_operacional;sim;"TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo; o nome sugere apoio operacional";190;2
+RJ;Diretor-Geral Dg;Comissionado de direção e chefia;comissionado;DG;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;180;5
+RJ;Técnico De Notificações Tecnico 3;Técnico de Controle Externo;controle_externo;TECNICO 3;;regra;tce_rj;;TCE-RJ (RHSys): categoria publicada 'TÉCNICO DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo;110;2
+RJ;Assessor-Chefe Ccdal-3;Comissionado de direção e chefia;comissionado;CCDAL-3;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;95;1
+RJ;Motorista-Segurança Auxiliar 3;Auxiliar de Controle Externo;controle_externo;AUXILIAR 3;;regra;auxce_rj_operacional;sim;"TCE-RJ (RHSys): categoria publicada 'AUXILIAR DE CONTROLE EXTERNO' em todas as folhas do cargo, o nome que o portal antigo publicava como cargo; o nome sugere apoio operacional";95;1
+RJ;Pensionista De Conselheiro Sem Paridade;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;92;3
+RJ;Cedidos Procuradores;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;74;1
+RJ;Contador-Chefe Ccdal-1;Comissionado de direção e chefia;comissionado;CCDAL-1;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;72;2
+RJ;À Disposição Do Tce - Rgps;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;68;6
+RJ;Efetivo - Aposentados;Aposentado sem cargo informado;inativo;;;regra;aposentado;;nome do cargo;67;5
+RJ;Subprocurador-Geral Sa;Comissionado de direção e chefia;comissionado;SA;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;60;1
+RJ;Secretário-Geral Ss;Comissionado de direção e chefia;comissionado;SS;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;59;1
+RJ;Procurador-Geral Ss;Comissionado de direção e chefia;comissionado;SS;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;51;1
+RJ;Pensionista;Pensionista;pensionista;;;regra;pensionista;;nome do cargo;43;18
+RJ;Assistente Dai-4;Comissionado de assessoramento;comissionado;DAI-4;;regra;comissao_rj_assessoria;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, SS);41;1
+RJ;Assessor-Chefe Ccdal-1;Comissionado de direção e chefia;comissionado;CCDAL-1;;regra;comissao_rj_chefia;;TCE-RJ: símbolo de cargo em comissão (CCDAL, DAI, CG, SS, SA, DG) e nome de direção/chefia;27;1
+RJ;À Disposição Do Tce Sem Ônus;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;16;1
+RJ;À Disposição Do Tce Sem Ônus Com Auxilios;Servidor de outro órgão;cedido;;;regra;cedido;;nome do cargo;6;1
+RJ;Estagiário Nivel Superior;Estagiário ou residente;estagiario;;;regra;estagiario;;"nome do cargo; situação Estagiario na fonte";2;2
+RS;Auditor De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";53839;905
+RS;Oficial De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";35218;381
+RS;Auditor Público Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";32447;870
+RS;Cargo Em Comissão;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;8513;123
+RS;Conselheiro;Conselheiro;membro;;;regra;conselheiro;;nome do cargo (inclui Presidente, Corregedor, inativo);1413;16
+RS;Auxiliar De Serviços Gerais (Cargo Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;954;13
+RS;Conselheiro-Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;943;20
+RS;Adido;Servidor de outro órgão;cedido;;;LLM;3/3;sim;Cargo publicado como adido, indicando cessão de outro órgão.;744;12
+RS;Conselheiro Substituto;Conselheiro Substituto;membro;;;regra;cons_substituto;;nome do cargo;689;19
+RS;Bibliotecário;Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;444;6
+RS;Procurador Mpc;Procurador de Contas;membro;;;LLM;3/3;sim;Procurador do Ministério Público junto ao Tribunal de Contas.;421;5
+RS;Serviçal Mensalista - Clt;Auxiliar de apoio operacional;apoio;;;LLM;3/3;sim;Cargo auxiliar de serviços gerais (serviçal) do TCE-RS.;386;4
+RS;Auxiliar De Serviços Gerais (Em Extinção);Auxiliar de apoio operacional;apoio;;;regra;auxiliar_apoio;;nome do cargo;262;13
+RS;Bibliotecário (Em Extinção);Especialista de apoio;apoio;;;regra;especialista;;profissão de nível superior no nome;112;5
+RS;Cargo Em Comissão Em Substituição;Comissionado sem especificação;comissionado;;;regra;comissao_generico;;nome do cargo;19;5
+RS;Pensionista (Conselheiro);Pensionista;pensionista;;;regra;pensionista;;nome do cargo;14;5
+RS;Pensionista (Conselheiro Substituto);Pensionista;pensionista;;;regra;pensionista;;nome do cargo;3;1
+RS;Pensionista (Procurador);Pensionista;pensionista;;;regra;pensionista;;nome do cargo;2;1
 SC;Auditor Fiscal De Controle Externo;Auditor de Controle Externo;controle_externo;;;regra;ace;;"nome do cargo; RS: Lei 15.938/2023 (APE -> ACE); SP: PLC 38/2024 (Agente da Fiscalização -> ACE)";41723;539
 SC;Aux De Ativ Administrativas E De Controle Externo;Auxiliar de Controle Externo;controle_externo;;;regra;auxce;;nome do cargo;8152;97
 SC;Técnico De Atividades Administrativas E De Controle Externo;Técnico de Controle Externo;controle_externo;;;regra;tce;;"nome do cargo; SP: as mesmas matrículas passam de Auxiliar Técnico da Fiscalização a Técnico de Controle Externo (414)";5433;63
