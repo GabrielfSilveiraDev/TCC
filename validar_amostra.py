@@ -54,6 +54,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import requests
@@ -321,8 +322,11 @@ class FontePR(Fonte):
         if (periodo, natureza) not in self._cache:
             itens, pagina = [], 1
             while True:
+                # O servidor decodifica mesAno duas vezes: o rótulo legível vai codificado uma vez aqui e outra pelo
+                # requests, como no coletor (ScraperPR._mes_ano); senão o "+" de "+ Suplementar" chega como espaço.
                 corpo = self._requisitar("GET", self.URL_API, params={"limit": 500, "page": pagina, "ordered": "true",
-                                                                      "mesAno": periodo, "natureza": natureza}).json()
+                                                                      "mesAno": quote(periodo, safe=""),
+                                                                      "natureza": natureza}).json()
                 lote = corpo.get("data") or []
                 itens.extend(lote)
                 if not lote or len(itens) >= corpo.get("dataCount", 0):
@@ -344,7 +348,11 @@ class FontePR(Fonte):
         liquido = pega("valor bruto (-desc") if liquido is None else liquido
         if bruto is None or liquido is None:
             raise NaoLocalizado("Total Bruto ou Valor Líquido ausente no grid")
-        descontos = sum(abs(v) for k, v in fin.items() if "descontos obrig" in k.lower() or "redutor constitucional" in k.lower())
+        # Descontos com o sinal publicado (redutor positivo é devolução), como na normalização; a devolução que supera
+        # os descontos vira crédito lá, e por isso soma-se ao bruto publicado aqui. O líquido é sempre o publicado.
+        descontos = -sum(v for k, v in fin.items() if "descontos obrig" in k.lower() or "redutor constitucional" in k.lower())
+        if descontos < 0:
+            bruto, descontos = bruto - descontos, 0.0
         return ValoresFonte(bruto, descontos, liquido, f"API mesAno={item.folha_origem} natureza={natureza}", fin)
 
     def armazenado(self, item):

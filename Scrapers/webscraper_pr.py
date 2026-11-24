@@ -3,7 +3,7 @@ from validacao_coleta import ValidadorColeta
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 import json
 import re
 import time
@@ -29,13 +29,17 @@ class ScraperPR(RequestsScraper):
     Validações estruturais (objetivo g do TCC 2), gravadas em logs/coleta_pr_*.jsonl:
       - contagem: registros obtidos x dataCount informado pela API em cada folha × natureza;
       - campos obrigatórios: só a matrícula (nome, cargo e lotação ausentes viram aviso);
-      - lacunas da fonte: folha listada em /mes-ano sem nenhuma natureza (os rótulos "+ Suplementar")
-        ou recusada com HTTP 400 (as "competências 13" de 2020/2021) vira aviso, não falha de coleta;
+      - lacunas da fonte: folha listada em /mes-ano sem nenhuma natureza, ou recusada com HTTP 400 (as
+        "competências 13" de 2020/2021), vira aviso, não falha de coleta;
       - valor monetário em formato desconhecido fica como None no registro (com o texto original
         guardado) e gera aviso — antes derrubava a folha inteira.
 
-    Desde nov/2026 a API devolve o rótulo da folha já codificado para URL ('2026.10%20Suplementar%20I');
-    o coletor decodifica antes de usar, para não codificar duas vezes e manter o rótulo legível no JSON.
+    Rótulo da folha: desde nov/2026 a API devolve o rótulo já codificado para URL ('2023.11%20%2B%20Suplementar%20I'),
+    e o servidor decodifica o parâmetro `mesAno` duas vezes. A página do portal reenvia o valor codificado mais uma vez.
+    O coletor guarda o rótulo legível ('2023.11 + Suplementar I') no JSON, no log e no progresso, e só na requisição o
+    codifica de novo (`_mes_ano`), para o servidor receber o mesmo que a página manda. Até 24/11/2026 o coletor mandava
+    o rótulo legível, o `requests` o codificava uma vez só, e na segunda decodificação o "+" virava espaço: os 17
+    rótulos "+ Suplementar" de 2020–2023 voltavam vazios (HTTP 204) e foram tomados por lacuna da fonte.
     """
 
     URL_PORTAL   = "https://www.tce.pr.gov.br/transparencia-do-tce-pr/pessoal/remuneracao.htm"
@@ -60,9 +64,11 @@ class ScraperPR(RequestsScraper):
     _DATA_ZERO   = "31/12/1899 00:00:00"
 
     def __init__(self, pasta_saida=None, competencia=None, pasta_logs=None,
-                 ano_limite=2020, tamanho_pagina=500, pausa_segundos=0.5):
+                 ano_limite=2020, tamanho_pagina=500, pausa_segundos=0.5, periodos=None):
         super().__init__("TCE-PR", pasta_saida or "Dados_PR")
         self.competencia = competencia
+        # Recoleta pontual: só estes rótulos legíveis, ainda que já constem do progresso (a gravação é por chave).
+        self.periodos = set(periodos) if periodos else None
         self.ano_limite = ano_limite
         self.tamanho_pagina = tamanho_pagina
         self.pausa_segundos = pausa_segundos
@@ -86,6 +92,14 @@ class ScraperPR(RequestsScraper):
         if isinstance(corpo, dict) and corpo.get("status", "SUCCESS") != "SUCCESS":
             raise RuntimeError(f"API retornou {corpo.get('status')}: {corpo.get('message')}")
         return corpo
+
+    @staticmethod
+    def _mes_ano(periodo):
+        """
+        Valor do parâmetro `mesAno`: o rótulo legível codificado uma vez aqui; o `requests` codifica de novo, e o
+        servidor, que decodifica duas vezes, recebe o rótulo inteiro ('+' incluído), como na página do portal.
+        """
+        return quote(periodo, safe="")
 
     def _competencia(self, periodo):
         """'2025.12 Suplementar I' → ('2025', '12')."""
@@ -147,8 +161,12 @@ class ScraperPR(RequestsScraper):
     # ------------------------------------------------------------------
 
     def _salvar_legendas(self, naturezas):
-        """Guarda as notas explicativas das rubricas [1]..[12] de cada natureza."""
-        legendas = {}
+        """
+        Guarda as notas explicativas das rubricas [1]..[12] de cada natureza. Acrescenta às já gravadas, para uma
+        recoleta parcial (--periodos) não apagar as legendas de naturezas que ela não viu.
+        """
+        caminho = Path(self.output_folder) / "legendas.json"
+        legendas = json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else {}
         for natureza in naturezas:
             try:
                 legendas[natureza] = self._get(f"{self.URL_LEGENDAS}/{natureza}")
@@ -160,7 +178,7 @@ class ScraperPR(RequestsScraper):
         itens, pagina, total = [], 1, None
         while True:
             corpo = self._get(self.URL_API, limit=self.tamanho_pagina, page=pagina, ordered="true",
-                              mesAno=periodo, natureza=natureza["valor"])
+                              mesAno=self._mes_ano(periodo), natureza=natureza["valor"])
             lote = corpo.get("data") or []
             total = corpo.get("dataCount", len(lote)) if total is None else total
             itens.extend(lote)
@@ -217,14 +235,14 @@ class ScraperPR(RequestsScraper):
         "Suplementar I" de 2024.09 e 2025.08–12 aparecem vazias embora tenham membros. Por isso cada natureza
         conhecida e não listada é consultada diretamente (limit=1); havendo registros, entra e gera aviso.
         """
-        listadas = self._get(f"{self.URL_API}/naturezas", mesAno=periodo).get("data") or []
+        listadas = self._get(f"{self.URL_API}/naturezas", mesAno=self._mes_ano(periodo)).get("data") or []
         for natureza in listadas:
             self.naturezas_conhecidas.setdefault(natureza["valor"], natureza["descricao"])
         valores = {n["valor"] for n in listadas}
         for valor, descricao in self.naturezas_conhecidas.items():
             if valor in valores:
                 continue
-            total = self._get(self.URL_API, limit=1, page=1, ordered="true", mesAno=periodo,
+            total = self._get(self.URL_API, limit=1, page=1, ordered="true", mesAno=self._mes_ano(periodo),
                               natureza=valor).get("dataCount") or 0
             if total:
                 self.validador.ocorrencia("natureza_publicada_mas_nao_listada",
@@ -246,10 +264,12 @@ class ScraperPR(RequestsScraper):
         return registros, naturezas
 
     def _periodos_da_api(self):
-        """Rótulos das folhas publicadas, decodificados ('2026.10%20Suplementar%20I' → '2026.10 Suplementar I')."""
+        """Rótulos legíveis das folhas publicadas ('2023.11%20%2B%20Suplementar%20I' → '2023.11 + Suplementar I')."""
         return [unquote(p["valor"]) for p in self._get(f"{self.URL_API}/mes-ano").get("data") or []]
 
     def _no_escopo(self, periodo):
+        if self.periodos is not None:
+            return periodo in self.periodos
         ano, mes = (int(x) for x in self._competencia(periodo))
         if self.competencia:
             return (mes, ano) == tuple(self.competencia)
@@ -260,7 +280,10 @@ class ScraperPR(RequestsScraper):
         processados = set(progresso.get("processed_periods", []))
 
         periodos = self._periodos_da_api()
-        pendentes = sorted(p for p in periodos if self._no_escopo(p) and p not in processados)
+        pendentes = sorted(p for p in periodos
+                           if self._no_escopo(p) and (self.periodos is not None or p not in processados))
+        if self.periodos is not None and self.periodos - set(periodos):
+            self.log(f"Rótulos pedidos que a API não lista: {sorted(self.periodos - set(periodos))}")
         self.log(f"Períodos na API: {len(periodos)}. Pendentes no escopo: {len(pendentes)}")
 
         falhas, lacunas, naturezas_vistas = [], [], set()
@@ -358,8 +381,11 @@ if __name__ == "__main__":
     parser.add_argument("--preservar-retirados", metavar="PASTA_ANTERIOR",
                         help="Não coleta: acrescenta a --pasta-saida os registros da coleta anterior que a API "
                              "deixou de devolver, com origem_coleta = anterior_a_2026-11.")
+    parser.add_argument("--periodos", nargs="+", metavar="ROTULO",
+                        help="Recoleta só estes rótulos de folha, legíveis como no JSON ('2023.11 + Suplementar I'), "
+                             "mesmo que já estejam no progress.json; os registros existentes são mantidos.")
     args = parser.parse_args()
-    coletor = ScraperPR(args.pasta_saida, args.competencia, args.pasta_logs)
+    coletor = ScraperPR(args.pasta_saida, args.competencia, args.pasta_logs, periodos=args.periodos)
     if args.preservar_retirados:
         PreservacaoRetiradosPR(coletor, args.preservar_retirados).executar()
     else:

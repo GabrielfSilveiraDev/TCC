@@ -196,6 +196,31 @@ class TesteOutrosTribunais(_Base):
         self.assertEqual(rec["folha_origem"], "2026.08 | origem_coleta=anterior_a_2026-11")
         self.assertIdentidades(rec)
 
+    def _pr_com_redutor(self, redutor):
+        r = {"periodo_folha": "2026.08", "natureza": "Efetivo", "natureza_descricao": "Efetivo", "matricula": "1",
+             "financeiro": {"Vantagens Fixas [1]": 1000.0, "Total Bruto [9]": 1000.0, "Redutor Constitucional [10]": redutor,
+                            "Descontos Obrigatórios [11]": -300.0, "Valor Líquido [12]": 1000.0 - 300.0 + redutor}}
+        return nd._parse_pr([r], self.registro)[0], r["financeiro"]["Valor Líquido [12]"]
+
+    def test_pr_redutor_positivo_menor_que_os_descontos_reduz_o_desconto(self):
+        rec, liquido_publicado = self._pr_com_redutor(100.0)
+        self.assertEqual((rec["salario_bruto"], rec["descontos"]), (1000.0, 200.0))
+        self.assertEqual(rec["salario_liquido"], liquido_publicado)
+        self.assertFalse(self.avisos("devolucao_supera_descontos_tratada_como_credito"))
+        self.assertIdentidades(rec)
+
+    def test_pr_redutor_positivo_maior_que_os_descontos_vira_credito(self):
+        rec, liquido_publicado = self._pr_com_redutor(450.0)
+        # 150 de devolução além dos 300 de descontos: desconto zero, excesso no benefício e no bruto
+        self.assertEqual((rec["descontos"], rec["salario_bruto"], rec["beneficios"]), (0.0, 1150.0, 150.0))
+        self.assertEqual(rec["salario_liquido"], liquido_publicado)
+        self.assertEqual(len(self.avisos("devolucao_supera_descontos_tratada_como_credito")), 1)
+        self.assertIdentidades(rec)
+
+    def test_pr_redutor_negativo_continua_desconto(self):
+        rec, liquido_publicado = self._pr_com_redutor(-100.0)
+        self.assertEqual((rec["descontos"], rec["salario_liquido"]), (400.0, liquido_publicado))
+
     def test_es_cargo_restaura_o_separador_da_funcao(self):
         sep = nd.CargoES.SEPARADOR
         # coleta final (espaços colapsados) e coleta anterior (84 espaços) dão a mesma descrição

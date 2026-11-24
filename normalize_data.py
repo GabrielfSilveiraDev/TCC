@@ -849,7 +849,20 @@ def _parse_pr(records: list, registro: RegistroDescartes) -> list:
         for k in rubricas[posicao_bruto:]:
             _DICIONARIO.conferir("PR", k + sufixo, "desconto" if eh_desconto(k) else "total", registro,
                                  valor=fin[k], competencia=comp)
-        total_desc = sum(abs(v) for k, v in fin.items() if eh_desconto(k))
+        # Descontos com o sinal publicado: a fonte os publica negativos, e o Redutor Constitucional positivo é
+        # devolução de abate-teto, que o Valor Líquido publicado soma de volta (386 folhas na coleta final, sobretudo
+        # 2026.08-09; até 24/11/2026 o abs() as tirava do líquido). Se a devolução supera os descontos, o desconto
+        # fica zero e o excesso entra como crédito (benefício), como no TRU do RS; o bruto passa do Total Bruto
+        # publicado pelo mesmo excesso, e o líquido bate com o publicado.
+        total_desc = -sum(v for k, v in fin.items() if eh_desconto(k))
+        devolucao_excedente = 0.0
+        if total_desc < -0.005:   # meio centavo: abaixo disso é arredondamento
+            devolucao_excedente = -total_desc
+            registro.aviso("PR", "devolucao_supera_descontos_tratada_como_credito",
+                           {"matricula": r.get("matricula"), "periodo_folha": r["periodo_folha"],
+                            "excedente": round(devolucao_excedente, 2)})
+        total_desc = max(total_desc, 0.0)
+        bruto += devolucao_excedente
 
         out.append({
             "estado": "PR",
