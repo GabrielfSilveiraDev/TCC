@@ -37,17 +37,24 @@ Método (os limiares estão em Limiares e a justificativa, nas notas do método)
        confusão contra a conferência manual e sensibilidade a cada limiar, um de cada vez.
 
 Uso:
-    python detectar_renomeacoes_cargos.py [--estados MG,SP] [--gerar-conferencia] [--sem-sensibilidade]
+    python detectar_renomeacoes_cargos.py [--estados MG,SP] [--gerar-conferencia] [--so-conferencia]
+                                          [--sem-sensibilidade]
 Gera:
     ../TCC Textos/Renomeacoes de cargos detectadas TCC2.csv        — um episódio por linha, com a classe
     ../TCC Textos/Renomeacoes de cargos - sensibilidade TCC2.csv   — classes e validação por limiar
-    ../TCC Textos/Conferencia renomeacoes de cargos TCC2.csv       — só com --gerar-conferencia; rótulos
-                                                                     já preenchidos são preservados
+    ../TCC Textos/Renomeacoes de cargos - confusao TCC2.csv        — matrizes de confusão: bruta, por estrato
+                                                                     da amostra e ponderada pela população
+    ../TCC Textos/Conferencia renomeacoes de cargos base final TCC2.csv
+                                                                   — só com --gerar-conferencia: rótulos de
+                                                                     11/11 que continuam (referencia/), censo e
+                                                                     sorteio dos episódios novos; rótulos já
+                                                                     preenchidos na planilha são preservados
 """
 
 import argparse
 import csv
 import json
+import math
 import random
 import re
 import statistics
@@ -65,10 +72,15 @@ from statsmodels.stats.multitest import multipletests
 from levantar_cargos import DADOS_DIR, ESTADOS, DecompositorCargo
 
 TEXTOS_DIR = Path(__file__).parent.parent / "TCC Textos"
+REFERENCIA_DIR = Path(__file__).parent / "referencia"
 SAIDA = TEXTOS_DIR / "Renomeacoes de cargos detectadas TCC2.csv"
 SENSIBILIDADE = TEXTOS_DIR / "Renomeacoes de cargos - sensibilidade TCC2.csv"
-CONFERENCIA = TEXTOS_DIR / "Conferencia renomeacoes de cargos TCC2.csv"
-NORMAS = Path(__file__).parent / "referencia" / "renomeacoes_normas.csv"
+CONFERENCIA = TEXTOS_DIR / "Conferencia renomeacoes de cargos base final TCC2.csv"
+CONFUSAO = TEXTOS_DIR / "Renomeacoes de cargos - confusao TCC2.csv"
+NORMAS = REFERENCIA_DIR / "renomeacoes_normas.csv"
+# Conferência humana de 11/11/2026 (191 episódios, coleta antiga) e a lista de episódios de onde ela foi sorteada.
+CONFERENCIA_11_11 = REFERENCIA_DIR / "conferencia_renomeacoes_2026-11-11.csv"
+EPISODIOS_11_11 = REFERENCIA_DIR / "renomeacoes_episodios_2026-11-11.csv"
 
 CLASSES = ("renomeacao", "grafia", "em_branco", "reorganizacao", "individual")
 
@@ -200,6 +212,13 @@ class HistoricoTribunal:
         return [Grupo(self.tribunal, a, b, i, self.competencia(i), len(quem), self.em_risco[(i, a)])
                 for (a, b, i), quem in sorted(self.pares.items(), key=lambda kv: (kv[0][2], kv[0][0], kv[0][1]))]
 
+    def sobrepostos(self, antigo, novo, competencia):
+        """Matrículas que têm os dois cargos ao mesmo tempo na competência ("AAAA-MM")."""
+        i = next((i for i in range(len(self.competencias)) if self.competencia(i) == competencia), None)
+        if i is None:
+            return 0
+        return sum(1 for linha in self.linhas.values() if {antigo, novo} <= linha.get(i, set()))
+
     def permanencia(self, grupos, fim):
         """
         Fração das matrículas que trocaram (nos grupos dados) que ainda tem o cargo novo na competência `fim`,
@@ -245,6 +264,7 @@ class Episodio:
     permanencia: float = 0.0
     retorno: float = 0.0
     similaridade: dict = field(default_factory=dict)
+    contagens: dict = field(default_factory=dict)   # ocupantes dos dois nomes antes e h competências depois
     classe: str = ""
     norma: dict = None
 
@@ -324,6 +344,12 @@ class Classificador:
             e.residual = hist.ocupantes[(fim, e.antigo)] / e.em_risco
             e.permanencia = hist.permanencia(e.grupos, fim)
             e.retorno = hist.retorno(e.grupos)
+            antes = max(e.grupos[0].indice - 1, 0)
+            e.contagens = {"antes": hist.competencia(antes), "depois": hist.competencia(fim),
+                           "antigo_antes": hist.ocupantes[(antes, e.antigo)],
+                           "novo_antes": hist.ocupantes[(antes, e.novo)],
+                           "antigo_depois": hist.ocupantes[(fim, e.antigo)],
+                           "novo_depois": hist.ocupantes[(fim, e.novo)]}
             e.similaridade = self.similaridade(e.antigo, e.novo)
             sim = e.similaridade["similaridade" if lim.metrica == "alinhamento" else lim.metrica]
             contido = lim.metrica == "alinhamento" and e.similaridade["cobertura"] == 1
@@ -361,61 +387,182 @@ class Normas:
         return [l for l in self.linhas if l["situacao"] == "confirmada" and l["tribunal"] in estados]
 
 
+class AmostraAnterior:
+    """
+    A conferência rotulada em 11/11/2026 (coleta antiga) e a lista de episódios de onde ela foi sorteada.
+
+    Serve para três coisas: reaproveitar os rótulos humanos dos episódios que continuam existindo, saber quais
+    episódios da base atual já existiam em 11/11 (só os que não existiam entram no novo sorteio) e manter a
+    fração de amostragem de 11/11 nos estratos sorteados.
+    """
+
+    def __init__(self, rotulos=CONFERENCIA_11_11, episodios=EPISODIOS_11_11):
+        with open(rotulos, encoding="utf-8-sig", newline="") as f:
+            self.rotulos = {l["chave"]: l for l in csv.DictReader(f, delimiter=";")}
+        with open(episodios, encoding="utf-8-sig", newline="") as f:
+            linhas = list(csv.DictReader(f, delimiter=";"))
+        self.populacao = {}         # chave -> estrato de desenho em 11/11
+        for l in linhas:
+            chave = f"{l['tribunal']}|{l['cargo_antigo']}|{l['cargo_novo']}|{l['competencia_inicial']}"
+            self.populacao[chave] = Conferencia.estrato_desenho(l["concentrado"] == "sim", l["classe"],
+                                                                l["cargo_antigo"], l["cargo_novo"])
+        self.tamanhos = Counter(self.populacao.values())
+
+    def existia(self, chave):
+        return chave in self.populacao
+
+    def sumidos(self, episodios, historicos=None, intervalo=Limiares().intervalo):
+        """
+        Episódios rotulados em 11/11 que não existem mais, com o motivo que dá para afirmar automaticamente:
+            - concentrado com o mesmo par (tribunal, antigo, novo) numa competência próxima: o episódio mudou de
+              data (num individual, o mesmo par perto é outra pessoa, e o critério não vale);
+            - matrículas com os dois cargos na mesma competência (duas folhas no mês): a troca deixou de ser
+              A -> B entre competências consecutivas;
+            - senão, a troca simplesmente não aparece mais na base final.
+        """
+        atuais = {e.chave for e in episodios}
+        por_par = defaultdict(list)
+        for e in episodios:
+            por_par[(e.tribunal, e.antigo, e.novo)].append(e.inicio)
+        saida = []
+        for chave, l in sorted(self.rotulos.items()):
+            if chave in atuais:
+                continue
+            ano, mes = map(int, l["competencia"].split("-"))
+            vizinhas = [c for c in por_par.get((l["tribunal"], l["cargo_antigo"], l["cargo_novo"]), [])
+                        if abs((int(c[:4]) - ano) * 12 + int(c[5:]) - mes) <= intervalo]
+            hist = (historicos or {}).get(l["tribunal"])
+            juntos = hist.sobrepostos(l["cargo_antigo"], l["cargo_novo"], l["competencia"]) if hist else 0
+            if l["estrato"] == "concentrado" and vizinhas:
+                motivo = (f"mesmo par em competência próxima ({', '.join(sorted(vizinhas))}): a série do tribunal "
+                          "mudou na base final")
+            elif juntos:
+                motivo = (f"na base final, {juntos} matrícula(s) têm os dois cargos em {l['competencia']} "
+                          "(duas folhas no mês): a troca deixou de ser antigo -> novo entre competências consecutivas")
+            else:
+                motivo = "a troca não aparece mais nessa competência na base final (a série das matrículas mudou)"
+            saida.append({"chave": chave, "estrato_11_11": l["estrato"], "rotulo_referencia": l["rotulo_referencia"],
+                          "motivo": motivo})
+        return saida
+
+
 class Conferencia:
     """
     Rótulos de referência dados por inspeção (nomes, datas, contagens), sem ver a classe do detector.
-    Estratos: todos os episódios concentrados, todos os de grafia não concentrados e uma amostra com semente
-    fixa dos individuais e dos em branco não concentrados. A coluna `conferido` registra a conferência do
-    autor, linha a linha ("ok" ou o rótulo corrigido já aplicado em `rotulo_referencia`); linhas novas, que
-    surgem quando os dados mudam, entram com ela vazia.
+
+    Desenho (estrato_desenho): todos os episódios concentrados e todos os de grafia não concentrados (censo),
+    mais uma amostra com semente fixa dos individuais e dos em branco não concentrados.
+
+    Na base final (opção b da nota da conferência), a amostra passa a ter dois estratos (estrato):
+        rotulado_11_11  — episódios rotulados em 11/11/2026 que ainda existem, com o rótulo humano preservado;
+        novo_base_final — o que falta rotular: episódios dos estratos de censo sem rótulo e uma amostra dos
+                          episódios que não existiam em 11/11, com a fração de amostragem de 11/11 (40 de 849
+                          individuais e 10 de 122 em branco) e a mesma semente.
+    Os episódios que já existiam em 11/11 e não foram sorteados naquela data não voltam ao sorteio, o que
+    mantém a amostra de 11/11 como amostra aleatória do estrato antigo. A coluna `conferido` registra a
+    conferência do autor ("ok" ou o rótulo corrigido já aplicado em `rotulo_referencia`).
     """
 
     SEMENTE = 2026
     AMOSTRA_INDIVIDUAL = 40
     AMOSTRA_EM_BRANCO = 10
-    CAMPOS = ["chave", "estrato", "tribunal", "competencia", "cargo_antigo", "cargo_novo", "matriculas",
-              "em_risco", "competencias", "residual_antigo", "permanencia_novo", "rotulo_referencia",
-              "justificativa", "conferido"]
+    CENSO = ("concentrado", "grafia")
+    ROTULADO, NOVO = "rotulado_11_11", "novo_base_final"
+    CAMPOS = ["chave", "estrato", "estrato_desenho", "existia_11_11", "tribunal", "competencia", "cargo_antigo",
+              "cargo_novo", "matriculas", "em_risco", "competencias", "residual_antigo", "permanencia_novo",
+              "evidencia", "alteracao_desde_11_11", "rotulo_referencia", "justificativa", "conferido"]
 
-    def __init__(self, arquivo=CONFERENCIA):
+    def __init__(self, arquivo=CONFERENCIA, anterior=None):
         self.arquivo = arquivo
+        self.anterior = anterior
         self.rotulos = {}
         if arquivo.exists():
             with open(arquivo, encoding="utf-8-sig", newline="") as f:
                 self.rotulos = {l["chave"]: l for l in csv.DictReader(f, delimiter=";")}
 
-    def estrato(self, e):
-        if e.concentrado:
+    @staticmethod
+    def estrato_desenho(concentrado, classe, antigo, novo):
+        if concentrado:
             return "concentrado"
-        if e.classe == "grafia":
+        if classe == "grafia":
             return "grafia"
-        return "individual" if e.antigo and e.novo else "em_branco"
+        return "individual" if antigo and novo else "em_branco"
 
-    def gravar(self, episodios):
-        por_estrato = defaultdict(list)
+    def estrato(self, e):
+        return self.estrato_desenho(e.concentrado, e.classe, e.antigo, e.novo)
+
+    def tamanho_amostra(self, estrato, populacao):
+        """Sem conferência anterior, o tamanho fixo de 11/11; com ela, a fração de 11/11 aplicada aos novos."""
+        n = {"individual": self.AMOSTRA_INDIVIDUAL, "em_branco": self.AMOSTRA_EM_BRANCO}[estrato]
+        if self.anterior is None:
+            return min(n, populacao)
+        referencia = self.anterior.tamanhos[estrato]
+        return min(populacao, math.ceil(populacao * n / referencia)) if referencia else min(n, populacao)
+
+    def selecionar(self, episodios):
+        """Pares (episódio, estrato) da planilha: rótulos de 11/11 que continuam, censo e sorteio dos novos."""
+        rotulados = self.anterior.rotulos if self.anterior else {}
+        existia = self.anterior.existia if self.anterior else (lambda chave: False)
+        escolhidos, sortear = [], defaultdict(list)
         for e in episodios:
-            por_estrato[self.estrato(e)].append(e)
+            if e.chave in rotulados:
+                escolhidos.append((e, self.ROTULADO))
+            elif self.estrato(e) in self.CENSO:
+                escolhidos.append((e, self.NOVO))
+            elif not existia(e.chave):
+                sortear[self.estrato(e)].append(e)
         sorteio = random.Random(self.SEMENTE)
-        escolhidos = por_estrato["concentrado"] + por_estrato["grafia"]
-        for estrato, n in (("individual", self.AMOSTRA_INDIVIDUAL), ("em_branco", self.AMOSTRA_EM_BRANCO)):
-            grupo = sorted(por_estrato[estrato], key=lambda e: e.chave)
-            escolhidos += sorteio.sample(grupo, min(n, len(grupo)))
+        for estrato in ("individual", "em_branco"):
+            grupo = sorted(sortear[estrato], key=lambda e: e.chave)
+            escolhidos += [(e, self.NOVO) for e in sorteio.sample(grupo, self.tamanho_amostra(estrato, len(grupo)))]
+        return escolhidos
+
+    @staticmethod
+    def evidencia(e):
+        c = e.contagens
+        norma = (f"{e.norma['norma']} ({e.norma['situacao']})" if e.norma and e.norma.get("norma")
+                 else "nenhuma levantada")
+        return (f"antes ({c['antes']}): antigo {c['antigo_antes']}, novo {c['novo_antes']} | "
+                f"trocaram {e.matriculas} de {e.em_risco} em risco: {Relatorio.competencias(e)} | "
+                f"depois ({c['depois']}): antigo {c['antigo_depois']}, novo {c['novo_depois']} | norma: {norma}")
+
+    @staticmethod
+    def alteracao(linha, anterior):
+        """Contagens que mudaram desde 11/11 (o rótulo fica; a coluna só avisa o autor)."""
+        if not anterior:
+            return ""
+        campos = (("matriculas", "matrículas"), ("em_risco", "em risco"), ("competencias", "competências"))
+        return "; ".join(f"{nome} {anterior[c]} -> {linha[c]}" for c, nome in campos if str(linha[c]) != anterior[c])
+
+    def gravar(self, episodios, historicos=None):
+        """
+        Regrava a planilha. Rótulos: o da própria planilha, se houver (é a edição mais recente do autor), senão o
+        de 11/11. Devolve um resumo com o número de linhas por estrato, as que faltam rotular e os sumidos.
+        """
+        anteriores = self.anterior.rotulos if self.anterior else {}
         linhas = []
-        for e in sorted(escolhidos, key=lambda e: (e.tribunal, e.inicio, e.antigo, e.novo)):
-            anterior = self.rotulos.get(e.chave, {})
-            linhas.append({"chave": e.chave, "estrato": self.estrato(e), "tribunal": e.tribunal,
-                           "competencia": e.inicio, "cargo_antigo": e.antigo, "cargo_novo": e.novo,
-                           "matriculas": e.matriculas, "em_risco": e.em_risco,
-                           "competencias": Relatorio.competencias(e), "residual_antigo": f"{e.residual:.3f}",
-                           "permanencia_novo": f"{e.permanencia:.3f}",
-                           "rotulo_referencia": anterior.get("rotulo_referencia", ""),
-                           "justificativa": anterior.get("justificativa", ""),
-                           "conferido": anterior.get("conferido", "")})
+        for e, estrato in sorted(self.selecionar(episodios), key=lambda p: (p[0].tribunal, p[0].inicio,
+                                                                            p[0].antigo, p[0].novo)):
+            atual = self.rotulos.get(e.chave, {})
+            rotulo = atual if atual.get("rotulo_referencia") else anteriores.get(e.chave, {})
+            linha = {"chave": e.chave, "estrato": estrato, "estrato_desenho": self.estrato(e),
+                     "existia_11_11": "sim" if self.anterior and self.anterior.existia(e.chave) else "",
+                     "tribunal": e.tribunal, "competencia": e.inicio, "cargo_antigo": e.antigo,
+                     "cargo_novo": e.novo, "matriculas": e.matriculas, "em_risco": e.em_risco,
+                     "competencias": Relatorio.competencias(e), "residual_antigo": f"{e.residual:.3f}",
+                     "permanencia_novo": f"{e.permanencia:.3f}", "evidencia": self.evidencia(e)}
+            linha["alteracao_desde_11_11"] = self.alteracao(linha, anteriores.get(e.chave))
+            linha.update({c: rotulo.get(c, "") for c in ("rotulo_referencia", "justificativa", "conferido")})
+            linhas.append(linha)
         with open(self.arquivo, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=self.CAMPOS, delimiter=";")
             w.writeheader()
             w.writerows(linhas)
-        return len(linhas)
+        self.rotulos = {l["chave"]: {k: str(v) for k, v in l.items()} for l in linhas}
+        return {"linhas": len(linhas), "por_estrato": Counter(l["estrato"] for l in linhas),
+                "a_rotular": sum(1 for l in linhas if not l["rotulo_referencia"]),
+                "alteradas": sum(1 for l in linhas if l["alteracao_desde_11_11"]),
+                "sumidos": self.anterior.sumidos(episodios, historicos) if self.anterior else []}
 
     def conferidos(self):
         return sum(1 for l in self.rotulos.values() if l.get("conferido"))
@@ -424,6 +571,30 @@ class Conferencia:
         """(referência, detector) dos episódios rotulados."""
         return [(self.rotulos[e.chave]["rotulo_referencia"], e.classe) for e in episodios
                 if self.rotulos.get(e.chave, {}).get("rotulo_referencia")]
+
+    def celula(self, e):
+        """Célula de ponderação: o estrato de censo, ou o sorteado separado entre existia ou não em 11/11."""
+        desenho = self.estrato(e)
+        if desenho in self.CENSO:
+            return desenho, "censo"
+        existia = self.anterior.existia(e.chave) if self.anterior else False
+        return desenho, self.ROTULADO if existia else self.NOVO
+
+    def pesos(self, episodios):
+        """
+        Peso de cada episódio rotulado = episódios da célula na população atual / rotulados da célula
+        (estimador de Horvitz-Thompson com amostragem aleatória simples dentro da célula). Células sem
+        nenhum rótulo ficam de fora e aparecem em `descobertas`.
+        """
+        populacao, amostra = Counter(), Counter()
+        rotulados = [e for e in episodios if self.rotulos.get(e.chave, {}).get("rotulo_referencia")]
+        for e in episodios:
+            populacao[self.celula(e)] += 1
+        for e in rotulados:
+            amostra[self.celula(e)] += 1
+        pesos = {e.chave: populacao[self.celula(e)] / amostra[self.celula(e)] for e in rotulados}
+        descobertas = {c: n for c, n in populacao.items() if not amostra[c]}
+        return pesos, {"populacao": populacao, "amostra": amostra, "descobertas": descobertas}
 
 
 class Validacao:
@@ -456,12 +627,44 @@ class Validacao:
                 "sem_norma": [f"{e.tribunal} {e.inicio}: {e.antigo} -> {e.novo} ({e.matriculas})"
                               for e in renomeacoes if e not in com_norma]}
 
-    def contra_conferencia(self, episodios):
-        pares = self.conferencia.pares(episodios)
-        matriz = Counter(pares)
+    @staticmethod
+    def resumo(matriz):
+        """Acurácia e precisão e revocação da renomeação de uma matriz {(referência, detector): peso}."""
+        total = sum(matriz.values())
         acertos = sum(n for (ref, det), n in matriz.items() if ref == det)
-        return {"rotulados": len(pares), "conferidos": self.conferencia.conferidos(), "acuracia": acertos / len(pares) if pares else float("nan"),
-                "matriz": matriz}
+        detectadas = sum(n for (ref, det), n in matriz.items() if det == "renomeacao")
+        reais = sum(n for (ref, det), n in matriz.items() if ref == "renomeacao")
+        certas = matriz.get(("renomeacao", "renomeacao"), 0)
+        nan = float("nan")
+        return {"total": total, "acuracia": acertos / total if total else nan,
+                "precisao_renomeacao": certas / detectadas if detectadas else nan,
+                "revocacao_renomeacao": certas / reais if reais else nan}
+
+    def contra_conferencia(self, episodios):
+        """
+        Matriz bruta (todos os rotulados, como a tab:confusao), matrizes por estrato da amostra e, com a
+        conferência anterior, a matriz ponderada pelo tamanho de cada célula na população atual.
+        """
+        conf = self.conferencia
+        pares = conf.pares(episodios)
+        matriz = Counter(pares)
+        saida = {"rotulados": len(pares), "conferidos": conf.conferidos(),
+                 "acuracia": self.resumo(matriz)["acuracia"], "matriz": matriz,
+                 "a_rotular": sum(1 for l in conf.rotulos.values() if not l.get("rotulo_referencia")),
+                 "por_estrato": {}, "ponderada": None}
+        rotulados = [e for e in episodios if conf.rotulos.get(e.chave, {}).get("rotulo_referencia")]
+        for estrato in sorted({conf.rotulos[e.chave].get("estrato", "") for e in rotulados}):
+            saida["por_estrato"][estrato] = Counter((conf.rotulos[e.chave]["rotulo_referencia"], e.classe)
+                                                    for e in rotulados
+                                                    if conf.rotulos[e.chave].get("estrato", "") == estrato)
+        if conf.anterior is not None and rotulados:
+            pesos, celulas = conf.pesos(episodios)
+            ponderada = Counter()
+            for e in rotulados:
+                ponderada[(conf.rotulos[e.chave]["rotulo_referencia"], e.classe)] += pesos[e.chave]
+            saida["ponderada"] = {"matriz": ponderada, **celulas, "populacao_total": len(episodios),
+                                  "populacao_coberta": sum(pesos.values())}
+        return saida
 
 
 class Sensibilidade:
@@ -568,13 +771,59 @@ class Relatorio:
         print("\nValidação contra as normas:", {k: v for k, v in normas_v.items() if not isinstance(v, list)})
         print("  normas não detectadas:", normas_v["nao_detectados"])
         print("  renomeações sem norma:", normas_v["sem_norma"])
+        Relatorio.imprimir_conferencia(conferencia_v)
+
+    @staticmethod
+    def imprimir_matriz(titulo, matriz, formato="{:>14}"):
+        r = Validacao.resumo(matriz)
+        print(f"  {titulo}: total {r['total']:.1f}, acurácia {r['acuracia']:.3f}, precisão da renomeação "
+              f"{r['precisao_renomeacao']:.3f}, revocação da renomeação {r['revocacao_renomeacao']:.3f}")
+        print("  " + " " * 14 + "".join(f"{c[:12]:>14}" for c in CLASSES))
+        for ref in CLASSES:
+            print(f"  {ref:<14}" + "".join(formato.format(matriz.get((ref, det), 0)) for det in CLASSES))
+
+    @classmethod
+    def imprimir_conferencia(cls, conferencia_v):
         print(f"\nConferência manual: {conferencia_v['rotulados']} rotulados ({conferencia_v['conferidos']} conferidos "
-              f"pelo autor), acurácia {conferencia_v['acuracia']:.3f}")
-        if conferencia_v["rotulados"]:
-            print("  matriz (linhas = referência, colunas = detector):")
-            print("  " + " " * 14 + "".join(f"{c[:12]:>14}" for c in CLASSES))
-            for ref in CLASSES:
-                print(f"  {ref:<14}" + "".join(f"{conferencia_v['matriz'][(ref, det)]:>14}" for det in CLASSES))
+              f"pelo autor), acurácia {conferencia_v['acuracia']:.3f}; {conferencia_v['a_rotular']} linhas da "
+              "planilha ainda sem rótulo")
+        if not conferencia_v["rotulados"]:
+            return
+        print("  matrizes: linhas = referência, colunas = detector")
+        cls.imprimir_matriz("bruta, todos os rotulados (tab:confusao)", conferencia_v["matriz"])
+        for estrato, matriz in conferencia_v["por_estrato"].items():
+            cls.imprimir_matriz(f"estrato {estrato or '(sem estrato)'}", matriz)
+        p = conferencia_v["ponderada"]
+        if p:
+            cls.imprimir_matriz("ponderada pela população atual (Horvitz-Thompson por célula)", p["matriz"],
+                                "{:>14.1f}")
+            print("  células (estrato de desenho, origem): população / rotulados")
+            for celula in sorted(p["populacao"]):
+                print(f"    {celula}: {p['populacao'][celula]} / {p['amostra'][celula]}")
+            if p["descobertas"]:
+                print(f"  ATENÇÃO: {sum(p['descobertas'].values())} episódios em células sem nenhum rótulo, fora "
+                      f"da estimativa ponderada: {dict(p['descobertas'])}")
+
+    @staticmethod
+    def gravar_confusao(conferencia_v, arquivo=CONFUSAO):
+        """Matrizes em formato longo (matriz; referencia; detector; valor) e o resumo de cada uma."""
+        matrizes = {"bruta": conferencia_v["matriz"],
+                    **{f"estrato {e}": m for e, m in conferencia_v["por_estrato"].items()}}
+        if conferencia_v["ponderada"]:
+            matrizes["ponderada"] = conferencia_v["ponderada"]["matriz"]
+        linhas = []
+        for nome, matriz in matrizes.items():
+            linhas += [{"matriz": nome, "referencia": ref, "detector": det,
+                        "valor": f"{matriz.get((ref, det), 0):.4g}"} for ref in CLASSES for det in CLASSES]
+            linhas += [{"matriz": nome, "referencia": "resumo", "detector": k, "valor": f"{v:.4f}"}
+                       for k, v in Validacao.resumo(matriz).items()]
+        p = conferencia_v["ponderada"]
+        if p:       # a estimativa ponderada só vale com descobertos = 0 (todas as células com rótulo)
+            linhas += [{"matriz": "ponderada", "referencia": "resumo", "detector": k, "valor": v}
+                       for k, v in (("populacao_total", p["populacao_total"]),
+                                    ("populacao_coberta", f"{p['populacao_coberta']:.1f}"),
+                                    ("episodios_descobertos", sum(p["descobertas"].values())))]
+        Relatorio.gravar_tabela(linhas, arquivo)
 
 
 def main():
@@ -585,8 +834,17 @@ def main():
     parser.add_argument("--saida", type=Path, default=SAIDA)
     parser.add_argument("--sensibilidade", type=Path, default=SENSIBILIDADE)
     parser.add_argument("--conferencia", type=Path, default=CONFERENCIA)
+    parser.add_argument("--conferencia-anterior", type=Path, default=CONFERENCIA_11_11,
+                        help="conferência rotulada de 11/11/2026, cujos rótulos são reaproveitados")
+    parser.add_argument("--episodios-anteriores", type=Path, default=EPISODIOS_11_11,
+                        help="lista de episódios de 11/11/2026, de onde a conferência anterior foi sorteada")
+    parser.add_argument("--confusao", type=Path, default=CONFUSAO)
     parser.add_argument("--gerar-conferencia", action="store_true",
-                        help="regrava a planilha de conferência, preservando os rótulos já dados")
+                        help="regrava a planilha de conferência: rótulos de 11/11 que continuam, censo e sorteio "
+                             "dos episódios novos; preserva os rótulos já dados na própria planilha")
+    parser.add_argument("--so-conferencia", action="store_true",
+                        help="só a conferência e as matrizes de confusão (bruta, por estrato e ponderada); não "
+                             "regrava o CSV de episódios nem a sensibilidade")
     parser.add_argument("--sem-sensibilidade", action="store_true")
     args = parser.parse_args()
 
@@ -598,15 +856,31 @@ def main():
     normas = Normas()
     episodios = Classificador(historicos, limiares).classificar(grupos, normas)
 
-    conferencia = Conferencia(args.conferencia)
+    anterior = AmostraAnterior(args.conferencia_anterior, args.episodios_anteriores)
+    conferencia = Conferencia(args.conferencia, anterior)
     if args.gerar_conferencia:
-        print(f"conferência: {conferencia.gravar(episodios)} episódios -> {args.conferencia}")
-        conferencia = Conferencia(args.conferencia)
+        r = conferencia.gravar(episodios, historicos)
+        print(f"conferência: {r['linhas']} episódios -> {args.conferencia}")
+        print(f"  por estrato: {dict(r['por_estrato'])}; sem rótulo (a rotular): {r['a_rotular']}; "
+              f"rotulados em 11/11 com contagens alteradas: {r['alteradas']}")
+        print(f"  rotulados em 11/11 que não existem mais: {len(r['sumidos'])}")
+        for s in r["sumidos"]:
+            print(f"    {s['chave']} ({s['estrato_11_11']}, rótulo {s['rotulo_referencia']}): {s['motivo']}")
+        conferencia = Conferencia(args.conferencia, anterior)
     validacao = Validacao(normas, conferencia, estados)
 
+    if args.so_conferencia:
+        conferencia_v = validacao.contra_conferencia(episodios)
+        Relatorio.imprimir_conferencia(conferencia_v)
+        Relatorio.gravar_confusao(conferencia_v, args.confusao)
+        print(f"-> {args.confusao}")
+        return
+
     Relatorio.gravar_episodios(episodios, args.saida)
-    Relatorio.imprimir(historicos, taxas, grupos, episodios, validacao.contra_normas(episodios),
-                       validacao.contra_conferencia(episodios), limiares)
+    conferencia_v = validacao.contra_conferencia(episodios)
+    Relatorio.imprimir(historicos, taxas, grupos, episodios, validacao.contra_normas(episodios), conferencia_v,
+                       limiares)
+    Relatorio.gravar_confusao(conferencia_v, args.confusao)
     if not args.sem_sensibilidade:
         linhas = Sensibilidade(historicos, grupos, normas, validacao, limiares).executar()
         Relatorio.gravar_tabela(linhas, args.sensibilidade)
