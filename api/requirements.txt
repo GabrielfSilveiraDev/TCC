@@ -1,0 +1,10 @@
+# Python 3.12 — dependências da API, as únicas da imagem do site público (Dockerfile).
+# O requirements.txt da raiz inclui este arquivo: as versões ficam fixadas num lugar só.
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+pyodbc==5.3.0
+pydantic-settings==2.15.0
+
+# Backend DuckDB (DB_BACKEND=duckdb): o arquivo exportado e a tradução do T-SQL das rotas
+duckdb==1.5.6
+sqlglot==30.30.0

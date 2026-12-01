@@ -1,0 +1,29 @@
+# Blueprint do Render: o painel do TCC no ar, de graça, num serviço só (API + painel + dados na mesma imagem).
+# Passo a passo em docs/hospedagem.md.
+#
+# Sem banco externo: os dados vão dentro da imagem, num arquivo DuckDB só de leitura (exportar_modelo_leitura.py),
+# baixado no build do endereço em DADOS_URL, no Dockerfile. Por isso não há conexão nem senha para configurar aqui.
+#
+# Plano gratuito, o que esperar: 512 MB e 0,1 CPU; o serviço dorme depois de 15 minutos sem acesso, e a primeira
+# abertura depois disso leva cerca de um minuto. Medido localmente com esses limites (docker run --memory=512m
+# --cpus=0.1): ~90 MB de memória; a maioria das rotas abaixo de 1,5 s; a comparação de um cargo entre tribunais
+# (medianas), ~5 s.
+services:
+  - type: web
+    name: tcc-remuneracao-tce
+    runtime: docker
+    plan: free
+    # Não muda depois de criada. Sem banco externo, vale só a distância até quem acessa: não há região na América do
+    # Sul, e a costa leste dos EUA (Virgínia) é a mais próxima do Brasil.
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # A raiz é o painel (index.html): responde sem consultar os dados.
+    healthCheckPath: /
+    # Cada push no branch escolhido na criação do blueprint vira um deploy. O repositório não tem CI de testes, então
+    # não há "checksPass" para esperar.
+    autoDeployTrigger: commit
+    # Nenhuma variável obrigatória: DB_BACKEND, o arquivo e os limites do DuckDB vêm do Dockerfile. Para ajustar sem
+    # novo build, em Environment no painel do serviço (cada mudança reinicia):
+    #   DB_MEMORIA   limite de memória do DuckDB (padrão da imagem: 256MB)
+    #   DB_THREADS   threads do DuckDB (padrão da imagem: 1)

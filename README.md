@@ -21,7 +21,9 @@ repositório separado.
 | `migracao_2026-11-13_fonte_alternativa.sql` | Cria a tabela de fontes alternativas num banco já carregado (só aditivo) |
 | `load_data.py` | Carrega os dados normalizados no banco |
 | `registro_descartes.py` | Registro dos descartes e avisos da normalização e da carga em `logs/*.jsonl` |
-| `api/` | API FastAPI somente leitura consumida pelo painel |
+| `api/` | API FastAPI somente leitura consumida pelo painel. `DB_BACKEND=duckdb` a faz ler o arquivo exportado (`duckdb_backend.py`, que traduz o T-SQL das rotas); `site.py` serve a API em `/api` e o build do painel em `/` |
+| `exportar_modelo_leitura.py` | Exporta do SQL Server para `Dados_Painel/remuneracao_painel.duckdb` só o que a API consulta, com conferência de contagens e somas |
+| `Dockerfile`, `render.yaml` | Site público gratuito no Render: API + painel + dados numa imagem. Passo a passo em [`docs/hospedagem.md`](docs/hospedagem.md) |
 | `settings.py` | Configuração de conexão lida do `.env` |
 | `docker-compose.yml` | SQL Server 2025 com volume persistente e criação automática do schema |
 

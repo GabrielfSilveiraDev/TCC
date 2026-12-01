@@ -213,3 +213,5 @@ schema_output.txt
 .idea/
 # Logs de descartes e avisos gerados por normalize_data.py e load_data.py
 logs/
+# Modelo de leitura do site público, gerado por exportar_modelo_leitura.py (publicado como release, não no Git)
+Dados_Painel/

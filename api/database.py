@@ -1,20 +1,31 @@
 """
-database.py — Conexão com SQL Server via pyodbc (pool simples por thread).
+database.py — Conexão de leitura da API (uma por thread).
 
-Parâmetros de conexão vêm de settings.py (arquivo .env / variáveis DB_*).
+DB_BACKEND (settings.py) escolhe a origem:
+    sqlserver (padrão)  o banco analítico local, via pyodbc;
+    duckdb              o arquivo exportado por exportar_modelo_leitura.py, usado no site público.
+                        Recebe o mesmo T-SQL das rotas, traduzido em api/duckdb_backend.py.
+
+As rotas não sabem qual dos dois está por trás: as duas conexões têm cursor() com execute(sql, *params),
+description, fetchone e fetchall, como o pyodbc.
 """
 
 import threading
-import pyodbc
 
 from settings import get_database_settings
 
 _local = threading.local()
 
 
-def get_conn() -> pyodbc.Connection:
+def get_conn():
     if not getattr(_local, "conn", None):
-        _local.conn = pyodbc.connect(get_database_settings().connection_string(), autocommit=True)
+        config = get_database_settings()
+        if config.backend == "duckdb":
+            from api.duckdb_backend import BancoDuckDB
+            _local.conn = BancoDuckDB.do_arquivo(config).conectar()
+        else:
+            import pyodbc
+            _local.conn = pyodbc.connect(config.connection_string(), autocommit=True)
     return _local.conn
 
 

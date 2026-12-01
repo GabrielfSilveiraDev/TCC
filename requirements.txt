@@ -1,10 +1,9 @@
 # Python 3.12 — versões fixadas para reprodutibilidade do ambiente.
 
-# API e acesso ao banco
-fastapi==0.141.1
-uvicorn[standard]==0.53.0
-pyodbc==5.3.0
-pydantic-settings==2.15.0
+# API e acesso ao banco (SQL Server e DuckDB), em api/requirements.txt para a imagem do site usar só elas
+-r api/requirements.txt
+# Exportação do modelo de leitura para o site (exportar_modelo_leitura.py); já vinha com o streamlit
+pyarrow==25.0.1
 
 # Coletores
 selenium==4.41.0

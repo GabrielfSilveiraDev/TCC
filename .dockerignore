@@ -1,0 +1,7 @@
+# A imagem do site (Dockerfile) só usa a API e o settings.py. Lista de permissão: tudo fora, exceto isso — assim
+# nem o .env (senha do banco, chave do Gemini) nem os dados brutos entram no contexto do build.
+*
+!api/
+!settings.py
+**/__pycache__
+**/*.pyc
