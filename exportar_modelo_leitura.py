@@ -13,7 +13,7 @@ O que vai para o arquivo — o modelo de leitura, e nada além do que as rotas c
     dbo.fato_remuneracao        só id, tribunal, matrícula, ano e mês (detalhe por id e lista de períodos)
     dbo.dim_estado, dbo.dim_cargo, dbo.dim_cargo_padronizado
 Fica de fora: o histórico temporal, as cargas, as rubricas, as fontes alternativas e qualquer coluna que as rotas
-não leem. A base não tem CPF em nenhuma tabela; a API devolve sempre a máscara.
+não leem. A base não tem CPF em nenhuma tabela, e a API não tem campo de CPF.
 
 As colunas de texto têm collation que imita a do SQL Server (Latin1_General_100_CI_AS_SC_UTF8): = e ORDER BY ignoram
 maiúsculas e distinguem acentos (ver TEXTO e TEXTO_PT). O arquivo é gravado ao lado com outro nome e só substitui o

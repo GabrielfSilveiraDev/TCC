@@ -212,7 +212,7 @@ def test_pagina_com_mesmo_total_e_mesmos_valores(consultar, url, campo):
         assert r["duckdb"][chave] == r["sqlserver"][chave], chave
     assert [i[campo] for i in r["duckdb"]["items"]] == [i[campo] for i in r["sqlserver"]["items"]]
     assert r["duckdb"]["items"], "página vazia: a rota não está sendo exercitada"
-    assert all(i["cpf"] == api_main.CPF_MASCARA for i in r["duckdb"]["items"])
+    assert not [i for i in r["duckdb"]["items"] if "cpf" in i], "a API não deve ter campo de CPF"
 
 
 @pytest.mark.parametrize("url,campo", ROTAS_TOP)

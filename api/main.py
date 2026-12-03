@@ -37,8 +37,6 @@ app.add_middleware(
 
 ESTADOS_VALIDOS = {"ES", "SP", "MG", "RS", "PR", "SC", "RJ"}
 
-CPF_MASCARA = "***.***.***-**"
-
 
 def _rows_to_list(cursor: pyodbc.Cursor) -> list[dict]:
     cols = [col[0] for col in cursor.description]
@@ -68,7 +66,6 @@ def _to_servidor_out(row: dict) -> dict:
         "id":                 str(row.get("id")),
         "matricula":          row.get("matricula"),
         "nome":               row.get("nome"),
-        "cpf":                CPF_MASCARA,
         "cargo":              row.get("cargo"),
         "cargo_padronizado":  row.get("cargo_padronizado"),
         "grupo_cargo":        row.get("grupo_cargo"),
