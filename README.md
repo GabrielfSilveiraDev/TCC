@@ -1,15 +1,31 @@
 # TCC — Remunerações dos Tribunais de Contas Estaduais (backend)
 
 Pipeline de coleta automatizada, normalização, carga em banco analítico e API de leitura dos dados de remuneração
-dos servidores dos Tribunais de Contas Estaduais (ES, MG, PR, RJ, RS, SC e SP). O painel em React fica em um
-repositório separado.
+dos servidores dos Tribunais de Contas Estaduais (ES, MG, PR, RJ, RS, SC e SP). Trabalho de Conclusão de Curso de
+Sistemas de Informação da UFSC.
+
+## Repositórios e site
+
+| Onde | O quê |
+|---|---|
+| [GabrielfSilveiraDev/TCC](https://github.com/GabrielfSilveiraDev/TCC) (este) | Coletores, normalização, carga no SQL Server, API FastAPI, exportação para DuckDB e a imagem do site |
+| [GabrielfSilveiraDev/TCC-FrontEnd](https://github.com/GabrielfSilveiraDev/TCC-FrontEnd) | Painel React que consome a API |
+| <https://tcc-remuneracao-tce.onrender.com> | Site público: o painel em `/` e a API em `/api` (documentação em `/api/docs`) |
+| Releases deste repositório | Os arquivos de dados grandes demais para o Git (ver "O que não está no Git") |
+
+```text
+coletores (Scrapers/) → normalize_data.py → load_data.py → SQL Server → api/ (FastAPI) → painel (TCC-FrontEnd)
+                                                              └─ exportar_modelo_leitura.py → DuckDB → site público
+```
+
+A versão descrita na monografia final é a tag `versao-final-tcc2`, nos dois repositórios.
 
 ## Estrutura
 
 | Caminho | Papel |
 |---|---|
-| `Scrapers/` | Coletores por tribunal (`webscraper_<uf>.py`, argumentos comuns em `base_scraper.py`) e dados brutos em `Dados_<UF>/` |
-| `Scrapers/coleta_final/` | Coleta completa de nov/2026 (`Dados_<UF>/` e `logs/`), gravada com `--pasta-saida` sem tocar em `Scrapers/Dados_<UF>/` |
+| `Scrapers/` | Coletores por tribunal (`webscraper_<uf>.py`, argumentos comuns em `base_scraper.py`) e, em `Dados_<UF>/`, os dados brutos da coleta da etapa 1 (TCC 1), versionados. Os coletores do SC e do PR ainda leem essa coleta para recuperar folhas que o portal deixou de oferecer |
+| `Scrapers/coleta_final/` | Coleta completa de nov/2026 (`Dados_<UF>/` e `logs/`), gravada com `--pasta-saida` sem tocar em `Scrapers/Dados_<UF>/`. **Fora do Git** (2,0 GB): vem da release `dados-brutos-2026-11` |
 | `Scrapers/Dados_MG_exportacoes/` | Fonte de MG: exportações XLSX mensais do portal do TCE-MG (`tce_mg_AAAA_MM.xlsx` e, desde 08/2026, `tce_mg_AAAA_MM_autoridade.xlsx` com os membros no Contracheque Único). `consolidar_mg.py` lê as planilhas e define o tipo de folha. O antigo `Remuneracao_mg.csv` não é mais lido pelo pipeline |
 | `normalize_data.py` | Converte os dados brutos para o esquema canônico (por padrão em `Dados_Normalizados/`); separa salário-base e benefícios pelo dicionário de rubricas e lista as rubricas fora dele |
 | `dicionario_rubricas.py`, `referencia/dicionario_rubricas.csv` | Dicionário de equivalências das rubricas por tribunal (rótulo humano, voto do LLM ou, no Contracheque Único, `estado = TRU` e `fonte = TRU/CNJ`) |
@@ -26,20 +42,77 @@ repositório separado.
 | `Dockerfile`, `render.yaml` | Site público gratuito no Render: API + painel + dados numa imagem. Passo a passo em [`docs/hospedagem.md`](docs/hospedagem.md) |
 | `settings.py` | Configuração de conexão lida do `.env` |
 | `docker-compose.yml` | SQL Server 2025 com volume persistente e criação automática do schema |
+| `docs/` | `hospedagem.md` (site no Render) e `levantamento_folhas_27_tces.csv` (folhas de pagamento nos 27 TCEs, objetivo d) |
+| `TCE_html/`, `Dashboards.py`, `.github/workflows/scrapers.yml` | Legado da etapa 1: páginas salvas dos portais, o primeiro painel em Streamlit e o workflow manual de coleta do RJ e do RS. Não fazem parte do fluxo atual |
+
+## O que não está no Git
+
+| O quê | Tamanho | Onde obter |
+|---|---|---|
+| `Scrapers/coleta_final/` (dados brutos da coleta final, nov/2026) | 2,0 GB; 139 MB compactado | Release [`dados-brutos-2026-11`](https://github.com/GabrielfSilveiraDev/TCC/releases/tag/dados-brutos-2026-11), arquivo `coleta_final.zip`: extrair em `Scrapers/` |
+| `Dados_Painel/remuneracao_painel.duckdb` (o que a API do site consulta) | 29 MB | Release [`dados-2026-12-01`](https://github.com/GabrielfSilveiraDev/TCC/releases/tag/dados-2026-12-01); o SHA-256 esperado está no `Dockerfile` (`DADOS_SHA256`) |
+| `Dados_Normalizados/` | ~1 GB | Gerado pelo `normalize_data.py` a partir dos brutos, em poucos minutos. Refeito em 04/12/2026 com o código desta versão e a coleta da release, saiu idêntico, byte a byte, ao usado na carga |
+| O banco SQL Server carregado | — | Gerado por `docker compose up -d` e `load_data.py` |
+| `.env` | — | Copiar de `.env.example` e preencher; tem a senha do banco e a chave do Gemini, por isso nunca vai para o Git |
+| `logs/` | — | Gravado pela normalização e pela carga |
+
+Os arquivos grandes ficam em releases porque o GitHub recusa arquivos acima de 100 MiB no Git e recomenda
+repositórios abaixo de 1 GB, enquanto cada arquivo de release pode ter até 2 GiB, sem limite no total. Todos os dados
+vêm de portais de transparência públicos dos tribunais e não incluem CPF.
 
 A tabela de fato tem uma linha por **servidor × competência × folha** (chave: estado, matrícula, ano, mês, folha).
 Tribunais que publicam uma única folha consolidada por mês usam `folha = 'UNICA'`.
 
 ## Pré-requisitos
 
-- Python 3.12
-- Docker Desktop
-- Driver ODBC 17 for SQL Server (para `pyodbc`)
-- Google Chrome (coletores com Selenium)
+| Para | Precisa de |
+|---|---|
+| Só a API ou o site sobre o DuckDB | Python 3.12 (e Node.js 22 para compilar o painel, ou Docker para a imagem) |
+| Pipeline completo | Python 3.12, Docker Desktop, Driver ODBC 17 for SQL Server (para `pyodbc`) e Google Chrome (coletores com Selenium) |
 
-## Como executar
+Os comandos abaixo são do PowerShell, no Windows, onde o projeto foi desenvolvido.
 
-```bash
+## Caminho curto: o site com o arquivo DuckDB
+
+Reproduz o site público sem SQL Server e sem rodar o pipeline: a API lê o arquivo exportado e publicado na release.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r api/requirements.txt
+
+# dados: o mesmo arquivo do site, conferido pelo SHA-256 do Dockerfile
+New-Item -ItemType Directory -Force Dados_Painel
+Invoke-WebRequest https://github.com/GabrielfSilveiraDev/TCC/releases/download/dados-2026-12-01/remuneracao_painel.duckdb -OutFile Dados_Painel/remuneracao_painel.duckdb
+(Get-FileHash Dados_Painel/remuneracao_painel.duckdb -Algorithm SHA256).Hash   # 7F692C4A...6E25
+
+# só a API (documentação em http://localhost:8000/docs)
+$env:DB_BACKEND = "duckdb"
+uvicorn api.main:app --port 8000
+```
+
+Para o painel junto, na mesma porta, como no site: compile o [TCC-FrontEnd](https://github.com/GabrielfSilveiraDev/TCC-FrontEnd)
+(`npm ci` e `npm run build`) e aponte `PAINEL_DIR` para o `dist/` dele.
+
+```powershell
+$env:DB_BACKEND = "duckdb"
+$env:PAINEL_DIR = "..\TCC-FrontEnd\dist"
+uvicorn api.site:app --port 8000     # painel em http://localhost:8000, API em /api
+```
+
+Com Docker, a imagem do site sai do `Dockerfile`, que baixa o painel e os dados sozinho:
+
+```powershell
+docker build -t tcc-site .
+docker run --rm -p 8000:8000 tcc-site
+```
+
+Detalhes da hospedagem, da atualização dos dados e das diferenças entre SQL Server e DuckDB em
+[`docs/hospedagem.md`](docs/hospedagem.md).
+
+## Caminho completo: do portal ao banco
+
+```powershell
 # 1. Ambiente Python
 python -m venv .venv
 .venv\Scripts\activate
@@ -51,14 +124,40 @@ copy .env.example .env
 # 3. Banco de dados (na primeira vez também aplica schema.sql)
 docker compose up -d
 
-# 4. Dados: ver "Fluxo de atualização dos dados", abaixo
+# 4. Dados brutos da coleta final (ou colete de novo: ver "Fluxo de atualização dos dados")
+Invoke-WebRequest https://github.com/GabrielfSilveiraDev/TCC/releases/download/dados-brutos-2026-11/coleta_final.zip -OutFile coleta_final.zip
+Expand-Archive coleta_final.zip -DestinationPath Scrapers
 
-# 5. API (documentação interativa em http://localhost:8000/docs)
+# 5. Normalizar e carregar
+python normalize_data.py --entrada Scrapers/coleta_final --saida Dados_Normalizados
+python load_data.py
+
+# 6. API (documentação interativa em http://localhost:8000/docs)
 uvicorn api.main:app --reload --port 8000
 
-# 6. Testes (na raiz do backend; os da API leem o banco local, sem gravar nada)
-python -m pytest
+# 7. Opcional: exportar o arquivo DuckDB do site a partir do banco
+python exportar_modelo_leitura.py
 ```
+
+## Configuração (`.env`)
+
+`settings.py` lê o `.env` da raiz; uma variável de ambiente definida no sistema vale mais que a do arquivo.
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DB_SERVER` | `localhost,1433` | Servidor do SQL Server (ETL e API) |
+| `DB_NAME` | `remuneracao_tce` | Nome do banco |
+| `DB_USER` | `sa` | Usuário; vazio usa a autenticação do Windows |
+| `DB_PASSWORD` | — | Senha do SQL Server e do container (`docker-compose.yml`); obrigatória com usuário e backend `sqlserver`. A política do SQL Server pede 8 ou mais caracteres, com três destes tipos: maiúscula, minúscula, número e símbolo |
+| `DB_DRIVER` | `ODBC Driver 17 for SQL Server` | Driver ODBC usado pelo `pyodbc` |
+| `DB_PORT` | `1433` | Porta publicada pelo container; manter igual à de `DB_SERVER` |
+| `GEMINI_API_KEY` | — | Chave do Google AI Studio, só para `classificar_rubricas_llm.py` |
+| `DB_BACKEND` | `sqlserver` | `duckdb` faz a API ler o arquivo exportado em vez do SQL Server |
+| `DB_ARQUIVO` | `Dados_Painel/remuneracao_painel.duckdb` | Arquivo DuckDB lido com `DB_BACKEND=duckdb` |
+| `DB_MEMORIA`, `DB_THREADS` | padrões do DuckDB | Limites de memória e de threads do DuckDB (a imagem do site usa `256MB` e `1`) |
+| `PAINEL_DIR` | `painel/` | Pasta com o build do painel servida por `api/site.py` |
+
+As sete primeiras estão no `.env.example`; as demais são opcionais e só valem para o site com DuckDB.
 
 ## Fluxo de atualização dos dados
 
@@ -200,3 +299,23 @@ excepcionais.
 
 `schema.sql` executado manualmente faz `DROP DATABASE` e apaga a carga existente; o `docker compose` só o aplica
 quando o banco ainda não existe.
+
+## Testes
+
+```powershell
+python -m pytest
+```
+
+Os testes de normalização, rubricas, cargos e renomeações rodam sem banco. Os da API (`test_api_cargos_padronizados.py`)
+e a paridade SQL Server × DuckDB (`test_backend_duckdb.py`) leem o banco local carregado, sem gravar nada: sem o
+`.env` e o SQL Server no ar, os primeiros dão erro de configuração (`DB_PASSWORD não definida`) e os segundos são
+pulados. Com o arquivo DuckDB em `Dados_Painel/`, os testes que só leem o arquivo também rodam.
+
+## Licença
+
+O código-fonte está sob a licença MIT (arquivo [`LICENSE`](LICENSE)), © 2026 Gabriel Fornaza da Silveira.
+
+A MIT vale só para o código. Os arquivos de dados (`Scrapers/Dados_*/`, `TCE_html/`, `Scrapers/Dados_MG_exportacoes/`,
+`Scrapers/Remuneracao_mg.csv`, `referencia/`, `docs/levantamento_folhas_27_tces.csv` e os arquivos das releases) não
+estão sob a MIT nem sob outra licença: vêm dos portais públicos de transparência dos tribunais, ou foram derivados
+deles.
