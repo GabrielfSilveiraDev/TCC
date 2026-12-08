@@ -60,15 +60,15 @@ git push -u origin site-publico-render-duckdb
 
 O Render publica a partir de um branch. Pode ser este mesmo, ou o `main` depois do merge — você escolhe no passo 4.
 
-### 2. Publicar o painel com a tela de cargos padronizados
+### 2. Publicar o painel
 
-O `main` do `TCC-FrontEnd` no GitHub ainda não tem a tela "Cargo entre TCEs": ela está só no branch local
-`cargos-padronizados`. O Dockerfile busca o `main` (`ARG PAINEL_REF=main`). Duas saídas:
+O Dockerfile busca o `TCC-FrontEnd` no commit fixado em `ARG PAINEL_REF`. Para publicar um painel novo: push e merge
+no `main` do `TCC-FrontEnd`, troque `PAINEL_REF` pelo commit novo (`git rev-parse origin/main` na pasta do painel) e faça
+o push do backend.
 
-- **merge no `main`** (recomendado): `git push -u origin cargos-padronizados` na pasta `TCC FrontEnd`, abra o PR e
-  faça o merge; nada muda no Dockerfile.
-- **apontar para o branch**: `git push -u origin cargos-padronizados` e troque, no Dockerfile do backend,
-  `ARG PAINEL_REF=main` por `ARG PAINEL_REF=cargos-padronizados` (aceita também uma tag ou um commit).
+O commit fixo é de propósito. Com `PAINEL_REF=main`, o texto da instrução `RUN git fetch …` não muda entre um build e
+outro, e o cache de build do Render reaproveita a camada com o painel antigo: em 08/12/2026, o primeiro deploy depois
+do merge do `remove-campo-cpf` saiu com a API nova e o painel antigo.
 
 ### 3. Publicar o arquivo de dados como release
 
@@ -179,7 +179,7 @@ precisaria do driver ODBC da Microsoft, que hoje não instala).
 | A página fica carregando por um minuto | O serviço estava dormindo. É normal no plano gratuito |
 | Build falha em `sha256sum: WARNING: 1 of 1 computed checksums did NOT match` | O arquivo da release não é o que o Dockerfile espera. Confira a tag em `DADOS_URL` e o `DADOS_SHA256` |
 | Build falha no `wget` com 404 | A release não existe ou o nome do arquivo difere. O endereço tem de ser o do `DADOS_URL` |
-| A tela "Cargo entre TCEs" não aparece | O build pegou um painel sem ela: ver passo 2 |
+| O site mostra um painel antigo | `PAINEL_REF` aponta para um commit antigo, ou para um branch cuja camada ficou no cache: ver passo 2 |
 | O site parou no fim do mês | Acabaram as 750 horas gratuitas do workspace; voltam no dia 1º |
 
 Os logs ficam em **Logs**, no painel do serviço no Render.

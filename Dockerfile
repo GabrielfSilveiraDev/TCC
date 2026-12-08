@@ -12,9 +12,10 @@
 # pelo SHA-256. Para construir com as cópias locais, sem baixar nada (os dois estágios são trocados pelas pastas):
 #   docker build --build-context painel="../TCC FrontEnd" --build-context dados=Dados_Painel -t tcc-site .
 
-# Branch, tag ou commit do TCC-FrontEnd.
+# Commit do TCC-FrontEnd (aceita também branch ou tag). Fixo, e não "main": com o texto do RUN igual, o cache de build
+# do Render reaproveita a camada do painel e não busca o main de novo. Publicar um painel novo = trocar este commit.
 ARG PAINEL_REPO=https://github.com/GabrielfSilveiraDev/TCC-FrontEnd.git
-ARG PAINEL_REF=main
+ARG PAINEL_REF=979c565885e30385b01aadee974139da6e3fa277
 # Atualizar os dados = publicar um arquivo novo e trocar estas duas linhas (docs/hospedagem.md).
 ARG DADOS_URL=https://github.com/GabrielfSilveiraDev/TCC/releases/download/dados-2026-12-01/remuneracao_painel.duckdb
 ARG DADOS_SHA256=7f692c4aae019dfe6a41be545a6565a1eb88cecd6758af56a086088b53ee6e25
