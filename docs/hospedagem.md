@@ -58,7 +58,8 @@ git push -u origin site-publico-render-duckdb
 
 `Dados_Painel/` fica fora do Git (está no `.gitignore`): o arquivo vai como release, no passo 3.
 
-O Render publica a partir de um branch. Pode ser este mesmo, ou o `main` depois do merge — você escolhe no passo 4.
+O Render publica a partir de um branch, escolhido no passo 4. O serviço no ar usa o `site-publico-render-duckdb`: ver
+"Branch publicado", abaixo.
 
 ### 2. Publicar o painel
 
@@ -112,6 +113,28 @@ Daí em diante, todo push nesse branch vira um deploy sozinho.
 - A documentação da API fica em `/api/docs`.
 - A primeira abertura depois de 15 minutos parado leva cerca de um minuto. É o plano gratuito.
 
+## Branch publicado
+
+O serviço `tcc-remuneracao-tce` foi criado, em 01/12/2026, por um Blueprint ligado ao branch
+`site-publico-render-duckdb`, e é dele que o Render publica. Desde 08/12/2026 o `main` e esse branch apontam para o
+mesmo commit, e a regra é mantê-los assim: o `main` é a versão de referência, e o branch publicado só a acompanha.
+
+Para publicar o que está no `main`:
+
+```powershell
+git push origin main:site-publico-render-duckdb
+```
+
+O push só é aceito como avanço rápido, sem `--force`. Se for recusado, o branch publicado tem um commit que o `main`
+não tem: leve esse commit para o `main` antes.
+
+**Por que não publicar direto do `main`.** A documentação do Render (conferida em 09/12/2026) diz que, sem o campo
+`branch` no `render.yaml`, o serviço usa o branch do Blueprint, escolhido na criação, e que um sync do Blueprint
+sobrescreve mudanças feitas no painel que conflitem com o `render.yaml`. Ela não descreve como trocar o branch de um
+Blueprint que já existe. O caminho documentado é criar um Blueprint novo a partir do `main`, o que cria outro serviço,
+e o endereço `tcc-remuneracao-tce.onrender.com`, citado na monografia, só fica com ele se o serviço antigo for apagado
+antes. Manter o branch publicado igual ao `main` dá o mesmo resultado sem esse risco.
+
 ## Atualizar os dados
 
 Depois de uma carga nova no SQL Server (`load_data.py`):
@@ -126,7 +149,8 @@ Server e pelo arquivo. Depois:
 
 1. publique o arquivo numa release **nova** (`dados-AAAA-MM-DD`), como no passo 3;
 2. no Dockerfile, troque a tag em `DADOS_URL` e o valor de `DADOS_SHA256` pelo impresso;
-3. commit e push: o Render faz o deploy com os dados novos.
+3. commit e push no `main` e, depois, `git push origin main:site-publico-render-duckdb`: o Render faz o deploy com
+   os dados novos.
 
 Release nova em vez de substituir o arquivo da antiga: cada versão do site fica presa aos dados que tinha, e o SHA-256
 no Dockerfile garante que o build nunca pegue um arquivo trocado sem aviso.
